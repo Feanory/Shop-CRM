@@ -21,10 +21,12 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
 - `packages/shared` — shared TS types.
 
 ## Commands
-- `pnpm db:up` / `pnpm db:migrate` / `pnpm db:studio`
-- `pnpm dev` — api + web
-- `pnpm typecheck`
-- `pnpm test` — Vitest in every app (`pnpm --filter web test:watch` for watch mode)
+npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`, `mcp`, `@crm/shared`.
+- `npm run db:up` / `npm run db:migrate` / `npm run db:studio` (Docker Postgres is on host port 5433)
+- `npm run dev` — api + web
+- `npm run typecheck`
+- `npm test` — Vitest in every app (`npm run test:watch -w web` for watch mode)
+- npm 11 runs dependency install scripts only if listed in root `allowScripts` (`npm install-scripts approve <pkg>`).
 
 ## Code style
 - Simple and explicit over clever: plain `if`s instead of nested ternaries/spreads, descriptive names, small files with one job.
@@ -37,4 +39,4 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.
 - AI features must not write to the DB without explicit user confirmation in the UI.
 - Keep MCP tools read-only unless asked otherwise.
-- Prefer small PR-sized changes; run `pnpm typecheck` and `pnpm test` before finishing.
+- Prefer small PR-sized changes; run `npm run typecheck` and `npm test` before finishing.

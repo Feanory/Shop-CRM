@@ -4,7 +4,7 @@
  *
  * Add it to Claude Code (API must be running):
  *   claude mcp add store -- npx tsx /path/to/store-crm/apps/mcp/src/index.ts
- * Don't launch it through `pnpm run`: pnpm prints to stdout and breaks the stdio protocol.
+ * Don't launch it through `npm run`: npm prints to stdout and breaks the stdio protocol.
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createCrmGet } from './crm-api.js';

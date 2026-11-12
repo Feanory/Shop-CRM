@@ -6,8 +6,8 @@ CRM/POS для невеликого магазину косметики: скл�
 
 | Частина | Технології |
 |---|---|
-| `apps/web` | React 18 + TypeScript + Vite |
-| `apps/api` | NestJS 10 + Prisma 5 + PostgreSQL 16 |
+| `apps/web` | React 19 + TypeScript 7 + Vite 8 + React Compiler |
+| `apps/api` | NestJS 12 + Prisma 7 + PostgreSQL 16 |
 | `apps/mcp` | MCP-сервер (`@modelcontextprotocol/sdk`) — доступ Claude до даних магазину |
 | `packages/shared` | Спільні TS-типи |
 
@@ -15,13 +15,14 @@ CRM/POS для невеликого магазину косметики: скл�
 
 ```bash
 cp .env.example .env
-pnpm install
-pnpm db:up            # Postgres у Docker
-pnpm db:migrate       # створює таблиці (назвіть міграцію, напр. init)
-pnpm dev              # API на :3000, фронт на :5173
+npm install
+npm run db:up        # Postgres у Docker (порт 5433)
+npm run db:migrate   # застосовує міграції
+npm run dev          # API на :3000, фронт на :5173
+npm test             # unit-тести всіх застосунків
 ```
 
-Додати тестові товари: `pnpm db:studio` або форма на вкладці «Товари».
+Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
 
 ## Що вже є
 
