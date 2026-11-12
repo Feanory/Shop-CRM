@@ -1,0 +1,18 @@
+{
+  "name": "store-crm",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CRM/POS for a small cosmetics store: stock, checkout, customers, Horoshop sync, AI assistant",
+  "packageManager": "pnpm@9.12.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/api --filter ./apps/web dev",
+    "dev:api": "pnpm --filter api dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:mcp": "pnpm --filter mcp dev",
+    "build": "pnpm -r build",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter api prisma:migrate",
+    "db:studio": "pnpm --filter api prisma:studio",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
