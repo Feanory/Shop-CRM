@@ -1,31 +1,27 @@
 import { useState } from 'react';
+import { TabNav, type Tab } from './components/TabNav';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReportsPage } from './pages/ReportsPage';
 
-const tabs = {
-  pos: { label: 'Каса', Component: PosPage },
-  products: { label: 'Товари', Component: ProductsPage },
-  reports: { label: 'Звіти', Component: ReportsPage },
-} as const;
+type PageId = 'pos' | 'products' | 'reports';
 
-type Tab = keyof typeof tabs;
+const tabs: Tab<PageId>[] = [
+  { id: 'pos', label: 'Каса' },
+  { id: 'products', label: 'Товари' },
+  { id: 'reports', label: 'Звіти' },
+];
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('pos');
-  const { Component } = tabs[tab];
+  const [page, setPage] = useState<PageId>('pos');
 
   return (
     <div className="app">
-      <nav className="nav">
-        {(Object.keys(tabs) as Tab[]).map((key) => (
-          <button key={key} className={key === tab ? 'active' : ''} onClick={() => setTab(key)}>
-            {tabs[key].label}
-          </button>
-        ))}
-      </nav>
+      <TabNav tabs={tabs} activeTab={page} onChange={setPage} />
       <main>
-        <Component />
+        {page === 'pos' && <PosPage />}
+        {page === 'products' && <ProductsPage />}
+        {page === 'reports' && <ReportsPage />}
       </main>
     </div>
   );

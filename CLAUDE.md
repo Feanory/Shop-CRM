@@ -9,14 +9,27 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
 - `apps/api` — NestJS 12 + Prisma 7 (PostgreSQL). Global prefix `/api`. Schema: `apps/api/prisma/schema.prisma`, DB URL in `apps/api/prisma.config.ts`.
   - ESM: relative imports end in `.js`. Prisma Client is generated into `src/generated/prisma` (gitignored) and imported from there, not from `@prisma/client`.
   - Stays on TypeScript 6: Nest CLI needs the TS compiler API, which TS 7.0 doesn't ship (expected back in 7.1). Other packages use TS 7.
-- `apps/web` — React + Vite. Dev proxy `/api` -> `localhost:3000`.
-- `apps/mcp` — MCP server over the REST API (read-only tools).
+  - One folder per feature (`products/`, `sales/`, `reports/`): `*.controller.ts` (HTTP only), `*.service.ts` (DB work), `*.dto.ts` (validation), plus plain helper files for pure logic (e.g. `sale-totals.ts`).
+- `apps/web` — React 19 + Vite 8 + React Compiler. Dev proxy `/api` -> `localhost:3000`.
+  - `src/pages/` — one component per screen; loads data and holds state.
+  - `src/components/` — presentational components; data in via props, events out via callbacks; no API calls.
+  - `src/api/` — one module per API resource, all built on `request.ts`.
+  - `src/utils/` — pure functions (money formatting, cart math, form parsing).
+  - `src/types/` — web-only types. Types shared with the API live in `packages/shared`.
+  - No `useMemo`/`useCallback`/`memo`: the React Compiler handles memoization.
+- `apps/mcp` — MCP server over the REST API (read-only tools). `server.ts` defines tools, `index.ts` only starts it.
 - `packages/shared` — shared TS types.
 
 ## Commands
 - `pnpm db:up` / `pnpm db:migrate` / `pnpm db:studio`
 - `pnpm dev` — api + web
 - `pnpm typecheck`
+- `pnpm test` — Vitest in every app (`pnpm --filter web test:watch` for watch mode)
+
+## Code style
+- Simple and explicit over clever: plain `if`s instead of nested ternaries/spreads, descriptive names, small files with one job.
+- Every source file gets a unit test next to it (`foo.ts` -> `foo.test.ts`). Exceptions: entry points (`main.ts(x)`, `index.ts`), Nest `*.module.ts` wiring, type-only files.
+- Tests: Vitest with explicit imports (`import { describe, it, expect, vi } from 'vitest'`). Web uses Testing Library + `userEvent`; mock `src/api/*` in page tests. API tests construct services directly with a `vi.fn()` Prisma mock.
 
 ## Rules
 - Money: Prisma `Decimal` on the server; never do float math for totals there. JSON sends money as strings.
@@ -24,4 +37,4 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.
 - AI features must not write to the DB without explicit user confirmation in the UI.
 - Keep MCP tools read-only unless asked otherwise.
-- Prefer small PR-sized changes; run `pnpm typecheck` before finishing.
+- Prefer small PR-sized changes; run `pnpm typecheck` and `pnpm test` before finishing.

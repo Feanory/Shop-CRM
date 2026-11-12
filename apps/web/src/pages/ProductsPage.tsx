@@ -1,84 +1,53 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import type { Product } from '@crm/shared';
-import { api, uah } from '../api';
+import { createProduct, getProducts } from '../api/products';
+import { Message } from '../components/Message';
+import { ProductForm } from '../components/ProductForm';
+import { ProductsTable } from '../components/ProductsTable';
+import type { NewProduct } from '../types/product';
+import { errorMessage } from '../utils/errorMessage';
+
+/** Wait this long after the last keystroke before searching. */
+const SEARCH_DELAY_MS = 250;
 
 export function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const load = (query = q) => api.products(query).then(setProducts).catch((e) => setError(e.message));
-
   useEffect(() => {
-    const t = setTimeout(() => load(q), 250);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+    const timer = setTimeout(() => {
+      getProducts(search)
+        .then(setProducts)
+        .catch((loadError) => setError(errorMessage(loadError)));
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-  async function onCreate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget; // currentTarget is null after await
-    const f = new FormData(form);
+  async function handleCreate(product: NewProduct): Promise<boolean> {
     try {
-      await api.createProduct({
-        sku: String(f.get('sku')),
-        barcode: String(f.get('barcode') || '') || null,
-        name: String(f.get('name')),
-        brand: String(f.get('brand') || '') || null,
-        retailPrice: Number(f.get('retailPrice')),
-        scentNotes: String(f.get('scentNotes') || '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      });
-      form.reset();
+      await createProduct(product);
+      setProducts(await getProducts(search));
       setError(null);
-      load();
-    } catch (err) {
-      setError((err as Error).message);
+      return true;
+    } catch (createError) {
+      setError(errorMessage(createError));
+      return false;
     }
   }
 
   return (
     <section>
-      <input placeholder="Пошук: назва, бренд, артикул, нота аромату" value={q} onChange={(e) => setQ(e.target.value)} />
-
-      <table>
-        <thead>
-          <tr>
-            <th>Артикул</th>
-            <th>Назва</th>
-            <th>Бренд</th>
-            <th>Ноти</th>
-            <th>Ціна</th>
-            <th>Залишок</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((p) => (
-            <tr key={p.id} className={p.stock <= p.minStock ? 'low' : ''}>
-              <td>{p.sku}</td>
-              <td>{p.name}</td>
-              <td>{p.brand}</td>
-              <td>{p.scentNotes.join(', ')}</td>
-              <td>{uah(p.retailPrice)}</td>
-              <td>{p.stock}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <input
+        placeholder="Пошук: назва, бренд, артикул, нота аромату"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <ProductsTable products={products} />
 
       <h3>Новий товар</h3>
-      <form className="grid-form" onSubmit={onCreate}>
-        <input name="sku" placeholder="Артикул" required />
-        <input name="barcode" placeholder="Штрихкод" />
-        <input name="name" placeholder="Назва" required />
-        <input name="brand" placeholder="Бренд" />
-        <input name="retailPrice" type="number" step="0.01" placeholder="Ціна" required />
-        <input name="scentNotes" placeholder="Ноти через кому" />
-        <button type="submit">Додати</button>
-      </form>
-      {error && <p className="message">{error}</p>}
+      <ProductForm onSubmit={handleCreate} />
+      <Message text={error} />
     </section>
   );
 }
