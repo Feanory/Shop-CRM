@@ -1,31 +1,53 @@
-import type { FormEvent } from 'react';
+import { Button, Group, NumberInput, SimpleGrid, TagsInput, TextInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
 import type { NewProduct } from '../types/product';
-import { readProductForm } from '../utils/productForm';
+import { emptyProductForm, productFormRules, toNewProduct, type ProductFormValues } from '../utils/productForm';
 
 interface ProductFormProps {
   /** Saves the product. Returns true on success, then the form is cleared. */
   onSubmit: (product: NewProduct) => Promise<boolean>;
 }
 
-export function ProductForm({ onSubmit }: ProductFormProps) {
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget; // read it before `await`: React clears currentTarget after
-    const saved = await onSubmit(readProductForm(new FormData(form)));
+export const ProductForm = ({ onSubmit }: ProductFormProps) => {
+  const form = useForm<ProductFormValues>({
+    mode: 'uncontrolled',
+    initialValues: emptyProductForm,
+    validate: productFormRules,
+  });
+
+  const handleSubmit = async (values: ProductFormValues) => {
+    const saved = await onSubmit(toNewProduct(values));
     if (saved) {
       form.reset();
     }
-  }
+  };
 
   return (
-    <form className="grid-form" onSubmit={handleSubmit}>
-      <input name="sku" placeholder="Артикул" required />
-      <input name="barcode" placeholder="Штрихкод" />
-      <input name="name" placeholder="Назва" required />
-      <input name="brand" placeholder="Бренд" />
-      <input name="retailPrice" type="number" step="0.01" min="0" placeholder="Ціна" required />
-      <input name="scentNotes" placeholder="Ноти через кому" />
-      <button type="submit">Додати</button>
+    <form onSubmit={form.onSubmit(handleSubmit)}>
+      <SimpleGrid cols={{ base: 1, sm: 3 }}>
+        <TextInput label="Артикул" withAsterisk key={form.key('sku')} {...form.getInputProps('sku')} />
+        <TextInput label="Назва" withAsterisk key={form.key('name')} {...form.getInputProps('name')} />
+        <NumberInput
+          label="Ціна, грн"
+          withAsterisk
+          min={0}
+          decimalScale={2}
+          hideControls
+          key={form.key('retailPrice')}
+          {...form.getInputProps('retailPrice')}
+        />
+        <TextInput label="Штрихкод" key={form.key('barcode')} {...form.getInputProps('barcode')} />
+        <TextInput label="Бренд" key={form.key('brand')} {...form.getInputProps('brand')} />
+        <TagsInput
+          label="Ноти аромату"
+          placeholder="Enter після кожної"
+          key={form.key('scentNotes')}
+          {...form.getInputProps('scentNotes')}
+        />
+      </SimpleGrid>
+      <Group justify="flex-end" mt="md">
+        <Button type="submit">Додати товар</Button>
+      </Group>
     </form>
   );
-}
+};

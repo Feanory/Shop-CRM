@@ -1,28 +1,53 @@
+import { AppShell, Burger, Group, Title } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { IconBuildingStore, IconCash, IconChartBar, IconPackage } from '@tabler/icons-react';
 import { useState } from 'react';
-import { TabNav, type Tab } from './components/TabNav';
+import { AppNav, type NavItem } from './components/AppNav';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReportsPage } from './pages/ReportsPage';
 
 type PageId = 'pos' | 'products' | 'reports';
 
-const tabs: Tab<PageId>[] = [
-  { id: 'pos', label: 'Каса' },
-  { id: 'products', label: 'Товари' },
-  { id: 'reports', label: 'Звіти' },
+const navItems: NavItem<PageId>[] = [
+  { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
+  { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
+  { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
 ];
 
-export function App() {
+/** Layout: header, side menu (a burger on phones) and the current page. */
+export const App = () => {
   const [page, setPage] = useState<PageId>('pos');
+  const [menuOpened, menu] = useDisclosure();
+
+  const openPage = (id: PageId) => {
+    setPage(id);
+    menu.close();
+  };
 
   return (
-    <div className="app">
-      <TabNav tabs={tabs} activeTab={page} onChange={setPage} />
-      <main>
+    <AppShell
+      header={{ height: 56 }}
+      navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !menuOpened } }}
+      padding="md"
+    >
+      <AppShell.Header>
+        <Group h="100%" px="md">
+          <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
+          <IconBuildingStore />
+          <Title order={4}>Магазин косметики</Title>
+        </Group>
+      </AppShell.Header>
+
+      <AppShell.Navbar p="xs">
+        <AppNav items={navItems} activeId={page} onChange={openPage} />
+      </AppShell.Navbar>
+
+      <AppShell.Main>
         {page === 'pos' && <PosPage />}
         {page === 'products' && <ProductsPage />}
         {page === 'reports' && <ReportsPage />}
-      </main>
-    </div>
+      </AppShell.Main>
+    </AppShell>
   );
-}
+};

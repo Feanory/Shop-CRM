@@ -1,4 +1,6 @@
-import { useState, type FormEvent, type Ref } from 'react';
+import { TextInput } from '@mantine/core';
+import { IconBarcode } from '@tabler/icons-react';
+import { useState, type Ref, type SubmitEvent } from 'react';
 
 interface BarcodeFormProps {
   onScan: (barcode: string) => void;
@@ -10,27 +12,29 @@ interface BarcodeFormProps {
  * Barcode input. A USB scanner works like a keyboard:
  * it types the code into the focused input and presses Enter.
  */
-export function BarcodeForm({ onScan, ref }: BarcodeFormProps) {
+export const BarcodeForm = ({ onScan, ref }: BarcodeFormProps) => {
   const [barcode, setBarcode] = useState('');
 
-  function handleSubmit(event: FormEvent) {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const code = barcode.trim();
     setBarcode('');
     if (code) {
       onScan(code);
     }
-  }
+  };
 
   return (
     <form onSubmit={handleSubmit}>
-      <input
+      <TextInput
         ref={ref}
         autoFocus
+        size="lg"
+        leftSection={<IconBarcode />}
         placeholder="Скануйте штрихкод або введіть вручну"
         value={barcode}
-        onChange={(event) => setBarcode(event.target.value)}
+        onChange={(event) => setBarcode(event.currentTarget.value)}
       />
     </form>
   );
-}
+};

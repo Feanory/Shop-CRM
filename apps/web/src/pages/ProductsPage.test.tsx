@@ -1,15 +1,27 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProduct, getProducts } from '../api/products';
 import { makeProduct } from '../test/fixtures';
+import { render } from '../test/render';
+import { notifyError, notifySuccess } from '../utils/notify';
 import { ProductsPage } from './ProductsPage';
 
 vi.mock('../api/products', () => ({ getProducts: vi.fn(), createProduct: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+
+const fillAndSubmitForm = async (name: string) => {
+  await userEvent.type(screen.getByLabelText(/Артикул/), 'C1');
+  await userEvent.type(screen.getByLabelText(/Назва/), name);
+  await userEvent.type(screen.getByLabelText(/Ціна/), '99');
+  await userEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
+};
 
 beforeEach(() => {
   vi.mocked(getProducts).mockReset().mockResolvedValue([makeProduct({ name: 'Мило' })]);
   vi.mocked(createProduct).mockReset().mockResolvedValue(makeProduct());
+  vi.mocked(notifyError).mockReset();
+  vi.mocked(notifySuccess).mockReset();
 });
 
 describe('ProductsPage', () => {
@@ -31,30 +43,26 @@ describe('ProductsPage', () => {
     expect(getProducts).toHaveBeenCalledTimes(2);
   });
 
-  it('creates a product and reloads the list', async () => {
+  it('creates a product, reloads the list and confirms', async () => {
     render(<ProductsPage />);
     await screen.findByText('Мило');
     vi.mocked(getProducts).mockResolvedValue([makeProduct({ id: 2, name: 'Новий крем' })]);
 
-    await userEvent.type(screen.getByPlaceholderText('Артикул'), 'C1');
-    await userEvent.type(screen.getByPlaceholderText('Назва'), 'Новий крем');
-    await userEvent.type(screen.getByPlaceholderText('Ціна'), '99');
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
+    await fillAndSubmitForm('Новий крем');
 
     expect(createProduct).toHaveBeenCalledWith(expect.objectContaining({ sku: 'C1', retailPrice: 99 }));
-    expect(await screen.findByText('Новий крем')).toBeInTheDocument();
+    expect(await screen.findByText('Новий крем', { selector: 'td' })).toBeInTheDocument();
+    expect(notifySuccess).toHaveBeenCalledWith('Товар «Новий крем» додано');
   });
 
   it('shows the API error when creating fails', async () => {
-    vi.mocked(createProduct).mockRejectedValue(new Error('sku already exists'));
+    const error = new Error('sku already exists');
+    vi.mocked(createProduct).mockRejectedValue(error);
     render(<ProductsPage />);
     await screen.findByText('Мило');
 
-    await userEvent.type(screen.getByPlaceholderText('Артикул'), 'C1');
-    await userEvent.type(screen.getByPlaceholderText('Назва'), 'Крем');
-    await userEvent.type(screen.getByPlaceholderText('Ціна'), '99');
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
+    await fillAndSubmitForm('Крем');
 
-    expect(await screen.findByText('sku already exists')).toBeInTheDocument();
+    expect(notifyError).toHaveBeenCalledWith(error);
   });
 });

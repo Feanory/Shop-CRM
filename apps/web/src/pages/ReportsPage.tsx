@@ -1,35 +1,40 @@
+import { Paper, SimpleGrid, Stack, Title } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { getLowStock, getSummary } from '../api/reports';
 import { LowStockList } from '../components/LowStockList';
-import { Message } from '../components/Message';
 import { SalesSummary } from '../components/SalesSummary';
 import { TopProductsList } from '../components/TopProductsList';
 import type { LowStockItem, Summary } from '../types/reports';
-import { errorMessage } from '../utils/errorMessage';
+import { notifyError } from '../utils/notify';
 
-export function ReportsPage() {
+export const ReportsPage = () => {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [lowStock, setLowStock] = useState<LowStockItem[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const showError = (loadError: unknown) => setError(errorMessage(loadError));
-    getSummary().then(setSummary).catch(showError);
-    getLowStock().then(setLowStock).catch(showError);
+    getSummary().then(setSummary).catch(notifyError);
+    getLowStock().then(setLowStock).catch(notifyError);
   }, []);
 
   return (
-    <section>
-      <h3>Сьогодні</h3>
+    <Stack>
+      <Title order={2}>Звіти за сьогодні</Title>
       {summary && <SalesSummary summary={summary} />}
 
-      <h4>Топ товарів</h4>
-      <TopProductsList products={summary?.topProducts ?? []} />
-
-      <h3>Закінчується</h3>
-      <LowStockList items={lowStock} />
-
-      <Message text={error} />
-    </section>
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <Paper withBorder p="md" radius="md">
+          <Title order={4} mb="sm">
+            Топ товарів
+          </Title>
+          <TopProductsList products={summary?.topProducts ?? []} />
+        </Paper>
+        <Paper withBorder p="md" radius="md">
+          <Title order={4} mb="sm">
+            Закінчується
+          </Title>
+          <LowStockList items={lowStock} />
+        </Paper>
+      </SimpleGrid>
+    </Stack>
   );
-}
+};

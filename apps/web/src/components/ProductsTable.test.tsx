@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeProduct } from '../test/fixtures';
+import { render } from '../test/render';
 import { ProductsTable } from './ProductsTable';
 
 describe('ProductsTable', () => {
@@ -11,17 +12,25 @@ describe('ProductsTable', () => {
 
     expect(row).toHaveTextContent('L-01');
     expect(row).toHaveTextContent('лаванда, м’ята');
-    expect(row).toHaveTextContent(/50,00\s₴/);
+    expect(row).toHaveTextContent(/50,00 грн/);
   });
 
-  it('highlights products at or below the minimum stock', () => {
+  it('marks products at or below the minimum stock', () => {
     const products = [
       makeProduct({ id: 1, name: 'Мало', stock: 2, minStock: 2 }),
       makeProduct({ id: 2, name: 'Багато', stock: 10, minStock: 2 }),
     ];
     render(<ProductsTable products={products} />);
 
-    expect(screen.getByText('Мало').closest('tr')).toHaveClass('low');
-    expect(screen.getByText('Багато').closest('tr')).not.toHaveClass('low');
+    const lowRow = screen.getByText('Мало').closest('tr')!;
+    const okRow = screen.getByText('Багато').closest('tr')!;
+    expect(lowRow.querySelector('[title="Мало на складі"]')).not.toBeNull();
+    expect(okRow.querySelector('[title="Мало на складі"]')).toBeNull();
+  });
+
+  it('says so when nothing is found', () => {
+    render(<ProductsTable products={[]} />);
+
+    expect(screen.getByText('Товарів не знайдено')).toBeInTheDocument();
   });
 });

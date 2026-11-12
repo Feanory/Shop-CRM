@@ -1,26 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { readProductForm, splitByComma } from './productForm';
+import { emptyProductForm, productFormRules, toNewProduct } from './productForm';
 
-function formData(fields: Record<string, string>): FormData {
-  const data = new FormData();
-  for (const [name, value] of Object.entries(fields)) {
-    data.set(name, value);
-  }
-  return data;
-}
-
-describe('readProductForm', () => {
-  it('reads all fields', () => {
-    const product = readProductForm(
-      formData({
-        sku: ' A1 ',
-        name: 'Мило',
-        barcode: '482',
-        brand: 'Lavanda',
-        retailPrice: '49.90',
-        scentNotes: 'лаванда, м’ята',
-      }),
-    );
+describe('toNewProduct', () => {
+  it('trims text and converts the price to a number', () => {
+    const product = toNewProduct({
+      sku: ' A1 ',
+      name: 'Мило ',
+      barcode: '482',
+      brand: 'Lavanda',
+      retailPrice: '49.90',
+      scentNotes: [' лаванда ', 'м’ята'],
+    });
 
     expect(product).toEqual({
       sku: 'A1',
@@ -32,8 +22,8 @@ describe('readProductForm', () => {
     });
   });
 
-  it('turns empty optional fields into null and an empty notes list', () => {
-    const product = readProductForm(formData({ sku: 'A1', name: 'Мило', retailPrice: '10', barcode: ' ' }));
+  it('turns empty optional fields into null', () => {
+    const product = toNewProduct({ ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: 10, barcode: ' ' });
 
     expect(product.barcode).toBeNull();
     expect(product.brand).toBeNull();
@@ -41,12 +31,18 @@ describe('readProductForm', () => {
   });
 });
 
-describe('splitByComma', () => {
-  it('trims parts and drops empty ones', () => {
-    expect(splitByComma(' ваніль, ,амбра, ')).toEqual(['ваніль', 'амбра']);
+describe('productFormRules', () => {
+  it('requires sku and name', () => {
+    expect(productFormRules.sku(' ')).toBe('Вкажіть артикул');
+    expect(productFormRules.sku('A1')).toBeNull();
+    expect(productFormRules.name('')).toBe('Вкажіть назву');
+    expect(productFormRules.name('Мило')).toBeNull();
   });
 
-  it('returns an empty list for an empty string', () => {
-    expect(splitByComma('')).toEqual([]);
+  it('requires a non-negative price', () => {
+    expect(productFormRules.retailPrice('')).toBe('Вкажіть ціну');
+    expect(productFormRules.retailPrice(-1)).toBe('Вкажіть ціну');
+    expect(productFormRules.retailPrice(0)).toBeNull();
+    expect(productFormRules.retailPrice(49.9)).toBeNull();
   });
 });

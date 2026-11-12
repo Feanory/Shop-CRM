@@ -1,13 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { render } from '../test/render';
 import { ProductForm } from './ProductForm';
 
-async function fillRequiredFields() {
-  await userEvent.type(screen.getByPlaceholderText('Артикул'), 'A1');
-  await userEvent.type(screen.getByPlaceholderText('Назва'), 'Мило');
-  await userEvent.type(screen.getByPlaceholderText('Ціна'), '49.9');
-}
+const fillRequiredFields = async () => {
+  await userEvent.type(screen.getByLabelText(/Артикул/), 'A1');
+  await userEvent.type(screen.getByLabelText(/Назва/), 'Мило');
+  await userEvent.type(screen.getByLabelText(/Ціна/), '49.9');
+};
+
+const submit = () => userEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
 
 describe('ProductForm', () => {
   it('submits the product and clears the form when saved', async () => {
@@ -15,8 +18,8 @@ describe('ProductForm', () => {
     render(<ProductForm onSubmit={onSubmit} />);
 
     await fillRequiredFields();
-    await userEvent.type(screen.getByPlaceholderText('Ноти через кому'), 'лаванда, мед');
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
+    await userEvent.type(screen.getByPlaceholderText('Enter після кожної'), 'лаванда{Enter}мед{Enter}');
+    await submit();
 
     expect(onSubmit).toHaveBeenCalledWith({
       sku: 'A1',
@@ -26,7 +29,7 @@ describe('ProductForm', () => {
       retailPrice: 49.9,
       scentNotes: ['лаванда', 'мед'],
     });
-    expect(screen.getByPlaceholderText('Артикул')).toHaveValue('');
+    expect(screen.getByLabelText(/Артикул/)).toHaveValue('');
   });
 
   it('keeps the input when saving failed', async () => {
@@ -34,17 +37,20 @@ describe('ProductForm', () => {
     render(<ProductForm onSubmit={onSubmit} />);
 
     await fillRequiredFields();
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
+    await submit();
 
-    expect(screen.getByPlaceholderText('Артикул')).toHaveValue('A1');
+    expect(screen.getByLabelText(/Артикул/)).toHaveValue('A1');
   });
 
-  it('does not submit without required fields', async () => {
+  it('shows validation errors instead of submitting', async () => {
     const onSubmit = vi.fn();
     render(<ProductForm onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
+    await submit();
 
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Вкажіть артикул')).toBeInTheDocument();
+    expect(screen.getByText('Вкажіть назву')).toBeInTheDocument();
+    expect(screen.getByText('Вкажіть ціну')).toBeInTheDocument();
   });
 });

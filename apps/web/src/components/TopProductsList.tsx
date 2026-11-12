@@ -1,17 +1,26 @@
+import { Table, Text } from '@mantine/core';
 import type { TopProduct } from '../types/reports';
 
 interface TopProductsListProps {
   products: TopProduct[];
 }
 
-export function TopProductsList({ products }: TopProductsListProps) {
+export const TopProductsList = ({ products }: TopProductsListProps) => {
+  if (products.length === 0) {
+    return <Text c="dimmed">Сьогодні ще не було продажів</Text>;
+  }
+
   return (
-    <ol>
-      {products.map((product) => (
-        <li key={product.productId}>
-          {product.name} — {product.quantity} шт.
-        </li>
-      ))}
-    </ol>
+    <Table>
+      <Table.Tbody>
+        {products.map((product, index) => (
+          <Table.Tr key={product.productId}>
+            <Table.Td w={32}>{index + 1}.</Table.Td>
+            <Table.Td>{product.name}</Table.Td>
+            <Table.Td ta="right">{product.quantity} шт.</Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
   );
-}
+};

@@ -1,9 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getLowStock, getSummary } from '../api/reports';
+import { render } from '../test/render';
+import { notifyError } from '../utils/notify';
 import { ReportsPage } from './ReportsPage';
 
 vi.mock('../api/reports', () => ({ getSummary: vi.fn(), getLowStock: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notifyError: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(getSummary).mockReset().mockResolvedValue({
@@ -14,21 +17,24 @@ beforeEach(() => {
     topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
   });
   vi.mocked(getLowStock).mockReset().mockResolvedValue([{ id: 2, name: 'Крем', stock: 0, minStock: 2 }]);
+  vi.mocked(notifyError).mockReset();
 });
 
 describe('ReportsPage', () => {
   it('shows the summary, top products and low stock', async () => {
     render(<ReportsPage />);
 
-    expect(await screen.findByText(/Виручка/)).toHaveTextContent(/300,00\s₴/);
-    expect(screen.getByText('Мило — 4 шт.')).toBeInTheDocument();
-    expect(await screen.findByText('Крем: 0 (мін. 2)')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Виручка')).toHaveTextContent(/300,00 грн/);
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(await screen.findByText('Крем')).toBeInTheDocument();
+    expect(screen.getByText('0 (мін. 2)')).toBeInTheDocument();
   });
 
   it('shows an error when loading fails', async () => {
-    vi.mocked(getSummary).mockRejectedValue(new Error('HTTP 500'));
+    const error = new Error('HTTP 500');
+    vi.mocked(getSummary).mockRejectedValue(error);
     render(<ReportsPage />);
 
-    expect(await screen.findByText('HTTP 500')).toBeInTheDocument();
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
   });
 });
