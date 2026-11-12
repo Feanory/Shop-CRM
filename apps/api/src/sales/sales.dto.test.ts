@@ -1,0 +1,30 @@
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { describe, expect, it } from 'vitest';
+import { CreateSaleDto } from './sales.dto.js';
+
+function invalidFields(body: object): string[] {
+  return validateSync(plainToInstance(CreateSaleDto, body)).map((error) => error.property);
+}
+
+describe('CreateSaleDto', () => {
+  it('accepts a valid sale', () => {
+    const body = { items: [{ productId: 1, quantity: 2 }], paymentMethod: 'CASH', discount: 10 };
+    expect(invalidFields(body)).toEqual([]);
+  });
+
+  it('requires at least one item', () => {
+    expect(invalidFields({ items: [], paymentMethod: 'CASH' })).toEqual(['items']);
+  });
+
+  it('allows only CASH or CARD', () => {
+    expect(invalidFields({ items: [{ productId: 1, quantity: 1 }], paymentMethod: 'BITCOIN' })).toEqual([
+      'paymentMethod',
+    ]);
+  });
+
+  it('rejects a negative discount and a zero quantity', () => {
+    const body = { items: [{ productId: 1, quantity: 0 }], paymentMethod: 'CARD', discount: -5 };
+    expect(invalidFields(body)).toEqual(['items', 'discount']);
+  });
+});

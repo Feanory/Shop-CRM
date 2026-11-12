@@ -1,57 +1,61 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { resolveReportPeriod } from './report-period.js';
+
+const TOP_PRODUCTS_COUNT = 10;
+
+export interface LowStockRow {
+  id: number;
+  name: string;
+  stock: number;
+  minStock: number;
+}
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async lowStock() {
-    // Column-to-column comparison is not expressible in Prisma's where, so use raw SQL.
-    return this.prisma.$queryRaw<
-      { id: number; name: string; stock: number; minStock: number }[]
-    >`SELECT id, name, stock, "minStock" FROM "Product"
+  /** Active products at or below their minimum stock. */
+  lowStock() {
+    // Comparing two columns is not possible in Prisma's `where`, so this is raw SQL.
+    return this.prisma.$queryRaw<LowStockRow[]>`
+      SELECT id, name, stock, "minStock" FROM "Product"
       WHERE "isActive" = true AND stock <= "minStock"
       ORDER BY stock ASC`;
   }
 
+  /** Revenue, number of receipts and top products for a period (default: today). */
   async summary(from?: string, to?: string) {
-    const start = from ? new Date(from) : startOfToday();
-    const end = to ? new Date(to) : new Date();
-    const where = { createdAt: { gte: start, lte: end } };
+    const { start, end } = resolveReportPeriod(from, to);
+    const salesInPeriod = { createdAt: { gte: start, lte: end } };
 
-    const [totals, top] = await Promise.all([
-      this.prisma.sale.aggregate({ where, _sum: { total: true }, _count: true }),
+    const [totals, topItems] = await Promise.all([
+      this.prisma.sale.aggregate({ where: salesInPeriod, _sum: { total: true }, _count: true }),
       this.prisma.saleItem.groupBy({
         by: ['productId'],
-        where: { sale: where },
+        where: { sale: salesInPeriod },
         _sum: { quantity: true },
         orderBy: { _sum: { quantity: 'desc' } },
-        take: 10,
+        take: TOP_PRODUCTS_COUNT,
       }),
     ]);
 
-    const names = await this.prisma.product.findMany({
-      where: { id: { in: top.map((t) => t.productId) } },
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: topItems.map((item) => item.productId) } },
       select: { id: true, name: true },
     });
-    const nameById = new Map(names.map((n) => [n.id, n.name]));
+    const nameById = new Map(products.map((product) => [product.id, product.name]));
 
     return {
       from: start.toISOString(),
       to: end.toISOString(),
       revenue: totals._sum.total ?? 0,
       receipts: totals._count,
-      topProducts: top.map((t) => ({
-        productId: t.productId,
-        name: nameById.get(t.productId),
-        quantity: t._sum.quantity ?? 0,
+      topProducts: topItems.map((item) => ({
+        productId: item.productId,
+        name: nameById.get(item.productId),
+        quantity: item._sum.quantity ?? 0,
       })),
     };
   }
-}
-
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
 }
