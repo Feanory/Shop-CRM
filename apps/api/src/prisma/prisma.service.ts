@@ -1,8 +1,16 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
 
+/** Prisma client as a Nest provider. Prisma 7 talks to Postgres through the `pg` driver adapter. */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  constructor(config: ConfigService) {
+    const adapter = new PrismaPg({ connectionString: config.getOrThrow<string>('DATABASE_URL') });
+    super({ adapter });
+  }
+
   async onModuleInit() {
     await this.$connect();
   }

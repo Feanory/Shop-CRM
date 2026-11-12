@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { FiscalService } from './fiscal.service';
-import { SalesController } from './sales.controller';
-import { SalesService } from './sales.service';
+import { FiscalService } from './fiscal.service.js';
+import { SalesController } from './sales.controller.js';
+import { SalesService } from './sales.service.js';
 
 @Module({
   controllers: [SalesController],

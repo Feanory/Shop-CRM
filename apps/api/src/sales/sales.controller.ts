@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { CreateSaleDto } from './sales.dto';
-import { SalesService } from './sales.service';
+import { CreateSaleDto } from './sales.dto.js';
+import { SalesService } from './sales.service.js';
 
 @Controller('sales')
 export class SalesController {

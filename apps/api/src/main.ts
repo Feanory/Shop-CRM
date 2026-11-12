@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -13,4 +13,4 @@ async function bootstrap() {
   console.log(`API on http://localhost:${port}/api`);
 }
 
-bootstrap();
+await bootstrap();

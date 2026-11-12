@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { FiscalService } from './fiscal.service';
-import { CreateSaleDto } from './sales.dto';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { FiscalService } from './fiscal.service.js';
+import { CreateSaleDto } from './sales.dto.js';
 
 @Injectable()
 export class SalesService {

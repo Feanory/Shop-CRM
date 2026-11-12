@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
-import { CreateProductDto, CreateReceiptDto, UpdateProductDto } from './products.dto';
-import { ProductsService } from './products.service';
+import { CreateProductDto, CreateReceiptDto, UpdateProductDto } from './products.dto.js';
+import { ProductsService } from './products.service.js';
 
 @Controller('products')
 export class ProductsController {

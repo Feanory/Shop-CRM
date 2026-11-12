@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ReportsService } from './reports.service';
+import { ReportsService } from './reports.service.js';
 
 @Controller('reports')
 export class ReportsController {

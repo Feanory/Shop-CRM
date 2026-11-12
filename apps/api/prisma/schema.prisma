@@ -1,10 +1,12 @@
+// Connection URL lives in prisma.config.ts (Prisma 7).
 generator client {
-  provider = "prisma-client-js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 /// Stock is denormalized on Product for fast reads;
