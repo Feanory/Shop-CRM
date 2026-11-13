@@ -1,16 +1,18 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
+import { productToFormValues } from '../utils/productForm';
 import { ProductForm } from './ProductForm';
 
 const fillRequiredFields = async () => {
   await userEvent.type(screen.getByLabelText(/Артикул/), 'A1');
   await userEvent.type(screen.getByLabelText(/Назва/), 'Мило');
-  await userEvent.type(screen.getByLabelText(/Ціна/), '49.9');
+  await userEvent.type(screen.getByLabelText(/Роздрібна ціна/), '49.9');
 };
 
-const submit = () => userEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
+const submit = (label = 'Додати товар') => userEvent.click(screen.getByRole('button', { name: label }));
 
 describe('ProductForm', () => {
   it('submits the product and clears the form when saved', async () => {
@@ -18,6 +20,7 @@ describe('ProductForm', () => {
     render(<ProductForm onSubmit={onSubmit} />);
 
     await fillRequiredFields();
+    await userEvent.type(screen.getByLabelText(/Закупівельна ціна/), '30');
     await userEvent.type(screen.getByPlaceholderText('Enter після кожної'), 'лаванда{Enter}мед{Enter}');
     await submit();
 
@@ -26,7 +29,10 @@ describe('ProductForm', () => {
       name: 'Мило',
       barcode: null,
       brand: null,
+      category: null,
+      purchasePrice: 30,
       retailPrice: 49.9,
+      minStock: 0,
       scentNotes: ['лаванда', 'мед'],
     });
     expect(screen.getByLabelText(/Артикул/)).toHaveValue('');
@@ -52,5 +58,28 @@ describe('ProductForm', () => {
     expect(screen.getByText('Вкажіть артикул')).toBeInTheDocument();
     expect(screen.getByText('Вкажіть назву')).toBeInTheDocument();
     expect(screen.getByText('Вкажіть ціну')).toBeInTheDocument();
+  });
+
+  it('edits an existing product and keeps the values after saving', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    const product = makeProduct({ category: 'soap' });
+    render(
+      <ProductForm
+        onSubmit={onSubmit}
+        initialValues={productToFormValues(product)}
+        submitLabel="Зберегти"
+        resetOnSuccess={false}
+      />,
+    );
+
+    const name = screen.getByLabelText(/Назва/);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Мило трояндове');
+    await submit('Зберегти');
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ sku: 'SKU-1', name: 'Мило трояндове', category: 'soap', retailPrice: 50 }),
+    );
+    expect(screen.getByLabelText(/Назва/)).toHaveValue('Мило трояндове');
   });
 });

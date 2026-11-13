@@ -1,40 +1,25 @@
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLowStock, getSummary } from '../api/reports';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from '../test/render';
-import { notifyError } from '../utils/notify';
 import { ReportsPage } from './ReportsPage';
 
-vi.mock('../api/reports', () => ({ getSummary: vi.fn(), getLowStock: vi.fn() }));
-vi.mock('../utils/notify', () => ({ notifyError: vi.fn() }));
-
-beforeEach(() => {
-  vi.mocked(getSummary).mockReset().mockResolvedValue({
-    from: '',
-    to: '',
-    revenue: '300.00',
-    receipts: 3,
-    topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
-  });
-  vi.mocked(getLowStock).mockReset().mockResolvedValue([{ id: 2, name: 'Крем', stock: 0, minStock: 2 }]);
-  vi.mocked(notifyError).mockReset();
-});
+// Each tab is tested on its own; here only the switching matters.
+vi.mock('./reports/SalesReport', () => ({ SalesReport: () => <div>sales tab</div> }));
+vi.mock('./reports/StockReport', () => ({ StockReport: () => <div>stock tab</div> }));
+vi.mock('./reports/DeadStockReport', () => ({ DeadStockReport: () => <div>dead stock tab</div> }));
+vi.mock('./reports/MovementsReport', () => ({ MovementsReport: () => <div>movements tab</div> }));
 
 describe('ReportsPage', () => {
-  it('shows the summary, top products and low stock', async () => {
+  it('opens on sales and renders only the active tab', async () => {
     render(<ReportsPage />);
 
-    expect(await screen.findByLabelText('Виручка')).toHaveTextContent(/300,00 грн/);
-    expect(screen.getByText('Мило')).toBeInTheDocument();
-    expect(await screen.findByText('Крем')).toBeInTheDocument();
-    expect(screen.getByText('0 (мін. 2)')).toBeInTheDocument();
-  });
+    expect(screen.getByText('sales tab')).toBeInTheDocument();
+    expect(screen.queryByText('stock tab')).not.toBeInTheDocument();
 
-  it('shows an error when loading fails', async () => {
-    const error = new Error('HTTP 500');
-    vi.mocked(getSummary).mockRejectedValue(error);
-    render(<ReportsPage />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Неліквід' }));
 
-    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
+    expect(screen.getByText('dead stock tab')).toBeInTheDocument();
+    expect(screen.queryByText('sales tab')).not.toBeInTheDocument();
   });
 });

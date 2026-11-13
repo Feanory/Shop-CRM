@@ -1,26 +1,85 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
+export const PRODUCT_SORT_FIELDS = [
+  'name',
+  'sku',
+  'brand',
+  'category',
+  'retailPrice',
+  'purchasePrice',
+  'stock',
+  'createdAt',
+] as const;
+export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number];
+
+export const STOCK_FILTERS = ['all', 'in', 'low', 'out'] as const;
+export type StockFilter = (typeof STOCK_FILTERS)[number];
+
+export const PRODUCT_STATUSES = ['active', 'archived'] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+
+export interface ProductListFilter {
+  q?: string;
+  brand?: string;
+  category?: string;
+  stock?: StockFilter;
+  status?: ProductStatus;
+}
+
 /**
  * Builds the `where` filter for the product list.
- * Without a query: all active products.
- * With a query: active products matching name, brand, SKU, exact barcode or a scent note.
+ * `minStockField` is Prisma's reference to the minStock column, needed to compare two columns
+ * for the "low stock" filter (`prisma.product.fields.minStock`).
  */
-export function buildProductSearch(query?: string): Prisma.ProductWhereInput {
-  const text = query?.trim();
-  if (!text) {
-    return { isActive: true };
+export function buildProductFilter(
+  filter: ProductListFilter,
+  minStockField?: Prisma.FieldRef<'Product', 'Int'>,
+): Prisma.ProductWhereInput {
+  const conditions: Prisma.ProductWhereInput[] = [{ isActive: filter.status !== 'archived' }];
+
+  const text = filter.q?.trim();
+  if (text) {
+    conditions.push({
+      OR: [
+        { name: { contains: text, mode: 'insensitive' } },
+        { brand: { contains: text, mode: 'insensitive' } },
+        { sku: { contains: text, mode: 'insensitive' } },
+        { barcode: text },
+        { scentNotes: { has: text.toLowerCase() } },
+      ],
+    });
+  }
+  if (filter.brand) {
+    conditions.push({ brand: filter.brand });
+  }
+  if (filter.category) {
+    conditions.push({ category: filter.category });
+  }
+  if (filter.stock === 'in') {
+    conditions.push({ stock: { gt: 0 } });
+  }
+  if (filter.stock === 'out') {
+    conditions.push({ stock: { lte: 0 } });
+  }
+  if (filter.stock === 'low' && minStockField) {
+    conditions.push({ stock: { gt: 0, lte: minStockField } });
   }
 
-  return {
-    isActive: true,
-    OR: [
-      { name: { contains: text, mode: 'insensitive' } },
-      { brand: { contains: text, mode: 'insensitive' } },
-      { sku: { contains: text, mode: 'insensitive' } },
-      { barcode: text },
-      { scentNotes: { has: text.toLowerCase() } },
-    ],
-  };
+  if (conditions.length === 1) {
+    return conditions[0];
+  }
+  return { AND: conditions };
+}
+
+/** Sort order for the product list. The id tie-breaker keeps pages stable. */
+export function buildProductOrder(
+  sort: ProductSortField = 'name',
+  order: Prisma.SortOrder = 'asc',
+): Prisma.ProductOrderByWithRelationInput[] {
+  if (sort === 'brand' || sort === 'category') {
+    return [{ [sort]: { sort: order, nulls: 'last' } }, { id: 'asc' }];
+  }
+  return [{ [sort]: order }, { id: 'asc' }];
 }
 
 /** Scent notes are stored trimmed and lower-case so search by note is case-insensitive. */

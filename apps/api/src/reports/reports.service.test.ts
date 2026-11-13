@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ReportsService } from './reports.service.js';
 
@@ -8,7 +9,19 @@ describe('ReportsService', () => {
     sale: { aggregate: vi.fn() },
     saleItem: { groupBy: vi.fn() },
     product: { findMany: vi.fn() },
+    stockMovement: { findMany: vi.fn() },
   };
+
+  /** SQL text of the n-th raw query, with parameters as $1, $2... */
+  function rawSql(call = 0): string {
+    const [strings] = prisma.$queryRaw.mock.calls[call] as [TemplateStringsArray, ...unknown[]];
+    return strings.join('$');
+  }
+
+  /** Parameters of the n-th raw query. Prisma.raw fragments are passed as Sql objects. */
+  function rawParams(call = 0): unknown[] {
+    return (prisma.$queryRaw.mock.calls[call] as unknown[]).slice(1);
+  }
   let service: ReportsService;
 
   beforeEach(() => {
@@ -46,6 +59,58 @@ describe('ReportsService', () => {
         { productId: 1, name: 'Soap', quantity: 2 },
       ],
     });
+  });
+
+  it('salesByDay: groups sales by local day within the period', async () => {
+    prisma.$queryRaw.mockResolvedValue([{ day: '2026-11-01', receipts: 2, revenue: '100.00' }]);
+
+    await expect(service.salesByDay('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toHaveLength(1);
+    expect(rawSql()).toContain('GROUP BY day');
+    expect(rawParams()).toEqual(['Europe/Kyiv', new Date('2026-11-01T00:00:00Z'), new Date('2026-11-02T00:00:00Z')]);
+  });
+
+  it('salesByGroup: groups by the whitelisted column', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await service.salesByGroup('category', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
+    await service.salesByGroup(undefined);
+
+    expect(Prisma.sql`${rawParams(0)[0] as Prisma.Sql}`.sql).toBe('p."category"');
+    expect(Prisma.sql`${rawParams(1)[0] as Prisma.Sql}`.sql).toBe('p."brand"');
+    expect(rawSql()).toContain('profit');
+  });
+
+  it('stockValue: sums only active products in stock', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await service.stockValue('brand');
+
+    expect(rawSql()).toContain('"isActive" = true AND stock > 0');
+    expect(Prisma.sql`${rawParams()[0] as Prisma.Sql}`.sql).toBe('"brand"');
+  });
+
+  it('movements: filters by period and optional type, with product info', async () => {
+    prisma.stockMovement.findMany.mockResolvedValue([]);
+
+    await service.movements('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z', 'WRITE_OFF');
+    await service.movements('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
+
+    const withType = prisma.stockMovement.findMany.mock.calls[0][0];
+    expect(withType.where).toEqual({
+      createdAt: { gte: new Date('2026-11-01T00:00:00Z'), lte: new Date('2026-11-02T00:00:00Z') },
+      type: 'WRITE_OFF',
+    });
+    expect(withType.include.product.select.name).toBe(true);
+    expect(prisma.stockMovement.findMany.mock.calls[1][0].where.type).toBeUndefined();
+  });
+
+  it('deadStock: looks for no sales since N days ago', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+
+    await service.deadStock(30, new Date('2026-11-30T00:00:00Z'));
+
+    expect(rawSql()).toContain('NOT EXISTS');
+    expect(rawParams()).toEqual([new Date('2026-10-31T00:00:00Z'), 500]);
   });
 
   it('summary: revenue is 0 when there are no sales', async () => {

@@ -1,0 +1,126 @@
+import {
+  Grid,
+  Group,
+  LoadingOverlay,
+  Paper,
+  SegmentedControl,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
+import { useState } from 'react';
+import { getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
+import { PeriodPicker } from '../../components/PeriodPicker';
+import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTable';
+import { SalesByDayChart } from '../../components/SalesByDayChart';
+import { SalesSummary } from '../../components/SalesSummary';
+import { TopProductsList } from '../../components/TopProductsList';
+import { useLoad } from '../../hooks/useLoad';
+import type { GroupSales, ReportGroup } from '../../types/reports';
+import { formatMoney } from '../../utils/money';
+import { reportGroupOptions } from '../../utils/reportGroups';
+import { resolvePeriod, type PeriodPreset } from '../../utils/period';
+
+const groupColumns: ReportColumn<GroupSales>[] = [
+  { label: 'Група', render: (row) => row.group, total: () => 'Разом' },
+  {
+    label: 'Продано, шт.',
+    alignRight: true,
+    render: (row) => row.quantity,
+    total: (rows) => sumBy(rows, (row) => row.quantity),
+  },
+  {
+    label: 'Виручка',
+    alignRight: true,
+    render: (row) => formatMoney(row.revenue ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
+  },
+  {
+    label: 'Собівартість',
+    alignRight: true,
+    render: (row) => formatMoney(row.cost ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.cost)),
+  },
+  {
+    label: 'Валовий прибуток',
+    alignRight: true,
+    render: (row) => formatMoney(row.profit ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
+  },
+];
+
+/** Sales for a period: key numbers, revenue by day, top products and sales by brand/category. */
+export const SalesReport = () => {
+  const [preset, setPreset] = useState<PeriodPreset>('week');
+  const [groupBy, setGroupBy] = useState<ReportGroup>('brand');
+  const period = resolvePeriod(preset);
+
+  const sales = useLoad(() => Promise.all([getSummary(period), getSalesByDay(period)]), [preset]);
+  const groups = useLoad(() => getSalesByGroup(period, groupBy), [preset, groupBy]);
+
+  const summary = sales.data?.[0];
+  const days = sales.data?.[1] ?? [];
+
+  return (
+    <Stack>
+      <Group>
+        <PeriodPicker value={preset} onChange={setPreset} />
+      </Group>
+
+      {summary ? (
+        <SalesSummary summary={summary} />
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          <Skeleton h={84} />
+          <Skeleton h={84} />
+          <Skeleton h={84} />
+        </SimpleGrid>
+      )}
+
+      <Grid>
+        <Grid.Col span={{ base: 12, lg: 8 }}>
+          <Paper withBorder p="md" radius="md" pos="relative" h="100%">
+            <LoadingOverlay visible={sales.loading} />
+            <Title order={4} mb="sm">
+              Виручка по днях
+            </Title>
+            <SalesByDayChart days={days} />
+          </Paper>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <Paper withBorder p="md" radius="md" pos="relative" h="100%">
+            <LoadingOverlay visible={sales.loading} />
+            <Title order={4} mb="sm">
+              Топ товарів
+            </Title>
+            <TopProductsList products={summary?.topProducts ?? []} />
+          </Paper>
+        </Grid.Col>
+      </Grid>
+
+      <Paper withBorder p="md" radius="md" pos="relative">
+        <LoadingOverlay visible={groups.loading} />
+        <Group justify="space-between" mb="sm">
+          <Title order={4}>Продажі та прибуток</Title>
+          <SegmentedControl
+            aria-label="Групування продажів"
+            data={reportGroupOptions}
+            value={groupBy}
+            onChange={(value) => setGroupBy(value as ReportGroup)}
+          />
+        </Group>
+        <ReportTable
+          rows={groups.data ?? []}
+          columns={groupColumns}
+          rowKey={(row) => row.group}
+          emptyText="За цей період продажів не було"
+        />
+        <Text size="sm" c="dimmed" mt="xs">
+          Собівартість — за поточною закупівельною ціною, без урахування знижок на чек.
+        </Text>
+      </Paper>
+    </Stack>
+  );
+};

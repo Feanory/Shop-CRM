@@ -7,7 +7,7 @@ interface TopProductsListProps {
 
 export const TopProductsList = ({ products }: TopProductsListProps) => {
   if (products.length === 0) {
-    return <Text c="dimmed">Сьогодні ще не було продажів</Text>;
+    return <Text c="dimmed">За цей період продажів не було</Text>;
   }
 
   return (

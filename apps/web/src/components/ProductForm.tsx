@@ -1,43 +1,82 @@
-import { Button, Group, NumberInput, SimpleGrid, TagsInput, TextInput } from '@mantine/core';
+import { Autocomplete, Button, Group, NumberInput, SimpleGrid, TagsInput, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useState } from 'react';
 import type { NewProduct } from '../types/product';
 import { emptyProductForm, productFormRules, toNewProduct, type ProductFormValues } from '../utils/productForm';
 
 interface ProductFormProps {
-  /** Saves the product. Returns true on success, then the form is cleared. */
+  /** Saves the product. Returns true on success. */
   onSubmit: (product: NewProduct) => Promise<boolean>;
+  /** Editing: the current values. Creating: leave empty. */
+  initialValues?: ProductFormValues;
+  submitLabel?: string;
+  /** Clear the form after a successful save (for "add another"). */
+  resetOnSuccess?: boolean;
+  /** Existing brands and categories, suggested while typing. */
+  brands?: string[];
+  categories?: string[];
 }
 
-export const ProductForm = ({ onSubmit }: ProductFormProps) => {
+export const ProductForm = ({
+  onSubmit,
+  initialValues = emptyProductForm,
+  submitLabel = 'Додати товар',
+  resetOnSuccess = true,
+  brands = [],
+  categories = [],
+}: ProductFormProps) => {
+  const [saving, setSaving] = useState(false);
   const form = useForm<ProductFormValues>({
     mode: 'uncontrolled',
-    initialValues: emptyProductForm,
+    initialValues,
     validate: productFormRules,
   });
 
   const handleSubmit = async (values: ProductFormValues) => {
+    setSaving(true);
     const saved = await onSubmit(toNewProduct(values));
-    if (saved) {
+    setSaving(false);
+    if (saved && resetOnSuccess) {
       form.reset();
     }
   };
 
+  const money = { min: 0, decimalScale: 2, hideControls: true, thousandSeparator: ' ' };
+
   return (
     <form onSubmit={form.onSubmit(handleSubmit)}>
-      <SimpleGrid cols={{ base: 1, sm: 3 }}>
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
         <TextInput label="Артикул" withAsterisk key={form.key('sku')} {...form.getInputProps('sku')} />
         <TextInput label="Назва" withAsterisk key={form.key('name')} {...form.getInputProps('name')} />
+        <TextInput label="Штрихкод" key={form.key('barcode')} {...form.getInputProps('barcode')} />
+        <Autocomplete label="Бренд" data={brands} key={form.key('brand')} {...form.getInputProps('brand')} />
+        <Autocomplete
+          label="Категорія"
+          data={categories}
+          key={form.key('category')}
+          {...form.getInputProps('category')}
+        />
         <NumberInput
-          label="Ціна, грн"
-          withAsterisk
+          label="Мін. залишок"
+          description="Нижче — товар у звіті «Закінчується»"
           min={0}
-          decimalScale={2}
-          hideControls
+          allowDecimal={false}
+          key={form.key('minStock')}
+          {...form.getInputProps('minStock')}
+        />
+        <NumberInput
+          label="Закупівельна ціна, грн"
+          {...money}
+          key={form.key('purchasePrice')}
+          {...form.getInputProps('purchasePrice')}
+        />
+        <NumberInput
+          label="Роздрібна ціна, грн"
+          withAsterisk
+          {...money}
           key={form.key('retailPrice')}
           {...form.getInputProps('retailPrice')}
         />
-        <TextInput label="Штрихкод" key={form.key('barcode')} {...form.getInputProps('barcode')} />
-        <TextInput label="Бренд" key={form.key('brand')} {...form.getInputProps('brand')} />
         <TagsInput
           label="Ноти аромату"
           placeholder="Enter після кожної"
@@ -46,7 +85,9 @@ export const ProductForm = ({ onSubmit }: ProductFormProps) => {
         />
       </SimpleGrid>
       <Group justify="flex-end" mt="md">
-        <Button type="submit">Додати товар</Button>
+        <Button type="submit" loading={saving}>
+          {submitLabel}
+        </Button>
       </Group>
     </form>
   );

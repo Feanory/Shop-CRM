@@ -17,6 +17,8 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
   - `src/components/` — presentational components; data in via props, events out via callbacks; no API calls.
   - `src/api/` — one module per API resource, all built on `request.ts`.
   - `src/utils/` — pure functions (money formatting, cart math, form parsing).
+  - `src/hooks/` — small reusable hooks (e.g. `useLoad` for loading data with a loading flag).
+  - `src/pages/reports/` — one component per reports tab; each loads its own data.
   - `src/types/` — web-only types. Types shared with the API live in `packages/shared`.
   - No `useMemo`/`useCallback`/`memo`: the React Compiler handles memoization.
 - `apps/mcp` — MCP server over the REST API (read-only tools). `server.ts` defines tools, `index.ts` only starts it.

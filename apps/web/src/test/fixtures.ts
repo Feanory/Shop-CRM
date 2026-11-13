@@ -14,6 +14,8 @@ export const makeProduct = (overrides: Partial<Product> = {}): Product => ({
   stock: 10,
   minStock: 2,
   horoshopId: null,
+  isActive: true,
+  createdAt: '2026-11-12T10:00:00.000Z',
   ...overrides,
 });
 
