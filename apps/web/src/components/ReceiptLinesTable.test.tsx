@@ -1,0 +1,76 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { makeProduct } from '../test/fixtures';
+import { render } from '../test/render';
+import type { ReceiptLine } from '../types/receipt';
+import { updateLine } from '../utils/receiptDraft';
+import { ReceiptLinesTable } from './ReceiptLinesTable';
+
+const soap = makeProduct({ id: 1, name: 'Мило', stock: 10, purchasePrice: '30.00', retailPrice: '50.00' });
+const soapLine: ReceiptLine = { product: soap, quantity: 2, unitCost: 30, retailPrice: '' };
+
+/** Keeps the lines in state, like the page does, so typing into the inputs works. */
+const Editable = ({ onRemoveLine = vi.fn() }: { onRemoveLine?: (productId: number) => void }) => {
+  const [lines, setLines] = useState([soapLine]);
+  return (
+    <ReceiptLinesTable
+      lines={lines}
+      onChangeLine={(productId, changes) => setLines((current) => updateLine(current, productId, changes))}
+      onRemoveLine={onRemoveLine}
+    />
+  );
+};
+
+describe('ReceiptLinesTable', () => {
+  it('shows a hint while the receipt is empty', () => {
+    render(<ReceiptLinesTable lines={[]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
+
+    expect(screen.getByText(/Товарів ще немає/)).toBeInTheDocument();
+  });
+
+  it('shows the line total and the markup over the current retail price', () => {
+    render(<Editable />);
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(screen.getByText(/60,00/)).toBeInTheDocument();
+    expect(screen.getByText('67%')).toBeInTheDocument();
+  });
+
+  it('recalculates when quantity, cost or retail price change', async () => {
+    render(<Editable />);
+
+    const quantity = screen.getByLabelText('Кількість: Мило');
+    await userEvent.clear(quantity);
+    await userEvent.type(quantity, '4');
+    expect(screen.getByText(/120,00/)).toBeInTheDocument();
+
+    const cost = screen.getByLabelText('Ціна закупівлі: Мило');
+    await userEvent.clear(cost);
+    await userEvent.type(cost, '25');
+    expect(screen.getByText(/100,00/)).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Роздрібна ціна: Мило'), '75');
+    expect(screen.getByText('200%')).toBeInTheDocument();
+  });
+
+  it('removes a line', async () => {
+    const onRemoveLine = vi.fn();
+    render(<Editable onRemoveLine={onRemoveLine} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Прибрати: Мило' }));
+
+    expect(onRemoveLine).toHaveBeenCalledWith(1);
+  });
+
+  it('shows a posted receipt as text without inputs', () => {
+    render(<ReceiptLinesTable lines={[soapLine]} readOnly onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
+
+    expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Прибрати: Мило' })).not.toBeInTheDocument();
+    expect(screen.getByText(/30,00/)).toBeInTheDocument();
+    expect(screen.getByText(/50,00/)).toBeInTheDocument();
+  });
+});

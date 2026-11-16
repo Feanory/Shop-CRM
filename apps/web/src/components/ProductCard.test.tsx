@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
-import { marginPercent, ProductCard } from './ProductCard';
+import { markupPercent, ProductCard } from './ProductCard';
 
 const renderCard = (overrides: Partial<Parameters<typeof ProductCard>[0]> = {}) => {
   const props = {
@@ -21,10 +21,14 @@ const renderCard = (overrides: Partial<Parameters<typeof ProductCard>[0]> = {}) 
   return props;
 };
 
-describe('marginPercent', () => {
-  it('is the markup as a share of retail price', () => {
-    expect(marginPercent(makeProduct({ retailPrice: '50.00', purchasePrice: '30.00' }))).toBe('40 %');
-    expect(marginPercent(makeProduct({ retailPrice: '0' }))).toBe('—');
+describe('markupPercent', () => {
+  it('is the markup over the purchase price', () => {
+    expect(markupPercent(makeProduct({ retailPrice: '300.00', purchasePrice: '150.00' }))).toBe('100 %');
+    expect(markupPercent(makeProduct({ retailPrice: '50.00', purchasePrice: '30.00' }))).toBe('67 %');
+  });
+
+  it('shows a dash when the purchase price is unknown', () => {
+    expect(markupPercent(makeProduct({ purchasePrice: '0' }))).toBe('—');
   });
 });
 
@@ -34,7 +38,7 @@ describe('ProductCard', () => {
 
     expect(screen.getByLabelText('Залишок')).toHaveTextContent('10 шт.');
     expect(screen.getByLabelText('Роздріб')).toHaveTextContent(/50,00 грн/);
-    expect(screen.getByLabelText('Націнка')).toHaveTextContent('40 %');
+    expect(screen.getByLabelText('Націнка')).toHaveTextContent('67 %');
     expect(screen.getByText('soap')).toBeInTheDocument();
   });
 

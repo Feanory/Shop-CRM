@@ -30,6 +30,7 @@ model Product {
   updatedAt     DateTime        @updatedAt
   movements     StockMovement[]
   saleItems     SaleItem[]
+  receiptItems  ReceiptItem[]
 
   @@index([name])
 }
@@ -54,6 +55,8 @@ model StockMovement {
   supplierId Int?
   sale       Sale?        @relation(fields: [saleId], references: [id])
   saleId     Int?
+  receipt    Receipt?     @relation(fields: [receiptId], references: [id])
+  receiptId  Int?
   note       String?
   createdAt  DateTime     @default(now())
 
@@ -65,8 +68,52 @@ model Supplier {
   name      String
   phone     String?
   email     String?
+  note      String?
+  /// false = archived: hidden from pickers, old receipts keep the link
+  isActive  Boolean         @default(true)
   createdAt DateTime        @default(now())
   movements StockMovement[]
+  receipts  Receipt[]
+}
+
+enum ReceiptStatus {
+  DRAFT
+  POSTED
+}
+
+/// Goods receipt document (прихідна накладна).
+/// A DRAFT can be edited freely and does not touch stock; posting it is final.
+model Receipt {
+  id            Int             @id @default(autoincrement())
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id])
+  supplierId    Int?
+  /// number of the supplier's own invoice
+  invoiceNumber String?
+  status        ReceiptStatus   @default(DRAFT)
+  /// sum of quantity * unitCost over the items
+  total         Decimal         @default(0) @db.Decimal(12, 2)
+  note          String?
+  createdAt     DateTime        @default(now())
+  postedAt      DateTime?
+  items         ReceiptItem[]
+  movements     StockMovement[]
+
+  @@index([createdAt])
+}
+
+model ReceiptItem {
+  id          Int      @id @default(autoincrement())
+  receipt     Receipt  @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  receiptId   Int
+  product     Product  @relation(fields: [productId], references: [id])
+  productId   Int
+  quantity    Int
+  /// purchase price per unit in this delivery
+  unitCost    Decimal  @db.Decimal(10, 2)
+  /// new retail price to set when posting; null keeps the current one
+  retailPrice Decimal? @db.Decimal(10, 2)
+
+  @@index([receiptId])
 }
 
 model Customer {

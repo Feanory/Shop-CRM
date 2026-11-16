@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ReceiptsService } from '../receipts/receipts.service.js';
 import { buildProductFilter, buildProductOrder, normalizeScentNotes } from './product-search.js';
 import {
   CreateProductDto,
@@ -15,7 +16,10 @@ const MAX_MOVEMENTS_IN_HISTORY = 300;
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly receipts: ReceiptsService,
+  ) {}
 
   /** One page of products plus the total count for the pager. */
   async list(query: ListProductsQueryDto = {}) {
@@ -159,30 +163,8 @@ export class ProductsService {
     return this.prisma.product.update({ where: { id }, data });
   }
 
-  /** Goods receipt: adds stock and writes a RECEIPT movement per item, all in one transaction. */
+  /** Quick goods receipt (e.g. from the product card): saved as a receipt document and posted at once. */
   receive(dto: CreateReceiptDto) {
-    return this.prisma.$transaction(async (tx) => {
-      for (const item of dto.items) {
-        const productData: { stock: { increment: number }; purchasePrice?: number } = {
-          stock: { increment: item.quantity },
-        };
-        if (item.unitCost !== undefined) {
-          productData.purchasePrice = item.unitCost;
-        }
-
-        await tx.product.update({ where: { id: item.productId }, data: productData });
-        await tx.stockMovement.create({
-          data: {
-            productId: item.productId,
-            type: 'RECEIPT',
-            quantity: item.quantity,
-            unitCost: item.unitCost,
-            supplierId: dto.supplierId,
-            note: dto.note,
-          },
-        });
-      }
-      return { received: dto.items.length };
-    });
+    return this.receipts.quickReceive(dto);
   }
 }

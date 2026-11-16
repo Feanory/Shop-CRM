@@ -8,6 +8,8 @@ import { render } from './test/render';
 vi.mock('./pages/PosPage', () => ({ PosPage: () => <p>pos page</p> }));
 vi.mock('./pages/ProductsPage', () => ({ ProductsPage: () => <p>products page</p> }));
 vi.mock('./pages/ReportsPage', () => ({ ReportsPage: () => <p>reports page</p> }));
+vi.mock('./pages/ReceiptsPage', () => ({ ReceiptsPage: () => <p>receipts page</p> }));
+vi.mock('./pages/SuppliersPage', () => ({ SuppliersPage: () => <p>suppliers page</p> }));
 
 describe('App', () => {
   it('shows the store name and opens the checkout first', () => {
@@ -22,6 +24,12 @@ describe('App', () => {
 
     await userEvent.click(screen.getByText('Товари'));
     expect(screen.getByText('products page')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('Прихід'));
+    expect(screen.getByText('receipts page')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('Постачальники'));
+    expect(screen.getByText('suppliers page')).toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Звіти'));
     expect(screen.getByText('reports page')).toBeInTheDocument();

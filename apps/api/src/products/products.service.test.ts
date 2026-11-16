@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { ReceiptsService } from '../receipts/receipts.service.js';
 import { ProductsService } from './products.service.js';
 
 function createPrismaMock() {
@@ -35,10 +36,12 @@ function createPrismaMock() {
 describe('ProductsService', () => {
   let prisma: ReturnType<typeof createPrismaMock>;
   let service: ProductsService;
+  const receipts = { quickReceive: vi.fn() };
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new ProductsService(prisma as unknown as PrismaService);
+    receipts.quickReceive.mockReset();
+    service = new ProductsService(prisma as unknown as PrismaService, receipts as unknown as ReceiptsService);
   });
 
   it('list: returns the first page of active products sorted by name by default', async () => {
@@ -188,30 +191,11 @@ describe('ProductsService', () => {
     expect(prisma.product.update).toHaveBeenNthCalledWith(2, { where: { id: 1 }, data: { scentNotes: ['amber'] } });
   });
 
-  it('receive: adds stock and writes a RECEIPT movement for each item', async () => {
-    const result = await service.receive({
-      supplierId: 7,
-      note: 'invoice 42',
-      items: [
-        { productId: 1, quantity: 5, unitCost: 40 },
-        { productId: 2, quantity: 3 },
-      ],
-    });
+  it('receive: hands the quick receipt to the receipts service', async () => {
+    receipts.quickReceive.mockResolvedValue({ received: 1, receiptId: 8 });
+    const dto = { supplierId: 7, note: 'invoice 42', items: [{ productId: 1, quantity: 5, unitCost: 40 }] };
 
-    expect(result).toEqual({ received: 2 });
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.product.update).toHaveBeenNthCalledWith(1, {
-      where: { id: 1 },
-      data: { stock: { increment: 5 }, purchasePrice: 40 },
-    });
-    // No unitCost: purchase price stays as it was.
-    expect(prisma.product.update).toHaveBeenNthCalledWith(2, {
-      where: { id: 2 },
-      data: { stock: { increment: 3 } },
-    });
-    expect(prisma.stockMovement.create).toHaveBeenCalledTimes(2);
-    expect(prisma.stockMovement.create).toHaveBeenNthCalledWith(1, {
-      data: { productId: 1, type: 'RECEIPT', quantity: 5, unitCost: 40, supplierId: 7, note: 'invoice 42' },
-    });
+    await expect(service.receive(dto)).resolves.toEqual({ received: 1, receiptId: 8 });
+    expect(receipts.quickReceive).toHaveBeenCalledWith(dto);
   });
 });

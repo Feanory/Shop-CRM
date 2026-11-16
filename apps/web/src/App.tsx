@@ -1,17 +1,28 @@
 import { AppShell, Burger, Group, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconBuildingStore, IconCash, IconChartBar, IconPackage } from '@tabler/icons-react';
+import {
+  IconBuildingStore,
+  IconCash,
+  IconChartBar,
+  IconPackage,
+  IconTruck,
+  IconTruckDelivery,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { AppNav, type NavItem } from './components/AppNav';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
+import { ReceiptsPage } from './pages/ReceiptsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { SuppliersPage } from './pages/SuppliersPage';
 
-type PageId = 'pos' | 'products' | 'reports';
+type PageId = 'pos' | 'products' | 'receipts' | 'suppliers' | 'reports';
 
 const navItems: NavItem<PageId>[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
   { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
+  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} /> },
+  { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
 ];
 
@@ -46,6 +57,8 @@ export const App = () => {
       <AppShell.Main>
         {page === 'pos' && <PosPage />}
         {page === 'products' && <ProductsPage />}
+        {page === 'receipts' && <ReceiptsPage />}
+        {page === 'suppliers' && <SuppliersPage />}
         {page === 'reports' && <ReportsPage />}
       </AppShell.Main>
     </AppShell>

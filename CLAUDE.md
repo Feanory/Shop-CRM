@@ -41,6 +41,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 ## Rules
 - Money: Prisma `Decimal` on the server; never do float math for totals there. JSON sends money as strings.
 - Every stock change goes through a transaction that also writes a `StockMovement`.
+- Goods come in through `Receipt` documents (`receipts/`): a DRAFT never touches stock; posting is final and sets `purchasePrice` to the weighted average cost.
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.
 - AI features must not write to the DB without explicit user confirmation in the UI.
 - Keep MCP tools read-only unless asked otherwise.

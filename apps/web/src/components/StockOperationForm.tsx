@@ -112,7 +112,7 @@ export const StockOperationForm = ({ operation, product, onSubmit }: StockOperat
           {operation === 'receipt' && (
             <NumberInput
               label="Ціна закупівлі за шт., грн"
-              description="Стане новою закупівельною ціною"
+              description="Закупівельна ціна товару стане середньозваженою"
               min={0}
               decimalScale={2}
               hideControls

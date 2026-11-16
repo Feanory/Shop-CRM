@@ -44,14 +44,17 @@ const Stat = ({ label, value, color }: StatProps) => (
   </Paper>
 );
 
-/** Markup as a share of the retail price, e.g. "45 %". Display only, so float math is fine. */
-export const marginPercent = (product: Product): string => {
-  const retail = Number(product.retailPrice);
-  if (retail <= 0) {
+/**
+ * Markup (націнка) over the purchase price: bought for 150, sold for 300 -> "100 %".
+ * Unknown purchase price (0) gives "—". Display only, so float math is fine.
+ */
+export const markupPercent = (product: Product): string => {
+  const purchase = Number(product.purchasePrice);
+  if (purchase <= 0) {
     return '—';
   }
-  const margin = ((retail - Number(product.purchasePrice)) / retail) * 100;
-  return `${Math.round(margin)} %`;
+  const markup = ((Number(product.retailPrice) - purchase) / purchase) * 100;
+  return `${Math.round(markup)} %`;
 };
 
 const stockColor = (product: Product): string | undefined => {
@@ -104,7 +107,7 @@ export const ProductCard = ({
         <Stat label="Залишок" value={`${product.stock} шт.`} color={stockColor(product)} />
         <Stat label="Роздріб" value={formatMoney(product.retailPrice)} />
         <Stat label="Закупівля" value={formatMoney(product.purchasePrice)} />
-        <Stat label="Націнка" value={marginPercent(product)} />
+        <Stat label="Націнка" value={markupPercent(product)} />
       </SimpleGrid>
 
       <Tabs defaultValue="edit" keepMounted={false}>

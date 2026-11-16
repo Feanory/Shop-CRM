@@ -61,7 +61,7 @@ export class ReceiptItemDto {
   @IsOptional() @IsNumber() @Min(0) unitCost?: number;
 }
 
-/** Goods receipt from a supplier (прихід). Later: filled automatically from an invoice photo by AI. */
+/** Quick goods receipt (прихід) posted at once. Full receipt documents live in receipts/. */
 export class CreateReceiptDto {
   @IsOptional() @IsInt() supplierId?: number;
   @IsOptional() @IsString() note?: string;

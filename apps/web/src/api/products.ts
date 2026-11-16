@@ -22,7 +22,7 @@ export const updateProduct = (id: number, changes: Partial<NewProduct> & { isAct
 
 export const getProductMovements = (id: number): Promise<StockMovement[]> => request(`/products/${id}/movements`);
 
-/** Goods receipt for one product. unitCost also becomes the new purchase price. */
+/** Quick goods receipt for one product. The purchase price becomes the weighted average. */
 export const receiveProduct = (productId: number, quantity: number, unitCost?: number, note?: string) =>
   request<{ received: number }>('/products/receipts', postJson({ note, items: [{ productId, quantity, unitCost }] }));
 
