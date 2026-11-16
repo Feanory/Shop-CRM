@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { formatDateTime, formatDay } from './date';
+
+describe('date formatting', () => {
+  it('formats a day as dd.mm', () => {
+    expect(formatDay('2026-11-03')).toBe('03.11');
+  });
+
+  it('formats date and time', () => {
+    const text = formatDateTime(new Date(2026, 10, 13, 10, 5).toISOString());
+
+    expect(text).toContain('13.11.26');
+    expect(text).toContain('10:05');
+  });
+});

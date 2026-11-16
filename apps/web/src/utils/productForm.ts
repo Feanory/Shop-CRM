@@ -1,13 +1,17 @@
+import type { Product } from '@crm/shared';
 import type { NewProduct } from '../types/product';
 
-/** Values of the "new product" form while the user is typing. */
+/** Values of the product form while the user is typing. */
 export interface ProductFormValues {
   sku: string;
   name: string;
   barcode: string;
   brand: string;
+  category: string;
   /** NumberInput gives '' while the field is empty. */
+  purchasePrice: number | string;
   retailPrice: number | string;
+  minStock: number | string;
   scentNotes: string[];
 }
 
@@ -16,7 +20,10 @@ export const emptyProductForm: ProductFormValues = {
   name: '',
   barcode: '',
   brand: '',
+  category: '',
+  purchasePrice: '',
   retailPrice: '',
+  minStock: 0,
   scentNotes: [],
 };
 
@@ -27,12 +34,28 @@ export const productFormRules = {
   retailPrice: (value: number | string) => (value === '' || Number(value) < 0 ? 'Вкажіть ціну' : null),
 };
 
-/** Form values -> API body. Empty optional fields become null. */
+/** Existing product -> form values for editing. Money comes as strings from the API. */
+export const productToFormValues = (product: Product): ProductFormValues => ({
+  sku: product.sku,
+  name: product.name,
+  barcode: product.barcode ?? '',
+  brand: product.brand ?? '',
+  category: product.category ?? '',
+  purchasePrice: Number(product.purchasePrice),
+  retailPrice: Number(product.retailPrice),
+  minStock: product.minStock,
+  scentNotes: product.scentNotes,
+});
+
+/** Form values -> API body. Empty optional fields become null, empty numbers 0. */
 export const toNewProduct = (values: ProductFormValues): NewProduct => ({
   sku: values.sku.trim(),
   name: values.name.trim(),
   barcode: values.barcode.trim() || null,
   brand: values.brand.trim() || null,
+  category: values.category.trim() || null,
+  purchasePrice: Number(values.purchasePrice || 0),
   retailPrice: Number(values.retailPrice),
+  minStock: Number(values.minStock || 0),
   scentNotes: values.scentNotes.map((note) => note.trim()).filter((note) => note.length > 0),
 });

@@ -1,7 +1,47 @@
-import type { LowStockItem, Summary } from '../types/reports';
+import type { MovementType } from '@crm/shared';
+import type { Period } from '../utils/period';
+import type {
+  DailySales,
+  DeadStockRow,
+  GroupSales,
+  LowStockItem,
+  MovementWithProduct,
+  ReportGroup,
+  StockValueRow,
+  Summary,
+} from '../types/reports';
 import { request } from './request';
 
-/** Today's revenue, receipt count and top products. */
-export const getSummary = (): Promise<Summary> => request('/reports/summary');
+const periodParams = (period: Period) => new URLSearchParams({ from: period.from, to: period.to });
+
+/** Revenue, receipt count and top products; today when no period is given. */
+export const getSummary = (period?: Period): Promise<Summary> => {
+  if (!period) {
+    return request('/reports/summary');
+  }
+  return request(`/reports/summary?${periodParams(period)}`);
+};
 
 export const getLowStock = (): Promise<LowStockItem[]> => request('/reports/low-stock');
+
+export const getSalesByDay = (period: Period): Promise<DailySales[]> =>
+  request(`/reports/sales-by-day?${periodParams(period)}`);
+
+export const getSalesByGroup = (period: Period, groupBy: ReportGroup): Promise<GroupSales[]> => {
+  const params = periodParams(period);
+  params.set('groupBy', groupBy);
+  return request(`/reports/sales-by-group?${params}`);
+};
+
+export const getStockValue = (groupBy: ReportGroup): Promise<StockValueRow[]> =>
+  request(`/reports/stock-value?groupBy=${groupBy}`);
+
+export const getDeadStock = (days: number): Promise<DeadStockRow[]> => request(`/reports/dead-stock?days=${days}`);
+
+export const getMovementsJournal = (period: Period, type: MovementType | null): Promise<MovementWithProduct[]> => {
+  const params = periodParams(period);
+  if (type) {
+    params.set('type', type);
+  }
+  return request(`/reports/movements?${params}`);
+};

@@ -1,40 +1,41 @@
-import { Paper, SimpleGrid, Stack, Title } from '@mantine/core';
-import { useEffect, useState } from 'react';
-import { getLowStock, getSummary } from '../api/reports';
-import { LowStockList } from '../components/LowStockList';
-import { SalesSummary } from '../components/SalesSummary';
-import { TopProductsList } from '../components/TopProductsList';
-import type { LowStockItem, Summary } from '../types/reports';
-import { notifyError } from '../utils/notify';
+import { Stack, Tabs, Title } from '@mantine/core';
+import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconZzz } from '@tabler/icons-react';
+import { DeadStockReport } from './reports/DeadStockReport';
+import { MovementsReport } from './reports/MovementsReport';
+import { SalesReport } from './reports/SalesReport';
+import { StockReport } from './reports/StockReport';
 
-export const ReportsPage = () => {
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [lowStock, setLowStock] = useState<LowStockItem[]>([]);
-
-  useEffect(() => {
-    getSummary().then(setSummary).catch(notifyError);
-    getLowStock().then(setLowStock).catch(notifyError);
-  }, []);
-
-  return (
-    <Stack>
-      <Title order={2}>Звіти за сьогодні</Title>
-      {summary && <SalesSummary summary={summary} />}
-
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Paper withBorder p="md" radius="md">
-          <Title order={4} mb="sm">
-            Топ товарів
-          </Title>
-          <TopProductsList products={summary?.topProducts ?? []} />
-        </Paper>
-        <Paper withBorder p="md" radius="md">
-          <Title order={4} mb="sm">
-            Закінчується
-          </Title>
-          <LowStockList items={lowStock} />
-        </Paper>
-      </SimpleGrid>
-    </Stack>
-  );
-};
+/** Reports split into tabs; each tab loads its own data only when opened. */
+export const ReportsPage = () => (
+  <Stack>
+    <Title order={2}>Звіти</Title>
+    <Tabs defaultValue="sales" keepMounted={false}>
+      <Tabs.List mb="md">
+        <Tabs.Tab value="sales" leftSection={<IconChartBar size={18} />}>
+          Продажі
+        </Tabs.Tab>
+        <Tabs.Tab value="stock" leftSection={<IconBuildingWarehouse size={18} />}>
+          Склад
+        </Tabs.Tab>
+        <Tabs.Tab value="dead" leftSection={<IconZzz size={18} />}>
+          Неліквід
+        </Tabs.Tab>
+        <Tabs.Tab value="movements" leftSection={<IconArrowsExchange size={18} />}>
+          Рух товару
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="sales">
+        <SalesReport />
+      </Tabs.Panel>
+      <Tabs.Panel value="stock">
+        <StockReport />
+      </Tabs.Panel>
+      <Tabs.Panel value="dead">
+        <DeadStockReport />
+      </Tabs.Panel>
+      <Tabs.Panel value="movements">
+        <MovementsReport />
+      </Tabs.Panel>
+    </Tabs>
+  </Stack>
+);

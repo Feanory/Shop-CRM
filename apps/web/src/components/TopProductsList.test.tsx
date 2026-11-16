@@ -22,6 +22,6 @@ describe('TopProductsList', () => {
   it('says so when there were no sales', () => {
     render(<TopProductsList products={[]} />);
 
-    expect(screen.getByText(/ще не було продажів/)).toBeInTheDocument();
+    expect(screen.getByText(/продажів не було/)).toBeInTheDocument();
   });
 });

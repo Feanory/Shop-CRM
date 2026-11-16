@@ -17,6 +17,8 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
   - `src/components/` — presentational components; data in via props, events out via callbacks; no API calls.
   - `src/api/` — one module per API resource, all built on `request.ts`.
   - `src/utils/` — pure functions (money formatting, cart math, form parsing).
+  - `src/hooks/` — small reusable hooks (e.g. `useLoad` for loading data with a loading flag).
+  - `src/pages/reports/` — one component per reports tab; each loads its own data.
   - `src/types/` — web-only types. Types shared with the API live in `packages/shared`.
   - No `useMemo`/`useCallback`/`memo`: the React Compiler handles memoization.
 - `apps/mcp` — MCP server over the REST API (read-only tools). `server.ts` defines tools, `index.ts` only starts it.
@@ -39,6 +41,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 ## Rules
 - Money: Prisma `Decimal` on the server; never do float math for totals there. JSON sends money as strings.
 - Every stock change goes through a transaction that also writes a `StockMovement`.
+- Goods come in through `Receipt` documents (`receipts/`): a DRAFT never touches stock; posting is final and sets `purchasePrice` to the weighted average cost.
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.
 - AI features must not write to the DB without explicit user confirmation in the UI.
 - Keep MCP tools read-only unless asked otherwise.

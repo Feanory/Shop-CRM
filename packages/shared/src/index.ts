@@ -18,6 +18,65 @@ export interface Product {
   stock: number;
   minStock: number;
   horoshopId: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** One page of a list endpoint, e.g. GET /api/products. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ProductSortField =
+  | 'name'
+  | 'sku'
+  | 'brand'
+  | 'category'
+  | 'retailPrice'
+  | 'purchasePrice'
+  | 'stock'
+  | 'createdAt';
+export type StockFilter = 'all' | 'in' | 'low' | 'out';
+export type ProductStatus = 'active' | 'archived';
+export type SortOrder = 'asc' | 'desc';
+
+/** Query of GET /api/products. All fields optional. */
+export interface ProductListQuery {
+  q?: string;
+  brand?: string;
+  category?: string;
+  stock?: StockFilter;
+  status?: ProductStatus;
+  sort?: ProductSortField;
+  order?: SortOrder;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface FilterOption {
+  value: string;
+  count: number;
+}
+
+/** GET /api/products/filter-options */
+export interface ProductFilterOptions {
+  brands: FilterOption[];
+  categories: FilterOption[];
+}
+
+/** A stock ledger row. quantity is signed: + receipt/return, - sale/write-off. */
+export interface StockMovement {
+  id: number;
+  productId: number;
+  type: MovementType;
+  quantity: number;
+  unitCost: string | null;
+  saleId: number | null;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface CreateSaleItem {
@@ -40,4 +99,73 @@ export interface Sale {
   fiscalStatus: FiscalStatus;
   fiscalId: string | null;
   createdAt: string;
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  note: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export type SupplierStatus = 'active' | 'archived' | 'all';
+
+/** DRAFT can be edited and does not touch stock; POSTED is final. */
+export type ReceiptStatus = 'DRAFT' | 'POSTED';
+
+/** Header of a goods receipt (прихідна накладна). */
+export interface ReceiptHeader {
+  id: number;
+  supplierId: number | null;
+  supplier: { name: string } | null;
+  invoiceNumber: string | null;
+  status: ReceiptStatus;
+  total: string;
+  note: string | null;
+  createdAt: string;
+  postedAt: string | null;
+}
+
+/** A row of GET /api/receipts. */
+export interface ReceiptSummary extends ReceiptHeader {
+  itemCount: number;
+}
+
+export interface ReceiptItem {
+  id: number;
+  productId: number;
+  quantity: number;
+  unitCost: string;
+  /** New retail price set on posting; null keeps the product's price. */
+  retailPrice: string | null;
+  product: Product;
+}
+
+/** GET /api/receipts/:id */
+export interface Receipt extends ReceiptHeader {
+  items: ReceiptItem[];
+}
+
+export interface SaveReceiptItem {
+  productId: number;
+  quantity: number;
+  unitCost: number;
+  retailPrice: number | null;
+}
+
+/** Body of POST /api/receipts and PUT /api/receipts/:id. */
+export interface SaveReceiptRequest {
+  supplierId: number | null;
+  invoiceNumber: string | null;
+  note: string | null;
+  items: SaveReceiptItem[];
+}
+
+export interface ReceiptListQuery {
+  status?: ReceiptStatus;
+  page?: number;
+  pageSize?: number;
 }

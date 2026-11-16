@@ -1,0 +1,52 @@
+import type { Supplier } from '@crm/shared';
+import { Badge, Group, ScrollArea, Table, Text } from '@mantine/core';
+
+interface SuppliersTableProps {
+  suppliers: Supplier[];
+  onOpen: (supplier: Supplier) => void;
+}
+
+/** Supplier list. Click a row to edit the supplier. */
+export const SuppliersTable = ({ suppliers, onOpen }: SuppliersTableProps) => {
+  if (suppliers.length === 0) {
+    return (
+      <Text c="dimmed" ta="center" py="xl">
+        Постачальників немає
+      </Text>
+    );
+  }
+
+  return (
+    <ScrollArea type="auto">
+      <Table striped highlightOnHover miw={600}>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Назва</Table.Th>
+            <Table.Th>Телефон</Table.Th>
+            <Table.Th>E-mail</Table.Th>
+            <Table.Th>Нотатка</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {suppliers.map((supplier) => (
+            <Table.Tr key={supplier.id} onClick={() => onOpen(supplier)} style={{ cursor: 'pointer' }}>
+              <Table.Td>
+                <Group gap="xs" wrap="nowrap">
+                  <Text fw={500}>{supplier.name}</Text>
+                  {!supplier.isActive && (
+                    <Badge color="gray" variant="light">
+                      архів
+                    </Badge>
+                  )}
+                </Group>
+              </Table.Td>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>{supplier.phone}</Table.Td>
+              <Table.Td>{supplier.email}</Table.Td>
+              <Table.Td c="dimmed">{supplier.note}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </ScrollArea>
+  );
+};

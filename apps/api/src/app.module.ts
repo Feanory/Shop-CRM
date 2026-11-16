@@ -4,6 +4,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
@@ -13,6 +15,8 @@ import { HealthController } from './health.controller.js';
     ProductsModule,
     SalesModule,
     ReportsModule,
+    SuppliersModule,
+    ReceiptsModule,
   ],
   controllers: [HealthController],
 })

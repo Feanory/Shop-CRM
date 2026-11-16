@@ -1,36 +1,52 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
-import { ProductsTable } from './ProductsTable';
+import { ProductsTable, type ProductSort } from './ProductsTable';
+
+const byName: ProductSort = { field: 'name', order: 'asc' };
 
 describe('ProductsTable', () => {
-  it('shows product details', () => {
-    const product = makeProduct({ sku: 'L-01', name: 'Мило', scentNotes: ['лаванда', 'м’ята'] });
-    render(<ProductsTable products={[product]} />);
-    const row = screen.getByText('Мило').closest('tr')!;
+  it('shows product rows', () => {
+    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
 
-    expect(row).toHaveTextContent('L-01');
-    expect(row).toHaveTextContent('лаванда, м’ята');
-    expect(row).toHaveTextContent(/50,00 грн/);
+    expect(screen.getByText('Мило лавандове')).toBeInTheDocument();
+    expect(screen.getByText('SKU-1')).toBeInTheDocument();
+    expect(screen.getByText(/50,00 грн/)).toBeInTheDocument();
   });
 
-  it('marks products at or below the minimum stock', () => {
-    const products = [
-      makeProduct({ id: 1, name: 'Мало', stock: 2, minStock: 2 }),
-      makeProduct({ id: 2, name: 'Багато', stock: 10, minStock: 2 }),
-    ];
-    render(<ProductsTable products={products} />);
-
-    const lowRow = screen.getByText('Мало').closest('tr')!;
-    const okRow = screen.getByText('Багато').closest('tr')!;
-    expect(lowRow.querySelector('[title="Мало на складі"]')).not.toBeNull();
-    expect(okRow.querySelector('[title="Мало на складі"]')).toBeNull();
-  });
-
-  it('says so when nothing is found', () => {
-    render(<ProductsTable products={[]} />);
+  it('shows a placeholder when the list is empty', () => {
+    render(<ProductsTable products={[]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
 
     expect(screen.getByText('Товарів не знайдено')).toBeInTheDocument();
+  });
+
+  it('marks the sorted column', () => {
+    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
+
+    expect(screen.getByRole('columnheader', { name: /Назва/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getByRole('columnheader', { name: /Ціна/ })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('sorts by a new column ascending, then flips the active one', async () => {
+    const onSortChange = vi.fn();
+    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={onSortChange} onOpen={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Залишок/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Назва/ }));
+
+    expect(onSortChange).toHaveBeenNthCalledWith(1, { field: 'stock', order: 'asc' });
+    expect(onSortChange).toHaveBeenNthCalledWith(2, { field: 'name', order: 'desc' });
+  });
+
+  it('opens a product on row click', async () => {
+    const onOpen = vi.fn();
+    const product = makeProduct();
+    render(<ProductsTable products={[product]} sort={byName} onSortChange={vi.fn()} onOpen={onOpen} />);
+
+    await userEvent.click(screen.getByText('Мило лавандове'));
+
+    expect(onOpen).toHaveBeenCalledWith(product);
   });
 });

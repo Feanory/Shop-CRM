@@ -1,6 +1,14 @@
 import { Controller, Get, Query } from '@nestjs/common';
+import {
+  DeadStockQueryDto,
+  GroupedPeriodQueryDto,
+  GroupQueryDto,
+  MovementsQueryDto,
+  PeriodQueryDto,
+} from './reports.dto.js';
 import { ReportsService } from './reports.service.js';
 
+/** All period reports take ?from=&to= ISO dates and default to today. */
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
@@ -11,9 +19,38 @@ export class ReportsController {
     return this.reports.lowStock();
   }
 
-  /** Revenue, number of receipts and top products for a period (defaults to today). */
+  /** Revenue, number of receipts and top products. */
   @Get('summary')
-  summary(@Query('from') from?: string, @Query('to') to?: string) {
-    return this.reports.summary(from, to);
+  summary(@Query() query: PeriodQueryDto) {
+    return this.reports.summary(query.from, query.to);
+  }
+
+  @Get('sales-by-day')
+  salesByDay(@Query() query: PeriodQueryDto) {
+    return this.reports.salesByDay(query.from, query.to);
+  }
+
+  /** ?groupBy=brand|category */
+  @Get('sales-by-group')
+  salesByGroup(@Query() query: GroupedPeriodQueryDto) {
+    return this.reports.salesByGroup(query.groupBy, query.from, query.to);
+  }
+
+  /** Current stock value; ?groupBy=brand|category */
+  @Get('stock-value')
+  stockValue(@Query() query: GroupQueryDto) {
+    return this.reports.stockValue(query.groupBy);
+  }
+
+  /** ?type=WRITE_OFF|RECEIPT|... */
+  @Get('movements')
+  movements(@Query() query: MovementsQueryDto) {
+    return this.reports.movements(query.from, query.to, query.type);
+  }
+
+  /** ?days=60 */
+  @Get('dead-stock')
+  deadStock(@Query() query: DeadStockQueryDto) {
+    return this.reports.deadStock(query.days);
   }
 }

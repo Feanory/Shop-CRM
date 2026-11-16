@@ -1,14 +1,42 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
-import { CreateProductDto, CreateReceiptDto, UpdateProductDto } from './products.dto.js';
+import {
+  CreateProductDto,
+  CreateReceiptDto,
+  InventoryDto,
+  ListProductsQueryDto,
+  UpdateProductDto,
+  WriteOffDto,
+} from './products.dto.js';
 import { ProductsService } from './products.service.js';
 
 @Controller('products')
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
+  /** Paged list: ?q=&brand=&category=&stock=&status=&sort=&order=&page=&pageSize= */
   @Get()
-  list(@Query('q') q?: string) {
-    return this.products.list(q);
+  list(@Query() query: ListProductsQueryDto) {
+    return this.products.list(query);
+  }
+
+  @Get('filter-options')
+  filterOptions() {
+    return this.products.filterOptions();
+  }
+
+  @Get(':id/movements')
+  movements(@Param('id', ParseIntPipe) id: number) {
+    return this.products.movements(id);
+  }
+
+  @Post(':id/write-off')
+  writeOff(@Param('id', ParseIntPipe) id: number, @Body() dto: WriteOffDto) {
+    return this.products.writeOff(id, dto);
+  }
+
+  @Post(':id/inventory')
+  inventory(@Param('id', ParseIntPipe) id: number, @Body() dto: InventoryDto) {
+    return this.products.inventory(id, dto);
   }
 
   @Get('barcode/:code')

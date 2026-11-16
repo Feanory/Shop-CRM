@@ -1,58 +1,99 @@
-import { screen } from '@testing-library/react';
+import type { Product } from '@crm/shared';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProduct, getProducts } from '../api/products';
+import {
+  createProduct,
+  getProduct,
+  getProductFilterOptions,
+  getProductMovements,
+  getProducts,
+  updateProduct,
+  writeOffProduct,
+} from '../api/products';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
 import { notifyError, notifySuccess } from '../utils/notify';
 import { ProductsPage } from './ProductsPage';
 
-vi.mock('../api/products', () => ({ getProducts: vi.fn(), createProduct: vi.fn() }));
+vi.mock('../api/products', () => ({
+  getProducts: vi.fn(),
+  getProduct: vi.fn(),
+  getProductFilterOptions: vi.fn(),
+  getProductMovements: vi.fn(),
+  createProduct: vi.fn(),
+  updateProduct: vi.fn(),
+  receiveProduct: vi.fn(),
+  writeOffProduct: vi.fn(),
+  countProduct: vi.fn(),
+}));
 vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 
-const fillAndSubmitForm = async (name: string) => {
-  await userEvent.type(screen.getByLabelText(/Артикул/), 'C1');
-  await userEvent.type(screen.getByLabelText(/Назва/), name);
-  await userEvent.type(screen.getByLabelText(/Ціна/), '99');
-  await userEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
-};
+const page = (items: Product[], total = items.length) => ({ items, total, page: 1, pageSize: 50 });
+
+const soap = makeProduct({ id: 1, name: 'Мило', stock: 10 });
 
 beforeEach(() => {
-  vi.mocked(getProducts).mockReset().mockResolvedValue([makeProduct({ name: 'Мило' })]);
+  vi.mocked(getProducts).mockReset().mockResolvedValue(page([soap], 120));
+  vi.mocked(getProduct).mockReset().mockResolvedValue({ ...soap, stock: 8 });
+  vi.mocked(getProductFilterOptions)
+    .mockReset()
+    .mockResolvedValue({ brands: [{ value: 'BBW', count: 3 }], categories: [] });
+  vi.mocked(getProductMovements).mockReset().mockResolvedValue([]);
   vi.mocked(createProduct).mockReset().mockResolvedValue(makeProduct());
+  vi.mocked(updateProduct).mockReset();
+  vi.mocked(writeOffProduct).mockReset().mockResolvedValue({ ...soap, stock: 8 });
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
 });
 
+const lastQuery = () => vi.mocked(getProducts).mock.lastCall?.[0];
+
 describe('ProductsPage', () => {
-  it('loads and shows products', async () => {
+  it('loads the first page sorted by name and shows the total', async () => {
     render(<ProductsPage />);
 
     expect(await screen.findByText('Мило')).toBeInTheDocument();
-    expect(getProducts).toHaveBeenCalledWith('');
+    expect(lastQuery()).toMatchObject({ q: '', sort: 'name', order: 'asc', page: 1, pageSize: 50 });
+    expect(screen.getByText('Показано 1–50 з 120')).toBeInTheDocument();
   });
 
-  it('searches after typing stops', async () => {
+  it('searches after typing stops, not on every letter', async () => {
     render(<ProductsPage />);
     await screen.findByText('Мило');
 
-    await userEvent.type(screen.getByPlaceholderText(/Пошук/), 'крем');
+    await userEvent.type(screen.getByLabelText('Пошук'), 'крем');
 
-    await vi.waitFor(() => expect(getProducts).toHaveBeenLastCalledWith('крем'));
-    // One request for the first load and one for the search, not one per letter.
-    expect(getProducts).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ q: 'крем', page: 1 }));
+    expect(vi.mocked(getProducts).mock.calls.filter(([query]) => query?.q === 'к')).toHaveLength(0);
   });
 
-  it('creates a product, reloads the list and confirms', async () => {
+  it('sorts by a column and goes to another page', async () => {
     render(<ProductsPage />);
     await screen.findByText('Мило');
-    vi.mocked(getProducts).mockResolvedValue([makeProduct({ id: 2, name: 'Новий крем' })]);
 
-    await fillAndSubmitForm('Новий крем');
+    await userEvent.click(screen.getByRole('button', { name: /Залишок/ }));
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'stock', order: 'asc', page: 1 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await vi.waitFor(() => expect(lastQuery()).toMatchObject({ sort: 'stock', page: 2 }));
+  });
+
+  it('creates a product in a modal and reloads the list', async () => {
+    render(<ProductsPage />);
+    await screen.findByText('Мило');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Новий товар' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'C1');
+    await userEvent.type(within(dialog).getByLabelText(/Назва/), 'Крем');
+    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '99');
+    const callsBefore = vi.mocked(getProducts).mock.calls.length;
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
 
     expect(createProduct).toHaveBeenCalledWith(expect.objectContaining({ sku: 'C1', retailPrice: 99 }));
-    expect(await screen.findByText('Новий крем', { selector: 'td' })).toBeInTheDocument();
-    expect(notifySuccess).toHaveBeenCalledWith('Товар «Новий крем» додано');
+    expect(notifySuccess).toHaveBeenCalledWith('Товар «Крем» додано');
+    await vi.waitFor(() => expect(vi.mocked(getProducts).mock.calls.length).toBeGreaterThan(callsBefore));
   });
 
   it('shows the API error when creating fails', async () => {
@@ -61,8 +102,48 @@ describe('ProductsPage', () => {
     render(<ProductsPage />);
     await screen.findByText('Мило');
 
-    await fillAndSubmitForm('Крем');
+    await userEvent.click(screen.getByRole('button', { name: 'Новий товар' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'C1');
+    await userEvent.type(within(dialog).getByLabelText(/Назва/), 'Крем');
+    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '99');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
 
     expect(notifyError).toHaveBeenCalledWith(error);
+  });
+
+  it('opens the product card with its history and saves edits', async () => {
+    vi.mocked(updateProduct).mockResolvedValue({ ...soap, name: 'Мило 2' });
+    render(<ProductsPage />);
+
+    await userEvent.click(await screen.findByText('Мило'));
+    const dialog = await screen.findByRole('dialog');
+    expect(getProductMovements).toHaveBeenCalledWith(1);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Зберегти зміни' }));
+
+    expect(updateProduct).toHaveBeenCalledWith(1, expect.objectContaining({ sku: 'SKU-1', name: 'Мило' }));
+    expect(notifySuccess).toHaveBeenCalledWith('Зміни збережено');
+  });
+
+  it('asks for confirmation before a write-off', async () => {
+    render(<ProductsPage />);
+    await userEvent.click(await screen.findByText('Мило'));
+    const dialog = await screen.findByRole('dialog');
+
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Списання' }));
+    await userEvent.type(within(dialog).getByLabelText(/Кількість/), '2');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Причина/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Тестер' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Списати' }));
+
+    expect(await screen.findByText('Мило: 2 шт. (Тестер)')).toBeInTheDocument();
+    expect(writeOffProduct).not.toHaveBeenCalled();
+    const confirmDialog = screen.getByText('Мило: 2 шт. (Тестер)').closest('[role="dialog"]') as HTMLElement;
+    await userEvent.click(within(confirmDialog).getByRole('button', { name: 'Списати' }));
+
+    await vi.waitFor(() => expect(writeOffProduct).toHaveBeenCalledWith(1, 2, 'Тестер'));
+    expect(notifySuccess).toHaveBeenCalledWith('Товар списано');
+    expect(await screen.findByText('8 шт.')).toBeInTheDocument();
   });
 });

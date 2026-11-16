@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   server: {
     port: 5173,
+    // Listen on all interfaces so phones/laptops on the same Wi-Fi can open http://<this-pc-ip>:5173.
+    // The API stays on localhost: the browser only talks to Vite, which proxies /api.
+    host: true,
     proxy: { '/api': 'http://localhost:3000' },
   },
   test: {
