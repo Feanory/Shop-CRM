@@ -35,6 +35,9 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
+        # Local-only port for `tailscale serve` (https://server.tail0e78fe.ts.net:8448)
+    ports: 
+      - "127.0.0.1:8082:80"
     environment:
       SERVICE_FQDN_WEB_80: ${SERVICE_FQDN_WEB_80:-}
       BASIC_AUTH_USER: ${BASIC_AUTH_USER}
