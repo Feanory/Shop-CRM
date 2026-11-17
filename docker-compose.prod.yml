@@ -1,0 +1,51 @@
+# Production stack (deployed by Coolify). Local dev uses docker-compose.yml (DB only).
+# SERVICE_* variables are Coolify "magic" variables: generated password and public domain.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: crm
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://crm:${SERVICE_PASSWORD_POSTGRES}@db:5432/crm
+      CHECKBOX_API_URL: ${CHECKBOX_API_URL:-}
+      CHECKBOX_LICENSE_KEY: ${CHECKBOX_LICENSE_KEY:-}
+      CHECKBOX_CASHIER_PIN: ${CHECKBOX_CASHIER_PIN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_FQDN_WEB_80: ${SERVICE_FQDN_WEB_80:-}
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD}
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

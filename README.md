@@ -24,6 +24,19 @@ npm test             # unit-тести всіх застосунків
 
 Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
 
+## Деплой (Docker + Coolify)
+
+Прод-стек описаний у `docker-compose.prod.yml`: `db` (Postgres), `api` (NestJS, при старті виконує `prisma migrate deploy`) і `web` (nginx: статика Vite, проксі `/api` → `api:3000`, basic auth на весь сайт). Назовні відкритий лише `web`.
+
+1. На сервері перевірити, що порти 80/443/8000 вільні (`docker ps`, `ss -tlnp`).
+2. Встановити Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`, відкрити `http://<ip>:8000`, створити адміна.
+3. Sources → GitHub App → дати доступ до цього репозиторію (автодеплой на push у `main`).
+4. New Resource → репозиторій → Build Pack **Docker Compose** → файл `/docker-compose.prod.yml`.
+5. Environment Variables: `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` (обовʼязково, без них `web` не стартує), за потреби `CHECKBOX_*`. `SERVICE_PASSWORD_POSTGRES` і домен (`*.sslip.io`) Coolify генерує сам.
+6. Deploy. Бекапи Postgres вмикаються в Coolify (сервіс `db` → Backups).
+
+Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
+
 ## Що вже є
 
 - Товари: CRUD, пошук за назвою, брендом, артикулом, штрихкодом, нотою аромату
