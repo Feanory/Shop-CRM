@@ -20,8 +20,7 @@
     "apps/*"
   ],
   "devDependencies": {
-    "concurrently": "^10.0.7",
-    "prisma": "^8.0.0-rc.33"
+    "concurrently": "^10.0.7"
   },
   "allowScripts": {
     "prisma": true,
