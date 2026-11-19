@@ -10,10 +10,26 @@ interface ProductPickerProps {
   results: Product[];
   loading?: boolean;
   onPick: (product: Product) => void;
+  /** Blind stocktake: do not show how many units the system expects. */
+  hideStock?: boolean;
 }
 
+const productDetails = (product: Product, hideStock: boolean): string => {
+  if (hideStock) {
+    return product.sku;
+  }
+  return `${product.sku} · залишок ${product.stock}`;
+};
+
 /** Finds a product by name or article for when there is no barcode to scan. */
-export const ProductPicker = ({ search, onSearchChange, results, loading = false, onPick }: ProductPickerProps) => {
+export const ProductPicker = ({
+  search,
+  onSearchChange,
+  results,
+  loading = false,
+  onPick,
+  hideStock = false,
+}: ProductPickerProps) => {
   const nothingFound = search.trim() !== '' && !loading && results.length === 0;
 
   return (
@@ -32,8 +48,8 @@ export const ProductPicker = ({ search, onSearchChange, results, loading = false
             <NavLink
               key={product.id}
               label={product.name}
-              description={`${product.sku} · залишок ${product.stock}`}
-              rightSection={<Text size="sm">{formatMoney(product.purchasePrice)}</Text>}
+              description={productDetails(product, hideStock)}
+              rightSection={hideStock ? null : <Text size="sm">{formatMoney(product.purchasePrice)}</Text>}
               onClick={() => onPick(product)}
             />
           ))}

@@ -1,4 +1,13 @@
-import type { Product, Receipt, ReceiptSummary, Sale, Supplier } from '@crm/shared';
+import type {
+  Product,
+  Receipt,
+  ReceiptSummary,
+  Sale,
+  Stocktake,
+  StocktakeItem,
+  StocktakeSummary,
+  Supplier,
+} from '@crm/shared';
 
 /** A product with sensible defaults; pass only the fields a test cares about. */
 export const makeProduct = (overrides: Partial<Product> = {}): Product => ({
@@ -67,5 +76,50 @@ export const makeReceiptSummary = (overrides: Partial<ReceiptSummary> = {}): Rec
   createdAt: '2026-11-12T10:00:00.000Z',
   postedAt: null,
   itemCount: 1,
+  ...overrides,
+});
+
+/** A counted stocktake line of the default product: 10 counted, 10 expected. */
+export const makeStocktakeItem = (overrides: Partial<StocktakeItem> = {}): StocktakeItem => {
+  const productId = overrides.productId ?? overrides.product?.id ?? 1;
+  return {
+    id: productId,
+    productId,
+    counted: 10,
+    countedAt: '2026-11-19T10:00:00.000Z',
+    expected: 10,
+    unitCost: null,
+    product: makeProduct({ id: productId }),
+    ...overrides,
+  };
+};
+
+/** A stocktake in progress for one brand, with one counted line. */
+export const makeStocktake = (overrides: Partial<Stocktake> = {}): Stocktake => ({
+  id: 1,
+  status: 'IN_PROGRESS',
+  scope: 'BRAND',
+  scopeValue: 'Lavanda',
+  note: null,
+  shortageCost: '0.00',
+  surplusCost: '0.00',
+  createdAt: '2026-11-19T09:00:00.000Z',
+  postedAt: null,
+  items: [makeStocktakeItem()],
+  ...overrides,
+});
+
+export const makeStocktakeSummary = (overrides: Partial<StocktakeSummary> = {}): StocktakeSummary => ({
+  id: 1,
+  status: 'IN_PROGRESS',
+  scope: 'BRAND',
+  scopeValue: 'Lavanda',
+  note: null,
+  shortageCost: '0.00',
+  surplusCost: '0.00',
+  createdAt: '2026-11-19T09:00:00.000Z',
+  postedAt: null,
+  itemCount: 10,
+  countedCount: 4,
   ...overrides,
 });

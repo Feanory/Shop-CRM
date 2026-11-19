@@ -169,3 +169,70 @@ export interface ReceiptListQuery {
   page?: number;
   pageSize?: number;
 }
+
+/** IN_PROGRESS is being counted and does not touch stock; POSTED is final. */
+export type StocktakeStatus = 'IN_PROGRESS' | 'POSTED';
+/** What a stocktake covers: the whole store, one brand, one category, or only scanned products. */
+export type StocktakeScope = 'ALL' | 'BRAND' | 'CATEGORY' | 'CUSTOM';
+/** What posting does with lines nobody counted: ZERO = the goods are gone, KEEP = leave their stock. */
+export type UncountedAction = 'ZERO' | 'KEEP';
+
+/** Header of a stocktake (ревізія). */
+export interface StocktakeHeader {
+  id: number;
+  status: StocktakeStatus;
+  scope: StocktakeScope;
+  /** Brand or category name for those scopes. */
+  scopeValue: string | null;
+  note: string | null;
+  /** Value of the missing goods at purchase price; filled on posting. */
+  shortageCost: string;
+  /** Value of the extra goods at purchase price; filled on posting. */
+  surplusCost: string;
+  createdAt: string;
+  postedAt: string | null;
+}
+
+/** A row of GET /api/stocktakes. */
+export interface StocktakeSummary extends StocktakeHeader {
+  itemCount: number;
+  countedCount: number;
+}
+
+export interface StocktakeItem {
+  id: number;
+  productId: number;
+  /** null = not counted yet. */
+  counted: number | null;
+  countedAt: string | null;
+  /** Stock the system had when the line was counted. Live while in progress, stored after posting. */
+  expected: number | null;
+  /** Purchase price at posting. */
+  unitCost: string | null;
+  product: Product;
+}
+
+/** GET /api/stocktakes/:id */
+export interface Stocktake extends StocktakeHeader {
+  items: StocktakeItem[];
+}
+
+/** Body of POST /api/stocktakes. */
+export interface CreateStocktakeRequest {
+  scope: StocktakeScope;
+  scopeValue: string | null;
+  note: string | null;
+}
+
+/** Answer of POST /api/stocktakes/:id/scan and PUT /api/stocktakes/:id/items/:productId. */
+export interface StocktakeCountResult {
+  item: StocktakeItem;
+  /** The product was not in the list and got a new line. */
+  addedOutsideScope: boolean;
+}
+
+export interface StocktakeListQuery {
+  status?: StocktakeStatus;
+  page?: number;
+  pageSize?: number;
+}

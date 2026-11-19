@@ -27,6 +27,14 @@ describe('ProductPicker', () => {
     expect(onPick).toHaveBeenCalledWith(soap);
   });
 
+  it('hides the stock and the price for a blind stocktake', () => {
+    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} hideStock />);
+
+    expect(screen.getByText('S-1')).toBeInTheDocument();
+    expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+  });
+
   it('says when nothing is found, but not while loading or with an empty search', () => {
     const { rerender } = render(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} onPick={vi.fn()} />);
     expect(screen.getByText('Нічого не знайдено')).toBeInTheDocument();

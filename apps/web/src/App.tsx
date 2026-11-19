@@ -4,6 +4,7 @@ import {
   IconBuildingStore,
   IconCash,
   IconChartBar,
+  IconClipboardCheck,
   IconPackage,
   IconTruck,
   IconTruckDelivery,
@@ -14,14 +15,16 @@ import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 
-type PageId = 'pos' | 'products' | 'receipts' | 'suppliers' | 'reports';
+type PageId = 'pos' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
 
 const navItems: NavItem<PageId>[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
   { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
   { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} /> },
+  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} /> },
   { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
 ];
@@ -58,6 +61,7 @@ export const App = () => {
         {page === 'pos' && <PosPage />}
         {page === 'products' && <ProductsPage />}
         {page === 'receipts' && <ReceiptsPage />}
+        {page === 'stocktakes' && <StocktakesPage />}
         {page === 'suppliers' && <SuppliersPage />}
         {page === 'reports' && <ReportsPage />}
       </AppShell.Main>
