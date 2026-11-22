@@ -6,6 +6,7 @@ import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTa
 import { StatCard } from '../../components/SalesSummary';
 import { useLoad } from '../../hooks/useLoad';
 import type { ReportGroup, StockValueRow } from '../../types/reports';
+import { formatMarkup } from '../../utils/markup';
 import { formatMoney } from '../../utils/money';
 import { reportGroupOptions } from '../../utils/reportGroups';
 
@@ -35,6 +36,12 @@ const columns: ReportColumn<StockValueRow>[] = [
     render: (row) => formatMoney(row.retailValue ?? 0),
     total: (rows) => formatMoney(sumBy(rows, (row) => row.retailValue)),
   },
+  {
+    label: 'Накрутка',
+    alignRight: true,
+    render: (row) => formatMarkup(row.retailValue, row.costValue),
+    total: (rows) => formatMarkup(sumBy(rows, (row) => row.retailValue), sumBy(rows, (row) => row.costValue)),
+  },
 ];
 
 /** What is on the shelf: totals, value by brand/category and what is running out. */
@@ -49,11 +56,12 @@ export const StockReport = () => {
 
   return (
     <Stack>
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }}>
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
         <StatCard label="Штук на складі" value={String(sumBy(rows, (row) => row.units))} />
         <StatCard label="Склад за собівартістю" value={formatMoney(costValue)} />
         <StatCard label="Склад за роздрібом" value={formatMoney(retailValue)} />
         <StatCard label="Потенційний прибуток" value={formatMoney(retailValue - costValue)} />
+        <StatCard label="Середня накрутка" value={formatMarkup(retailValue, costValue)} />
       </SimpleGrid>
 
       <Grid>

@@ -6,12 +6,13 @@ import { averageReceipt, SalesSummary } from './SalesSummary';
 const summary = { from: '', to: '', revenue: '1500.5', receipts: 12, topProducts: [] };
 
 describe('SalesSummary', () => {
-  it('shows revenue, receipt count and average receipt as cards', () => {
-    render(<SalesSummary summary={summary} />);
+  it('shows revenue, receipt count, average receipt and markup as cards', () => {
+    render(<SalesSummary summary={summary} averageMarkup="68,4 %" />);
 
     expect(screen.getByLabelText('Виручка')).toHaveTextContent(/1\s500,50 грн/);
     expect(screen.getByLabelText('Чеків')).toHaveTextContent('12');
     expect(screen.getByLabelText('Середній чек')).toHaveTextContent(/125,04 грн/);
+    expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('68,4 %');
   });
 });
 

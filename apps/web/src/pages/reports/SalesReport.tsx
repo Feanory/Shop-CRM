@@ -20,6 +20,7 @@ import { TopProductsList } from '../../components/TopProductsList';
 import { useLoad } from '../../hooks/useLoad';
 import type { DailySales, GroupSales, ReportGroup } from '../../types/reports';
 import { formatDay } from '../../utils/date';
+import { formatMarkup } from '../../utils/markup';
 import { formatMoney } from '../../utils/money';
 import { reportGroupOptions } from '../../utils/reportGroups';
 import { resolvePeriod, type PeriodPreset } from '../../utils/period';
@@ -50,6 +51,12 @@ const dayColumns: ReportColumn<DailySales>[] = [
     render: (row) => formatMoney(row.profit ?? 0),
     total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
   },
+  {
+    label: 'Накрутка',
+    alignRight: true,
+    render: (row) => formatMarkup(row.revenue, row.cost),
+    total: (rows) => formatMarkup(sumBy(rows, (row) => row.revenue), sumBy(rows, (row) => row.cost)),
+  },
 ];
 
 const groupColumns: ReportColumn<GroupSales>[] = [
@@ -78,6 +85,12 @@ const groupColumns: ReportColumn<GroupSales>[] = [
     render: (row) => formatMoney(row.profit ?? 0),
     total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
   },
+  {
+    label: 'Накрутка',
+    alignRight: true,
+    render: (row) => formatMarkup(row.revenue, row.cost),
+    total: (rows) => formatMarkup(sumBy(rows, (row) => row.revenue), sumBy(rows, (row) => row.cost)),
+  },
 ];
 
 /** Sales for a period: key numbers, revenue and profit by day, top products and sales by brand/category. */
@@ -99,9 +112,16 @@ export const SalesReport = () => {
       </Group>
 
       {summary ? (
-        <SalesSummary summary={summary} />
+        <SalesSummary
+          summary={summary}
+          averageMarkup={formatMarkup(
+            sumBy(days, (day) => day.revenue),
+            sumBy(days, (day) => day.cost),
+          )}
+        />
       ) : (
-        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+        <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }}>
+          <Skeleton h={84} />
           <Skeleton h={84} />
           <Skeleton h={84} />
           <Skeleton h={84} />
@@ -163,7 +183,7 @@ export const SalesReport = () => {
           emptyText="За цей період продажів не було"
         />
         <Text size="sm" c="dimmed" mt="xs">
-          Собівартість — за закупівельною ціною на момент продажу; знижки на чек тут не враховані.
+          Знижка на чек розподілена між товарами пропорційно ціні; собівартість — закупівельна ціна на момент продажу.
         </Text>
       </Paper>
     </Stack>
