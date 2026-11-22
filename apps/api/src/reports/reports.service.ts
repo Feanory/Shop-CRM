@@ -104,7 +104,8 @@ export class ReportsService {
 
   /**
    * Units, revenue, cost and gross profit per brand or category.
-   * Cost is the purchase price at the moment of sale; receipt-level discounts are not spread over lines.
+   * A receipt discount is spread over its lines in proportion to their price, so revenue is what was paid.
+   * Cost is the purchase price at the moment of sale.
    */
   salesByGroup(groupBy: ReportGroup | undefined, from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
@@ -112,9 +113,9 @@ export class ReportsService {
     return this.prisma.$queryRaw`
       SELECT COALESCE(${column}, '—') AS "group",
              SUM(si.quantity)::int AS quantity,
-             SUM(si.price * si.quantity) AS revenue,
+             ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0)), 2) AS revenue,
              SUM(si."unitCost" * si.quantity) AS cost,
-             SUM((si.price - si."unitCost") * si.quantity) AS profit
+             ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0) - si."unitCost" * si.quantity), 2) AS profit
       FROM "SaleItem" si
       JOIN "Sale" s ON s.id = si."saleId"
       JOIN "Product" p ON p.id = si."productId"
@@ -153,19 +154,22 @@ export class ReportsService {
     });
   }
 
-  /** Products in stock that have not sold for `days` days, most money frozen first. */
+  /**
+   * Products in stock that have not sold for `days` days, most money frozen first.
+   * Uses sales, not SALE movements, so imported history (which has no movements) counts too.
+   */
   deadStock(days = DEFAULT_DEAD_STOCK_DAYS, now = new Date()) {
     const since = new Date(now.getTime() - days * DAY_MS);
     return this.prisma.$queryRaw`
       SELECT p.id, p.sku, p.name, p.brand, p.category, p.stock,
              p.stock * p."purchasePrice" AS "costValue",
-             (SELECT MAX(m."createdAt") FROM "StockMovement" m
-               WHERE m."productId" = p.id AND m.type = 'SALE') AS "lastSaleAt"
+             (SELECT MAX(s."createdAt") FROM "SaleItem" si JOIN "Sale" s ON s.id = si."saleId"
+               WHERE si."productId" = p.id) AS "lastSaleAt"
       FROM "Product" p
       WHERE p."isActive" = true AND p.stock > 0
         AND NOT EXISTS (
-          SELECT 1 FROM "StockMovement" m
-          WHERE m."productId" = p.id AND m.type = 'SALE' AND m."createdAt" >= ${since})
+          SELECT 1 FROM "SaleItem" si JOIN "Sale" s ON s.id = si."saleId"
+          WHERE si."productId" = p.id AND s."createdAt" >= ${since})
       ORDER BY "costValue" DESC
       LIMIT ${MAX_ROWS}`;
   }

@@ -81,7 +81,9 @@ describe('ReportsService', () => {
 
     expect(Prisma.sql`${rawParams(0)[0] as Prisma.Sql}`.sql).toBe('p."category"');
     expect(Prisma.sql`${rawParams(1)[0] as Prisma.Sql}`.sql).toBe('p."brand"');
-    expect(rawSql()).toContain('SUM((si.price - si."unitCost") * si.quantity) AS profit');
+    // The receipt discount is spread over lines by their share of the subtotal.
+    expect(rawSql()).toContain('ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0)), 2) AS revenue');
+    expect(rawSql()).toContain('SUM(si."unitCost" * si.quantity) AS cost');
   });
 
   it('stockValue: sums only active products in stock', async () => {
@@ -108,12 +110,14 @@ describe('ReportsService', () => {
     expect(prisma.stockMovement.findMany.mock.calls[1][0].where.type).toBeUndefined();
   });
 
-  it('deadStock: looks for no sales since N days ago', async () => {
+  it('deadStock: looks for no sales since N days ago, imported ones included', async () => {
     prisma.$queryRaw.mockResolvedValue([]);
 
     await service.deadStock(30, new Date('2026-11-30T00:00:00Z'));
 
     expect(rawSql()).toContain('NOT EXISTS');
+    expect(rawSql()).toContain('FROM "SaleItem" si JOIN "Sale" s');
+    expect(rawSql()).not.toContain('StockMovement');
     expect(rawParams()).toEqual([new Date('2026-10-31T00:00:00Z'), 500]);
   });
 

@@ -193,6 +193,8 @@ enum FiscalStatus {
 enum SaleSource {
   POS
   HOROSHOP
+  /// history imported from Torgsoft; never touched stock or PRRO
+  IMPORT
 }
 
 model Sale {
