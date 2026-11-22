@@ -8,7 +8,7 @@ interface SalesByDayChartProps {
   days: DailySales[];
 }
 
-/** Revenue per day as bars. Days without sales are not in the data. */
+/** Revenue and gross profit per day as bars. Days without sales are not in the data. */
 export const SalesByDayChart = ({ days }: SalesByDayChartProps) => {
   if (days.length === 0) {
     return (
@@ -21,6 +21,7 @@ export const SalesByDayChart = ({ days }: SalesByDayChartProps) => {
   const data = days.map((day) => ({
     day: formatDay(day.day),
     revenue: Number(day.revenue ?? 0),
+    profit: Number(day.profit ?? 0),
     receipts: day.receipts,
   }));
 
@@ -29,7 +30,11 @@ export const SalesByDayChart = ({ days }: SalesByDayChartProps) => {
       h={260}
       data={data}
       dataKey="day"
-      series={[{ name: 'revenue', label: 'Виручка', color: 'grape.6' }]}
+      series={[
+        { name: 'revenue', label: 'Виручка', color: 'grape.6' },
+        { name: 'profit', label: 'Прибуток', color: 'teal.6' },
+      ]}
+      withLegend
       valueFormatter={(value) => formatMoney(value)}
       tickLine="y"
       gridAxis="y"

@@ -61,11 +61,15 @@ describe('ReportsService', () => {
     });
   });
 
-  it('salesByDay: groups sales by local day within the period', async () => {
-    prisma.$queryRaw.mockResolvedValue([{ day: '2026-11-01', receipts: 2, revenue: '100.00' }]);
+  it('salesByDay: groups sales by local day within the period, with cost and profit', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      { day: '2026-11-01', receipts: 2, revenue: '100.00', cost: '60.00', profit: '40.00' },
+    ]);
 
     await expect(service.salesByDay('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toHaveLength(1);
     expect(rawSql()).toContain('GROUP BY day');
+    expect(rawSql()).toContain('SUM("unitCost" * quantity) AS cost');
+    expect(rawSql()).toContain('SUM(s.total - c.cost) AS profit');
     expect(rawParams()).toEqual(['Europe/Kyiv', new Date('2026-11-01T00:00:00Z'), new Date('2026-11-02T00:00:00Z')]);
   });
 
@@ -77,7 +81,7 @@ describe('ReportsService', () => {
 
     expect(Prisma.sql`${rawParams(0)[0] as Prisma.Sql}`.sql).toBe('p."category"');
     expect(Prisma.sql`${rawParams(1)[0] as Prisma.Sql}`.sql).toBe('p."brand"');
-    expect(rawSql()).toContain('profit');
+    expect(rawSql()).toContain('SUM((si.price - si."unitCost") * si.quantity) AS profit');
   });
 
   it('stockValue: sums only active products in stock', async () => {

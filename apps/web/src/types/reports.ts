@@ -29,7 +29,11 @@ export type ReportGroup = 'brand' | 'category';
 export interface DailySales {
   day: string;
   receipts: number;
+  /** Paid amount, after receipt discounts. */
   revenue: string | null;
+  /** Purchase price at the moment of sale. */
+  cost: string | null;
+  profit: string | null;
 }
 
 /** One row of GET /api/reports/sales-by-group */
