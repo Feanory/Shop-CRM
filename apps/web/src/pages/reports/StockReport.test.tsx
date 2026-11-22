@@ -26,6 +26,9 @@ describe('StockReport', () => {
     expect(screen.getByLabelText('Штук на складі')).toHaveTextContent('6');
     expect(screen.getByLabelText('Склад за собівартістю')).toHaveTextContent(/400,00 грн/);
     expect(screen.getByLabelText('Потенційний прибуток')).toHaveTextContent(/300,00 грн/);
+    // (700 - 400) / 400
+    expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('75,0 %');
+    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('75,0 %');
     expect(await screen.findByText('Крем')).toBeInTheDocument();
   });
 

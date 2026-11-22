@@ -33,6 +33,8 @@ describe('SalesReport', () => {
     expect(screen.getByText('Мило')).toBeInTheDocument();
     expect(await screen.findByText('BBW')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent(/120,00 грн/);
+    // (300 - 180) / 180
+    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('66,7 %');
     expect(getSalesByGroup).toHaveBeenCalledWith(expect.objectContaining({ from: expect.any(String) }), 'brand');
   });
 
@@ -49,6 +51,8 @@ describe('SalesReport', () => {
     expect(totals).toHaveTextContent(/300,00 грн/);
     expect(totals).toHaveTextContent(/180,00 грн/);
     expect(totals).toHaveTextContent(/120,00 грн/);
+    expect(totals).toHaveTextContent('66,7 %');
+    expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('66,7 %');
   });
 
   it('reloads for another period and grouping', async () => {
