@@ -223,4 +223,6 @@ model SaleItem {
   quantity  Int
   /// price at the moment of sale
   price     Decimal @db.Decimal(10, 2)
+  /// purchase price (average cost) at the moment of sale
+  unitCost  Decimal @db.Decimal(10, 2)
 }

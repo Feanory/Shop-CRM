@@ -5,7 +5,13 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SalesService } from './sales.service.js';
 
-const soap = { id: 1, name: 'Soap', stock: 5, retailPrice: new Prisma.Decimal('50.00') };
+const soap = {
+  id: 1,
+  name: 'Soap',
+  stock: 5,
+  retailPrice: new Prisma.Decimal('50.00'),
+  purchasePrice: new Prisma.Decimal('30.00'),
+};
 
 function createPrismaMock() {
   const prisma = {
@@ -41,7 +47,7 @@ describe('SalesService', () => {
   describe('create', () => {
     const dto = { items: [{ productId: 1, quantity: 2 }], paymentMethod: 'CASH' as const };
 
-    it('saves the sale with decimal totals and item prices', async () => {
+    it('saves the sale with decimal totals, item prices and cost at the moment of sale', async () => {
       await service.create(dto);
 
       const { data } = prisma.sale.create.mock.calls[0][0];
@@ -49,7 +55,9 @@ describe('SalesService', () => {
       expect(data.total.toFixed(2)).toBe('100.00');
       expect(data.paymentMethod).toBe('CASH');
       expect(data.customerId).toBeUndefined();
-      expect(data.items.create).toEqual([{ productId: 1, quantity: 2, price: soap.retailPrice }]);
+      expect(data.items.create).toEqual([
+        { productId: 1, quantity: 2, price: soap.retailPrice, unitCost: soap.purchasePrice },
+      ]);
     });
 
     it('decreases stock only if enough is left, and writes a SALE movement', async () => {

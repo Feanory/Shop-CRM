@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
@@ -34,6 +34,21 @@ describe('SalesReport', () => {
     expect(await screen.findByText('BBW')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent(/120,00 грн/);
     expect(getSalesByGroup).toHaveBeenCalledWith(expect.objectContaining({ from: expect.any(String) }), 'brand');
+  });
+
+  it('shows revenue, cost and profit per day with totals', async () => {
+    vi.mocked(getSalesByDay).mockResolvedValue([
+      { day: '2026-11-20', receipts: 1, revenue: '100.00', cost: '60.00', profit: '40.00' },
+      { day: '2026-11-21', receipts: 2, revenue: '200.00', cost: '120.00', profit: '80.00' },
+    ]);
+    render(<SalesReport />);
+
+    const table = (await screen.findByText('20.11')).closest('table')!;
+    expect(within(table).getByText('21.11')).toBeInTheDocument();
+    const totals = within(table).getByRole('row', { name: 'Разом' });
+    expect(totals).toHaveTextContent(/300,00 грн/);
+    expect(totals).toHaveTextContent(/180,00 грн/);
+    expect(totals).toHaveTextContent(/120,00 грн/);
   });
 
   it('reloads for another period and grouping', async () => {

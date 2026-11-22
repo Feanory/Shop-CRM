@@ -76,11 +76,15 @@ export class SalesService {
           total: totals.total,
           paymentMethod: dto.paymentMethod,
           items: {
-            create: dto.items.map((item) => ({
-              productId: item.productId,
-              quantity: item.quantity,
-              price: productsById.get(item.productId)!.retailPrice,
-            })),
+            create: dto.items.map((item) => {
+              const product = productsById.get(item.productId)!;
+              return {
+                productId: item.productId,
+                quantity: item.quantity,
+                price: product.retailPrice,
+                unitCost: product.purchasePrice,
+              };
+            }),
           },
         },
       });

@@ -18,10 +18,39 @@ import { SalesByDayChart } from '../../components/SalesByDayChart';
 import { SalesSummary } from '../../components/SalesSummary';
 import { TopProductsList } from '../../components/TopProductsList';
 import { useLoad } from '../../hooks/useLoad';
-import type { GroupSales, ReportGroup } from '../../types/reports';
+import type { DailySales, GroupSales, ReportGroup } from '../../types/reports';
+import { formatDay } from '../../utils/date';
 import { formatMoney } from '../../utils/money';
 import { reportGroupOptions } from '../../utils/reportGroups';
 import { resolvePeriod, type PeriodPreset } from '../../utils/period';
+
+const dayColumns: ReportColumn<DailySales>[] = [
+  { label: 'День', render: (row) => formatDay(row.day), total: () => 'Разом' },
+  {
+    label: 'Чеків',
+    alignRight: true,
+    render: (row) => row.receipts,
+    total: (rows) => sumBy(rows, (row) => row.receipts),
+  },
+  {
+    label: 'Виручка',
+    alignRight: true,
+    render: (row) => formatMoney(row.revenue ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
+  },
+  {
+    label: 'Собівартість',
+    alignRight: true,
+    render: (row) => formatMoney(row.cost ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.cost)),
+  },
+  {
+    label: 'Валовий прибуток',
+    alignRight: true,
+    render: (row) => formatMoney(row.profit ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
+  },
+];
 
 const groupColumns: ReportColumn<GroupSales>[] = [
   { label: 'Група', render: (row) => row.group, total: () => 'Разом' },
@@ -51,7 +80,7 @@ const groupColumns: ReportColumn<GroupSales>[] = [
   },
 ];
 
-/** Sales for a period: key numbers, revenue by day, top products and sales by brand/category. */
+/** Sales for a period: key numbers, revenue and profit by day, top products and sales by brand/category. */
 export const SalesReport = () => {
   const [preset, setPreset] = useState<PeriodPreset>('week');
   const [groupBy, setGroupBy] = useState<ReportGroup>('brand');
@@ -84,7 +113,7 @@ export const SalesReport = () => {
           <Paper withBorder p="md" radius="md" pos="relative" h="100%">
             <LoadingOverlay visible={sales.loading} />
             <Title order={4} mb="sm">
-              Виручка по днях
+              Виручка і прибуток по днях
             </Title>
             <SalesByDayChart days={days} />
           </Paper>
@@ -99,6 +128,22 @@ export const SalesReport = () => {
           </Paper>
         </Grid.Col>
       </Grid>
+
+      <Paper withBorder p="md" radius="md" pos="relative">
+        <LoadingOverlay visible={sales.loading} />
+        <Title order={4} mb="sm">
+          Продажі по днях
+        </Title>
+        <ReportTable
+          rows={days}
+          columns={dayColumns}
+          rowKey={(row) => row.day}
+          emptyText="За цей період продажів не було"
+        />
+        <Text size="sm" c="dimmed" mt="xs">
+          Виручка — оплачена сума з урахуванням знижок; собівартість — закупівельна ціна на момент продажу.
+        </Text>
+      </Paper>
 
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={groups.loading} />
@@ -118,7 +163,7 @@ export const SalesReport = () => {
           emptyText="За цей період продажів не було"
         />
         <Text size="sm" c="dimmed" mt="xs">
-          Собівартість — за поточною закупівельною ціною, без урахування знижок на чек.
+          Собівартість — за закупівельною ціною на момент продажу; знижки на чек тут не враховані.
         </Text>
       </Paper>
     </Stack>

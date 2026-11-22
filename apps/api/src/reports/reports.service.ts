@@ -79,21 +79,32 @@ export class ReportsService {
   }
 
   /** Revenue and receipt count per local day. */
+  /**
+   * Receipts, revenue, cost and gross profit per local day.
+   * Revenue is what was paid (after receipt discounts); cost is the purchase price at the moment of sale.
+   */
   salesByDay(from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
     return this.prisma.$queryRaw`
-      SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
+      SELECT to_char((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
              COUNT(*)::int AS receipts,
-             SUM(total) AS revenue
-      FROM "Sale"
-      WHERE "createdAt" BETWEEN ${start} AND ${end}
+             SUM(s.total) AS revenue,
+             SUM(c.cost) AS cost,
+             SUM(s.total - c.cost) AS profit
+      FROM "Sale" s
+      JOIN (
+        SELECT "saleId", SUM("unitCost" * quantity) AS cost
+        FROM "SaleItem"
+        GROUP BY "saleId"
+      ) c ON c."saleId" = s.id
+      WHERE s."createdAt" BETWEEN ${start} AND ${end}
       GROUP BY day
       ORDER BY day`;
   }
 
   /**
    * Units, revenue, cost and gross profit per brand or category.
-   * Cost uses the current purchase price; receipt-level discounts are not spread over lines.
+   * Cost is the purchase price at the moment of sale; receipt-level discounts are not spread over lines.
    */
   salesByGroup(groupBy: ReportGroup | undefined, from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
@@ -102,8 +113,8 @@ export class ReportsService {
       SELECT COALESCE(${column}, '—') AS "group",
              SUM(si.quantity)::int AS quantity,
              SUM(si.price * si.quantity) AS revenue,
-             SUM(p."purchasePrice" * si.quantity) AS cost,
-             SUM((si.price - p."purchasePrice") * si.quantity) AS profit
+             SUM(si."unitCost" * si.quantity) AS cost,
+             SUM((si.price - si."unitCost") * si.quantity) AS profit
       FROM "SaleItem" si
       JOIN "Sale" s ON s.id = si."saleId"
       JOIN "Product" p ON p.id = si."productId"
