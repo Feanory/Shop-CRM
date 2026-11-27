@@ -30,6 +30,12 @@ export class ReportsController {
     return this.reports.salesByDay(query.from, query.to);
   }
 
+  /** Sale lines sold with a discount. */
+  @Get('discounts')
+  discounts(@Query() query: PeriodQueryDto) {
+    return this.reports.discountedLines(query.from, query.to);
+  }
+
   /** ?groupBy=brand|category */
   @Get('sales-by-group')
   salesByGroup(@Query() query: GroupedPeriodQueryDto) {

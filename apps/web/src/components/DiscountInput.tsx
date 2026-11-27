@@ -7,6 +7,8 @@ interface DiscountInputProps {
   onChange: (discount: CartDiscount) => void;
   /** Validation message shown under the input. */
   error?: string;
+  /** Accessible name and placeholder of the input. */
+  label?: string;
 }
 
 const MODES = [
@@ -15,7 +17,7 @@ const MODES = [
 ];
 
 /** A discount value with a percent / hryvnias switch. */
-export const DiscountInput = ({ discount, onChange, error }: DiscountInputProps) => {
+export const DiscountInput = ({ discount, onChange, error, label = 'Знижка' }: DiscountInputProps) => {
   const handleModeChange = (mode: string) => {
     onChange({ mode: mode as DiscountMode, value: discount.value });
   };
@@ -44,8 +46,8 @@ export const DiscountInput = ({ discount, onChange, error }: DiscountInputProps)
       <NumberInput
         flex={1}
         w={{ sm: 140 }}
-        aria-label="Знижка"
-        placeholder="Знижка"
+        aria-label={label}
+        placeholder={label}
         leftSection={<IconDiscount size={18} />}
         min={0}
         max={discount.mode === 'percent' ? 100 : undefined}

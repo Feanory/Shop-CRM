@@ -64,6 +64,58 @@ describe('calculateSaleTotals', () => {
     );
   });
 
+  it('applies line discounts before the receipt discount', () => {
+    const totals = calculateSaleTotals(
+      [
+        { productId: 1, quantity: 1, discountPercent: 50 },
+        { productId: 2, quantity: 1, discount: 0.1 },
+      ],
+      products,
+      { percent: 10 },
+    );
+
+    // 199.90 -> 99.95 on line 1, 0.10 -> 0 on line 2, then 10% of 99.95 = 10.00 (rounded half up)
+    expect(totals.subtotal.toFixed(2)).toBe('200.00');
+    expect(totals.discount.toFixed(2)).toBe('110.05');
+    expect(totals.total.toFixed(2)).toBe('89.95');
+  });
+
+  it('spreads the receipt discount over lines, so line discounts add up to the sale discount', () => {
+    const totals = calculateSaleTotals(
+      [
+        { productId: 1, quantity: 1, discount: 99.9 },
+        { productId: 3, quantity: 1 },
+      ],
+      new Map([...products, [3, product(3, '100.00')]]),
+      { amount: 20 },
+    );
+
+    // After line discounts both lines are 100.00, so each gets 10.00 of the receipt discount
+    expect(totals.lines.map((line) => line.discount.toFixed(2))).toEqual(['109.90', '10.00']);
+    expect(totals.discount.toFixed(2)).toBe('119.90');
+    expect(totals.total.toFixed(2)).toBe('180.00');
+  });
+
+  it('keeps the price and quantity of each line', () => {
+    const totals = calculateSaleTotals([{ productId: 1, quantity: 3 }], products);
+
+    expect(totals.lines).toEqual([
+      { productId: 1, quantity: 3, price: new Prisma.Decimal('199.90'), discount: new Prisma.Decimal(0) },
+    ]);
+  });
+
+  it('rejects a line discount bigger than the line sum', () => {
+    expect(() => calculateSaleTotals([{ productId: 2, quantity: 1, discount: 0.2 }], products)).toThrow(
+      'Discount exceeds the sum for "Product 2"',
+    );
+  });
+
+  it('rejects a receipt discount bigger than what is left after line discounts', () => {
+    expect(() =>
+      calculateSaleTotals([{ productId: 1, quantity: 1, discountPercent: 100 }], products, { amount: 1 }),
+    ).toThrow('Discount exceeds subtotal');
+  });
+
   it('rejects an unknown product', () => {
     expect(() => calculateSaleTotals([{ productId: 99, quantity: 1 }], products)).toThrow(NotFoundException);
   });

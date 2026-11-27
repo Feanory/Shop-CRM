@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.mocked(getSalesByDay).mockReset().mockResolvedValue([]);
   vi.mocked(getSalesByGroup)
     .mockReset()
-    .mockResolvedValue([{ group: 'BBW', quantity: 3, revenue: '300.00', cost: '180.00', profit: '120.00' }]);
+    .mockResolvedValue([{ group: 'BBW', quantity: 3, discount: '0.00', revenue: '300.00', cost: '180.00', profit: '120.00' }]);
   vi.mocked(notifyError).mockReset();
 });
 
@@ -40,8 +40,8 @@ describe('SalesReport', () => {
 
   it('shows revenue, cost and profit per day with totals', async () => {
     vi.mocked(getSalesByDay).mockResolvedValue([
-      { day: '2026-11-20', receipts: 1, revenue: '100.00', cost: '60.00', profit: '40.00' },
-      { day: '2026-11-21', receipts: 2, revenue: '200.00', cost: '120.00', profit: '80.00' },
+      { day: '2026-11-20', receipts: 1, discount: '5.00', revenue: '100.00', cost: '60.00', profit: '40.00' },
+      { day: '2026-11-21', receipts: 2, discount: '12.50', revenue: '200.00', cost: '120.00', profit: '80.00' },
     ]);
     render(<SalesReport />);
 
@@ -52,6 +52,7 @@ describe('SalesReport', () => {
     expect(totals).toHaveTextContent(/180,00 грн/);
     expect(totals).toHaveTextContent(/120,00 грн/);
     expect(totals).toHaveTextContent('66,7 %');
+    expect(totals).toHaveTextContent(/17,50 грн/);
     expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('66,7 %');
   });
 

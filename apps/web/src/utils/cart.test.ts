@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { makeProduct } from '../test/fixtures';
-import { addToCart, cartTotal, changeQuantity, lineTotal, toSaleItems } from './cart';
+import {
+  addToCart,
+  cartTotal,
+  changeQuantity,
+  hasInvalidLineDiscount,
+  isLineDiscountValid,
+  lineDiscount,
+  lineSubtotal,
+  lineTotal,
+  setLineDiscount,
+  toSaleItems,
+} from './cart';
 
 const soap = makeProduct({ id: 1, retailPrice: '50.00' });
 const cream = makeProduct({ id: 2, retailPrice: '120.50' });
@@ -60,10 +71,66 @@ describe('totals', () => {
   it('cartTotal of an empty cart is 0', () => {
     expect(cartTotal([])).toBe(0);
   });
+
+  it('cartTotal subtracts line discounts', () => {
+    expect(
+      cartTotal([
+        { product: soap, quantity: 2, discount: { mode: 'amount', value: 10 } },
+        { product: cream, quantity: 1 },
+      ]),
+    ).toBe(210.5);
+  });
+});
+
+describe('line discounts', () => {
+  const discounted = { product: cream, quantity: 2, discount: { mode: 'percent' as const, value: 10 } };
+
+  it('lineTotal is the sum after the line discount', () => {
+    expect(lineSubtotal(discounted)).toBe(241);
+    expect(lineDiscount(discounted)).toBe(24.1);
+    expect(lineTotal(discounted)).toBeCloseTo(216.9);
+  });
+
+  it('ignores an invalid line discount in the totals', () => {
+    const tooBig = { product: soap, quantity: 1, discount: { mode: 'amount' as const, value: 60 } };
+
+    expect(isLineDiscountValid(tooBig)).toBe(false);
+    expect(lineDiscount(tooBig)).toBe(0);
+    expect(hasInvalidLineDiscount([tooBig])).toBe(true);
+    expect(hasInvalidLineDiscount([discounted])).toBe(false);
+  });
+
+  it('setLineDiscount changes only the given product', () => {
+    const cart = [
+      { product: soap, quantity: 1 },
+      { product: cream, quantity: 1 },
+    ];
+
+    expect(setLineDiscount(cart, 2, { mode: 'amount', value: 5 })).toEqual([
+      { product: soap, quantity: 1 },
+      { product: cream, quantity: 1, discount: { mode: 'amount', value: 5 } },
+    ]);
+  });
+
+  it('changeQuantity keeps the line discount', () => {
+    expect(changeQuantity([discounted], 2, 1)[0].discount).toEqual({ mode: 'percent', value: 10 });
+  });
 });
 
 describe('toSaleItems', () => {
   it('keeps only product id and quantity', () => {
     expect(toSaleItems([{ product: soap, quantity: 2 }])).toEqual([{ productId: 1, quantity: 2 }]);
+  });
+
+  it('sends line discounts as amount or percent', () => {
+    expect(
+      toSaleItems([
+        { product: soap, quantity: 1, discount: { mode: 'percent', value: 10 } },
+        { product: cream, quantity: 1, discount: { mode: 'amount', value: 5 } },
+      ]),
+    ).toEqual([
+      { productId: 1, quantity: 1, discountPercent: 10 },
+      { productId: 2, quantity: 1, discount: 5 },
+    ]);
   });
 });

@@ -9,6 +9,7 @@ describe('ReportsController', () => {
       summary: vi.fn(),
       salesByDay: vi.fn(),
       salesByGroup: vi.fn(),
+      discountedLines: vi.fn(),
       stockValue: vi.fn(),
       movements: vi.fn(),
       deadStock: vi.fn(),
@@ -20,6 +21,7 @@ describe('ReportsController', () => {
     controller.summary(period);
     controller.salesByDay(period);
     controller.salesByGroup({ ...period, groupBy: 'category' });
+    controller.discounts(period);
     controller.stockValue({ groupBy: 'brand' });
     controller.movements({ ...period, type: 'WRITE_OFF' });
     controller.deadStock({ days: 90 });
@@ -28,6 +30,7 @@ describe('ReportsController', () => {
     expect(service.summary).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
     expect(service.salesByDay).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
     expect(service.salesByGroup).toHaveBeenCalledWith('category', '2026-11-01', '2026-11-30');
+    expect(service.discountedLines).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
     expect(service.stockValue).toHaveBeenCalledWith('brand');
     expect(service.movements).toHaveBeenCalledWith('2026-11-01', '2026-11-30', 'WRITE_OFF');
     expect(service.deadStock).toHaveBeenCalledWith(90);

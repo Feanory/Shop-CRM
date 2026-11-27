@@ -69,7 +69,9 @@ describe('importSales', () => {
     expect(data.subtotal.toFixed(2)).toBe('300.00');
     expect(data.discount.toFixed(2)).toBe('7.00');
     expect(data.total.toFixed(2)).toBe('293.00');
-    expect(data.items.create).toEqual([{ productId: 7, quantity: 1, price: money('300'), unitCost: money('120.00') }]);
+    expect(data.items.create).toEqual([
+      { productId: 7, quantity: 1, price: money('300'), discount: money('7'), unitCost: money('120.00') },
+    ]);
     expect(data.movements).toBeUndefined();
   });
 

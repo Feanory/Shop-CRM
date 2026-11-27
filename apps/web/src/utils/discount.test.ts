@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discountAmount, isDiscountValid, toSaleDiscount } from './discount';
+import { discountAmount, formatDiscount, formatDiscountShare, isDiscountValid, toSaleDiscount } from './discount';
 
 describe('discountAmount', () => {
   it('returns an amount as is', () => {
@@ -44,5 +44,24 @@ describe('toSaleDiscount', () => {
 
   it('sends nothing without a discount', () => {
     expect(toSaleDiscount({ mode: 'amount', value: 0 })).toEqual({});
+    expect(toSaleDiscount(undefined)).toEqual({});
+  });
+});
+
+describe('formatDiscount', () => {
+  it('shows a percent or an amount', () => {
+    expect(formatDiscount({ mode: 'percent', value: 15 })).toBe('15%');
+    expect(formatDiscount({ mode: 'amount', value: 5 })).toMatch(/^5,00 грн$/);
+  });
+});
+
+describe('formatDiscountShare', () => {
+  it('shows the discount as a percent of the sum before it', () => {
+    expect(formatDiscountShare('90.00', 900)).toBe('10,0 %');
+    expect(formatDiscountShare(1, 3)).toBe('33,3 %');
+  });
+
+  it('shows a dash for an empty sum', () => {
+    expect(formatDiscountShare(0, 0)).toBe('—');
   });
 });

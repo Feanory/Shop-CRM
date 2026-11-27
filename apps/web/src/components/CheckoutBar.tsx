@@ -9,11 +9,11 @@ import { DiscountInput } from './DiscountInput';
 interface CheckoutBarProps {
   phone: string;
   onPhoneChange: (phone: string) => void;
-  /** Cart sum before the discount. */
+  /** Cart sum after line discounts, before the receipt discount. */
   subtotal: number;
   discount: CartDiscount;
   onDiscountChange: (discount: CartDiscount) => void;
-  /** True while the cart is empty. */
+  /** True while the cart is empty or a line discount is invalid. */
   disabled: boolean;
   /** True while a payment is being sent: shows a spinner on the buttons. */
   paying: boolean;

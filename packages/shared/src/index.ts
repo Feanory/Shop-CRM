@@ -82,6 +82,10 @@ export interface StockMovement {
 export interface CreateSaleItem {
   productId: number;
   quantity: number;
+  /** Line discount in hryvnias. Send this or `discountPercent`, not both. */
+  discount?: number;
+  /** Line discount in percent of price × quantity. */
+  discountPercent?: number;
 }
 
 export interface CreateSaleRequest {

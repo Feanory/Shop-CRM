@@ -34,6 +34,12 @@ const dayColumns: ReportColumn<DailySales>[] = [
     total: (rows) => sumBy(rows, (row) => row.receipts),
   },
   {
+    label: 'Знижки',
+    alignRight: true,
+    render: (row) => formatMoney(row.discount ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.discount)),
+  },
+  {
     label: 'Виручка',
     alignRight: true,
     render: (row) => formatMoney(row.revenue ?? 0),
@@ -66,6 +72,12 @@ const groupColumns: ReportColumn<GroupSales>[] = [
     alignRight: true,
     render: (row) => row.quantity,
     total: (rows) => sumBy(rows, (row) => row.quantity),
+  },
+  {
+    label: 'Знижки',
+    alignRight: true,
+    render: (row) => formatMoney(row.discount ?? 0),
+    total: (rows) => formatMoney(sumBy(rows, (row) => row.discount)),
   },
   {
     label: 'Виручка',
@@ -183,7 +195,7 @@ export const SalesReport = () => {
           emptyText="За цей період продажів не було"
         />
         <Text size="sm" c="dimmed" mt="xs">
-          Знижка на чек розподілена між товарами пропорційно ціні; собівартість — закупівельна ціна на момент продажу.
+          Виручка — після знижок на товар і частки знижки на чек; собівартість — закупівельна ціна на момент продажу.
         </Text>
       </Paper>
     </Stack>

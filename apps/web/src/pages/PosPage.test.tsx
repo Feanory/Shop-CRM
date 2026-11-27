@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProductByBarcode } from '../api/products';
@@ -97,6 +97,32 @@ describe('PosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Картка/ }));
 
     expect(createSale).toHaveBeenCalledWith(expect.objectContaining({ discount: 15 }));
+  });
+
+  it('sends a line discount and counts it in the total', async () => {
+    render(<PosPage />);
+    await scan('111');
+    await scan('111');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Знижка на Мило' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Знижка на товар' }), '20');
+    expect(screen.getByText(/Разом:/)).toHaveTextContent(/80,00 грн/);
+    await userEvent.click(screen.getByRole('button', { name: /Готівка/ }));
+
+    expect(createSale).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ productId: 1, quantity: 2, discountPercent: 20 }] }),
+    );
+  });
+
+  it('blocks payment while a line discount is bigger than the line sum', async () => {
+    render(<PosPage />);
+    await scan('111');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Знижка на Мило' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByText('грн'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Знижка на товар' }), '60');
+
+    expect(screen.getByRole('button', { name: /Готівка/ })).toBeDisabled();
   });
 
   it('keeps the cart when payment fails', async () => {
