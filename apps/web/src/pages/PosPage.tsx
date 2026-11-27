@@ -6,16 +6,20 @@ import { createSale } from '../api/sales';
 import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
-import type { CartLine } from '../types/cart';
+import type { CartDiscount, CartLine } from '../types/cart';
 import { addToCart, cartTotal, changeQuantity, toSaleItems } from '../utils/cart';
+import { toSaleDiscount } from '../utils/discount';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
 import { formatMoney } from '../utils/money';
 import { notifyError, notifySuccess } from '../utils/notify';
 
-/** Checkout: scan products into the cart, then pay by cash or card. */
+const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
+
+/** Checkout: scan products into the cart, optionally give a discount, then pay by cash or card. */
 export const PosPage = () => {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [phone, setPhone] = useState('');
+  const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT);
   const [paying, setPaying] = useState(false);
   const barcodeInput = useRef<HTMLInputElement>(null);
 
@@ -39,9 +43,11 @@ export const PosPage = () => {
         items: toSaleItems(cart),
         paymentMethod,
         customerPhone: phone || undefined,
+        ...toSaleDiscount(discount),
       });
       setCart([]);
       setPhone('');
+      setDiscount(NO_DISCOUNT);
       notifySuccess(`Чек №${sale.id} на ${formatMoney(sale.total)}, ${fiscalStatusLabel(sale.fiscalStatus)}`);
     } catch (error) {
       notifyError(error);
@@ -61,7 +67,9 @@ export const PosPage = () => {
           <CheckoutBar
             phone={phone}
             onPhoneChange={setPhone}
-            total={cartTotal(cart)}
+            subtotal={cartTotal(cart)}
+            discount={discount}
+            onDiscountChange={setDiscount}
             disabled={cart.length === 0}
             paying={paying}
             onPay={handlePay}

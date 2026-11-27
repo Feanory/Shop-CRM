@@ -88,7 +88,10 @@ export interface CreateSaleRequest {
   items: CreateSaleItem[];
   paymentMethod: PaymentMethod;
   customerPhone?: string;
+  /** Receipt discount in hryvnias. Send this or `discountPercent`, not both. */
   discount?: number;
+  /** Receipt discount in percent (0–100); the API turns it into an amount. */
+  discountPercent?: number;
 }
 
 export interface Sale {

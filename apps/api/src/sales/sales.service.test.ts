@@ -83,6 +83,19 @@ describe('SalesService', () => {
       expect(prisma.sale.create.mock.calls[0][0].data.customerId).toBe(9);
     });
 
+    it('applies a percent discount from the request', async () => {
+      await service.create({ ...dto, discountPercent: 10 });
+
+      const { data } = prisma.sale.create.mock.calls[0][0];
+      expect(data.discount.toFixed(2)).toBe('10.00');
+      expect(data.total.toFixed(2)).toBe('90.00');
+    });
+
+    it('rejects an amount and a percent discount together', async () => {
+      await expect(service.create({ ...dto, discount: 5, discountPercent: 5 })).rejects.toThrow(BadRequestException);
+      expect(prisma.sale.create).not.toHaveBeenCalled();
+    });
+
     it('fails when stock changed during checkout (another sale took it)', async () => {
       prisma.product.updateMany.mockResolvedValue({ count: 0 });
 

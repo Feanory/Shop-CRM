@@ -56,7 +56,10 @@ export class SalesService {
       const products = await tx.product.findMany({ where: { id: { in: productIds } } });
       const productsById = new Map(products.map((product) => [product.id, product]));
 
-      const totals = calculateSaleTotals(dto.items, productsById, dto.discount);
+      const totals = calculateSaleTotals(dto.items, productsById, {
+        amount: dto.discount,
+        percent: dto.discountPercent,
+      });
 
       let customerId: number | undefined;
       if (dto.customerPhone) {

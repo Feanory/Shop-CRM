@@ -11,7 +11,7 @@ export interface FiscalResult {
  * TODO: implement Checkbox API:
  *   1. POST /cashier/signinPinCode (license key + cashier PIN) -> token
  *   2. ensure shift is open: POST /shifts
- *   3. POST /receipts/sell with goods + payments
+ *   3. POST /receipts/sell with goods + payments (+ the receipt discount from Sale.discount)
  *   4. store returned fiscal_code as fiscalId
  * Until configured, sales are saved with status SKIPPED.
  */
