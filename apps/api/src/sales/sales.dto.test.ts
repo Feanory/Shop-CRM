@@ -27,4 +27,14 @@ describe('CreateSaleDto', () => {
     const body = { items: [{ productId: 1, quantity: 0 }], paymentMethod: 'CARD', discount: -5 };
     expect(invalidFields(body)).toEqual(['items', 'discount']);
   });
+
+  it('accepts a percent discount from 0 to 100', () => {
+    const body = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH', discountPercent: 100 };
+    expect(invalidFields(body)).toEqual([]);
+  });
+
+  it('rejects a percent discount above 100', () => {
+    const body = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH', discountPercent: 101 };
+    expect(invalidFields(body)).toEqual(['discountPercent']);
+  });
 });

@@ -29,13 +29,37 @@ describe('calculateSaleTotals', () => {
   });
 
   it('subtracts the discount', () => {
-    const totals = calculateSaleTotals([{ productId: 1, quantity: 1 }], products, 9.9);
+    const totals = calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { amount: 9.9 });
 
     expect(totals.total.toFixed(2)).toBe('190.00');
   });
 
+  it('turns a percent into an amount rounded half up to kopecks', () => {
+    // 10% of 199.90 = 19.99
+    const tenPercent = calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { percent: 10 });
+    expect(tenPercent.discount.toFixed(2)).toBe('19.99');
+    expect(tenPercent.total.toFixed(2)).toBe('179.91');
+
+    // 15% of 199.90 = 29.985 -> 29.99
+    const fifteenPercent = calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { percent: 15 });
+    expect(fifteenPercent.discount.toFixed(2)).toBe('29.99');
+    expect(fifteenPercent.total.toFixed(2)).toBe('169.91');
+  });
+
+  it('allows a 100% discount', () => {
+    const totals = calculateSaleTotals([{ productId: 1, quantity: 2 }], products, { percent: 100 });
+
+    expect(totals.total.toFixed(2)).toBe('0.00');
+  });
+
+  it('rejects an amount and a percent together', () => {
+    expect(() => calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { amount: 5, percent: 5 })).toThrow(
+      BadRequestException,
+    );
+  });
+
   it('rejects a discount bigger than the subtotal', () => {
-    expect(() => calculateSaleTotals([{ productId: 2, quantity: 1 }], products, 1)).toThrow(
+    expect(() => calculateSaleTotals([{ productId: 2, quantity: 1 }], products, { amount: 1 })).toThrow(
       'Discount exceeds subtotal',
     );
   });

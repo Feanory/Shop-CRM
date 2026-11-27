@@ -69,6 +69,36 @@ describe('PosPage', () => {
     expect(screen.getByPlaceholderText(/штрихкод/i)).toHaveFocus();
   });
 
+  it('sends a percent discount and resets it after the sale', async () => {
+    render(<PosPage />);
+    await scan('111');
+    await scan('111');
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Знижка' }), '10');
+    expect(screen.getByText(/Разом:/)).toHaveTextContent(/90,00 грн/);
+    await userEvent.click(screen.getByRole('button', { name: /Готівка/ }));
+
+    expect(createSale).toHaveBeenCalledWith({
+      items: [{ productId: 1, quantity: 2 }],
+      paymentMethod: 'CASH',
+      customerPhone: undefined,
+      discountPercent: 10,
+    });
+    expect(screen.getByRole('textbox', { name: 'Знижка' })).toHaveValue('');
+  });
+
+  it('sends a discount in hryvnias', async () => {
+    render(<PosPage />);
+    await scan('111');
+    await scan('111');
+
+    await userEvent.click(screen.getByText('грн'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Знижка' }), '15');
+    await userEvent.click(screen.getByRole('button', { name: /Картка/ }));
+
+    expect(createSale).toHaveBeenCalledWith(expect.objectContaining({ discount: 15 }));
+  });
+
   it('keeps the cart when payment fails', async () => {
     const error = new Error('Not enough stock');
     vi.mocked(createSale).mockRejectedValue(error);

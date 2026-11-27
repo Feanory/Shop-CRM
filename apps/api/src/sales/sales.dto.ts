@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -23,5 +24,8 @@ export class CreateSaleDto {
 
   @IsIn(['CASH', 'CARD']) paymentMethod: 'CASH' | 'CARD';
   @IsOptional() @IsString() customerPhone?: string;
+  /** Receipt discount in hryvnias. */
   @IsOptional() @IsNumber() @Min(0) discount?: number;
+  /** Receipt discount in percent of the subtotal; the API rounds the amount to kopecks. */
+  @IsOptional() @IsNumber() @Min(0) @Max(100) discountPercent?: number;
 }

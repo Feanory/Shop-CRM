@@ -14,6 +14,12 @@ export interface PricedProduct {
   retailPrice: Prisma.Decimal;
 }
 
+/** A receipt discount: a fixed amount or a percent of the subtotal, never both. */
+export interface SaleDiscount {
+  amount?: number;
+  percent?: number;
+}
+
 export interface SaleTotals {
   subtotal: Prisma.Decimal;
   discount: Prisma.Decimal;
@@ -22,12 +28,13 @@ export interface SaleTotals {
 
 /**
  * Checks stock for every line and calculates subtotal, discount and total.
+ * A percent discount is rounded to kopecks (half up).
  * Uses Decimal math only: money must never go through floats.
  */
 export function calculateSaleTotals(
   lines: SaleLine[],
   productsById: Map<number, PricedProduct>,
-  discountAmount = 0,
+  saleDiscount: SaleDiscount = {},
 ): SaleTotals {
   let subtotal = new Prisma.Decimal(0);
 
@@ -42,10 +49,20 @@ export function calculateSaleTotals(
     subtotal = subtotal.add(product.retailPrice.mul(line.quantity));
   }
 
-  const discount = new Prisma.Decimal(discountAmount);
+  const discount = discountFor(subtotal, saleDiscount);
   if (discount.gt(subtotal)) {
     throw new BadRequestException('Discount exceeds subtotal');
   }
 
   return { subtotal, discount, total: subtotal.sub(discount) };
+}
+
+function discountFor(subtotal: Prisma.Decimal, saleDiscount: SaleDiscount): Prisma.Decimal {
+  if (saleDiscount.amount !== undefined && saleDiscount.percent !== undefined) {
+    throw new BadRequestException('Send either a discount amount or a discount percent, not both');
+  }
+  if (saleDiscount.percent !== undefined) {
+    return subtotal.mul(saleDiscount.percent).div(100).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+  }
+  return new Prisma.Decimal(saleDiscount.amount ?? 0);
 }
