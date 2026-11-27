@@ -4,6 +4,8 @@ import type { Product } from '@crm/shared';
 export interface CartLine {
   product: Product;
   quantity: number;
+  /** Discount on this line only; none when missing. */
+  discount?: CartDiscount;
 }
 
 /** How the cashier enters a discount: percent of the sum, or hryvnias. */

@@ -1,15 +1,17 @@
-import { ActionIcon, Group, Table, Text } from '@mantine/core';
+import { ActionIcon, Group, Stack, Table, Text } from '@mantine/core';
 import { IconMinus, IconPlus } from '@tabler/icons-react';
-import type { CartLine } from '../types/cart';
-import { lineTotal } from '../utils/cart';
+import type { CartDiscount, CartLine } from '../types/cart';
+import { lineDiscount, lineSubtotal, lineTotal } from '../utils/cart';
 import { formatMoney } from '../utils/money';
+import { LineDiscountButton } from './LineDiscountButton';
 
 interface CartTableProps {
   cart: CartLine[];
   onChangeQuantity: (productId: number, delta: number) => void;
+  onChangeDiscount: (productId: number, discount: CartDiscount) => void;
 }
 
-export const CartTable = ({ cart, onChangeQuantity }: CartTableProps) => {
+export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTableProps) => {
   if (cart.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
@@ -25,6 +27,7 @@ export const CartTable = ({ cart, onChangeQuantity }: CartTableProps) => {
           <Table.Th>Товар</Table.Th>
           <Table.Th>Ціна</Table.Th>
           <Table.Th>К-сть</Table.Th>
+          <Table.Th>Знижка</Table.Th>
           <Table.Th ta="right">Сума</Table.Th>
         </Table.Tr>
       </Table.Thead>
@@ -50,7 +53,21 @@ export const CartTable = ({ cart, onChangeQuantity }: CartTableProps) => {
                 </ActionIcon>
               </Group>
             </Table.Td>
-            <Table.Td ta="right">{formatMoney(lineTotal(line))}</Table.Td>
+            <Table.Td>
+              <LineDiscountButton line={line} onChange={(discount) => onChangeDiscount(line.product.id, discount)} />
+            </Table.Td>
+            <Table.Td ta="right">
+              {lineDiscount(line) > 0 ? (
+                <Stack gap={0} align="flex-end">
+                  <Text size="xs" c="dimmed" td="line-through">
+                    {formatMoney(lineSubtotal(line))}
+                  </Text>
+                  <Text>{formatMoney(lineTotal(line))}</Text>
+                </Stack>
+              ) : (
+                formatMoney(lineTotal(line))
+              )}
+            </Table.Td>
           </Table.Tr>
         ))}
       </Table.Tbody>

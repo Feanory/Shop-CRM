@@ -33,6 +33,14 @@ describe('CreateSaleDto', () => {
     expect(invalidFields(body)).toEqual([]);
   });
 
+  it('validates line discounts', () => {
+    const valid = { items: [{ productId: 1, quantity: 1, discountPercent: 15 }], paymentMethod: 'CASH' };
+    const invalid = { items: [{ productId: 1, quantity: 1, discountPercent: 150 }], paymentMethod: 'CASH' };
+
+    expect(invalidFields(valid)).toEqual([]);
+    expect(invalidFields(invalid)).toEqual(['items']);
+  });
+
   it('rejects a percent discount above 100', () => {
     const body = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH', discountPercent: 101 };
     expect(invalidFields(body)).toEqual(['discountPercent']);

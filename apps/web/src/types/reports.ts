@@ -29,7 +29,9 @@ export type ReportGroup = 'brand' | 'category';
 export interface DailySales {
   day: string;
   receipts: number;
-  /** Paid amount, after receipt discounts. */
+  /** All discounts given that day (line and receipt). */
+  discount: string | null;
+  /** Paid amount, after discounts. */
   revenue: string | null;
   /** Purchase price at the moment of sale. */
   cost: string | null;
@@ -40,6 +42,8 @@ export interface DailySales {
 export interface GroupSales {
   group: string;
   quantity: number;
+  /** Line discounts, including each line's share of receipt discounts. */
+  discount: string | null;
   revenue: string | null;
   cost: string | null;
   profit: string | null;
@@ -75,5 +79,17 @@ export interface MovementWithProduct {
   unitCost: string | null;
   note: string | null;
   createdAt: string;
+  product: { id: number; sku: string; name: string; brand: string | null };
+}
+
+/** One row of GET /api/reports/discounts: a sale line sold with a discount. */
+export interface DiscountedLine {
+  id: number;
+  quantity: number;
+  /** Shelf price of one piece. */
+  price: string;
+  /** Whole discount on the line: its own plus its share of the receipt discount. */
+  discount: string;
+  sale: { id: number; createdAt: string };
   product: { id: number; sku: string; name: string; brand: string | null };
 }

@@ -16,6 +16,10 @@ import {
 export class SaleItemDto {
   @IsInt() productId: number;
   @IsInt() @IsPositive() quantity: number;
+  /** Line discount in hryvnias. */
+  @IsOptional() @IsNumber() @Min(0) discount?: number;
+  /** Line discount in percent of price × quantity. */
+  @IsOptional() @IsNumber() @Min(0) @Max(100) discountPercent?: number;
 }
 
 export class CreateSaleDto {

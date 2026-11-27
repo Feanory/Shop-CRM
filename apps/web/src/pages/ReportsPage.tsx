@@ -1,6 +1,7 @@
 import { Stack, Tabs, Title } from '@mantine/core';
-import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconZzz } from '@tabler/icons-react';
+import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconDiscount, IconZzz } from '@tabler/icons-react';
 import { DeadStockReport } from './reports/DeadStockReport';
+import { DiscountsReport } from './reports/DiscountsReport';
 import { MovementsReport } from './reports/MovementsReport';
 import { SalesReport } from './reports/SalesReport';
 import { StockReport } from './reports/StockReport';
@@ -14,6 +15,9 @@ export const ReportsPage = () => (
         <Tabs.Tab value="sales" leftSection={<IconChartBar size={18} />}>
           Продажі
         </Tabs.Tab>
+        <Tabs.Tab value="discounts" leftSection={<IconDiscount size={18} />}>
+          Знижки
+        </Tabs.Tab>
         <Tabs.Tab value="stock" leftSection={<IconBuildingWarehouse size={18} />}>
           Склад
         </Tabs.Tab>
@@ -26,6 +30,9 @@ export const ReportsPage = () => (
       </Tabs.List>
       <Tabs.Panel value="sales">
         <SalesReport />
+      </Tabs.Panel>
+      <Tabs.Panel value="discounts">
+        <DiscountsReport />
       </Tabs.Panel>
       <Tabs.Panel value="stock">
         <StockReport />

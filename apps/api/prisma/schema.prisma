@@ -227,4 +227,6 @@ model SaleItem {
   price     Decimal @db.Decimal(10, 2)
   /// purchase price (average cost) at the moment of sale
   unitCost  Decimal @db.Decimal(10, 2)
+  /// whole discount on the line: its own discount plus its share of the receipt discount
+  discount  Decimal @default(0) @db.Decimal(10, 2)
 }

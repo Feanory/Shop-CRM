@@ -6,6 +6,7 @@ import { ReportsPage } from './ReportsPage';
 
 // Each tab is tested on its own; here only the switching matters.
 vi.mock('./reports/SalesReport', () => ({ SalesReport: () => <div>sales tab</div> }));
+vi.mock('./reports/DiscountsReport', () => ({ DiscountsReport: () => <div>discounts tab</div> }));
 vi.mock('./reports/StockReport', () => ({ StockReport: () => <div>stock tab</div> }));
 vi.mock('./reports/DeadStockReport', () => ({ DeadStockReport: () => <div>dead stock tab</div> }));
 vi.mock('./reports/MovementsReport', () => ({ MovementsReport: () => <div>movements tab</div> }));
@@ -21,5 +22,9 @@ describe('ReportsPage', () => {
 
     expect(screen.getByText('dead stock tab')).toBeInTheDocument();
     expect(screen.queryByText('sales tab')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Знижки' }));
+
+    expect(screen.getByText('discounts tab')).toBeInTheDocument();
   });
 });

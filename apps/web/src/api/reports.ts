@@ -3,6 +3,7 @@ import type { Period } from '../utils/period';
 import type {
   DailySales,
   DeadStockRow,
+  DiscountedLine,
   GroupSales,
   LowStockItem,
   MovementWithProduct,
@@ -32,6 +33,10 @@ export const getSalesByGroup = (period: Period, groupBy: ReportGroup): Promise<G
   params.set('groupBy', groupBy);
   return request(`/reports/sales-by-group?${params}`);
 };
+
+/** Sale lines sold with a discount in the period, newest first (up to 500). */
+export const getDiscountedLines = (period: Period): Promise<DiscountedLine[]> =>
+  request(`/reports/discounts?${periodParams(period)}`);
 
 export const getStockValue = (groupBy: ReportGroup): Promise<StockValueRow[]> =>
   request(`/reports/stock-value?groupBy=${groupBy}`);

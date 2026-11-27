@@ -122,6 +122,7 @@ function saleData(
         productId: productIds.get(line.sku)!,
         quantity: line.quantity,
         price: line.price,
+        discount: line.price.mul(line.quantity).sub(line.paid),
         unitCost: line.unitCost,
       })),
     },

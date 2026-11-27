@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getDeadStock,
+  getDiscountedLines,
   getLowStock,
   getMovementsJournal,
   getSalesByDay,
@@ -40,6 +41,12 @@ describe('reports api', () => {
 
     expect(request).toHaveBeenCalledWith(`/reports/sales-by-day?${periodQuery}`);
     expect(request).toHaveBeenCalledWith(`/reports/sales-by-group?${periodQuery}&groupBy=category`);
+  });
+
+  it('discounted lines send the period', () => {
+    getDiscountedLines(period);
+
+    expect(request).toHaveBeenCalledWith(`/reports/discounts?${periodQuery}`);
   });
 
   it('stock reports call their endpoints', () => {

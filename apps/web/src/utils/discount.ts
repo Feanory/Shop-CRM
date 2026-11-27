@@ -1,5 +1,11 @@
-import type { CreateSaleRequest } from '@crm/shared';
 import type { CartDiscount } from '../types/cart';
+import { formatMoney } from './money';
+
+/** The discount fields of a sale or a sale line in an API request. */
+export interface DiscountFields {
+  discount?: number;
+  discountPercent?: number;
+}
 
 /**
  * The discount in hryvnias, for display. The real amount is calculated by the API.
@@ -13,6 +19,25 @@ export const discountAmount = (subtotal: number, discount: CartDiscount): number
   return Math.round((subtotalKopecks * discount.value) / 100) / 100;
 };
 
+/** Short label of a discount, e.g. "10%" or "15,00 грн". */
+export const formatDiscount = (discount: CartDiscount): string => {
+  if (discount.mode === 'percent') {
+    return `${discount.value}%`;
+  }
+  return formatMoney(discount.value);
+};
+
+const shareFormat = new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Discount as a share of the sum before it, e.g. "10,0 %". Display only. */
+export const formatDiscountShare = (discount: string | number, sumBefore: string | number): string => {
+  const before = Number(sumBefore);
+  if (before <= 0) {
+    return '—';
+  }
+  return `${shareFormat.format((Number(discount) / before) * 100)} %`;
+};
+
 /** A percent must be 0–100; an amount must not exceed the sum. */
 export const isDiscountValid = (subtotal: number, discount: CartDiscount): boolean => {
   if (discount.value < 0) {
@@ -24,9 +49,9 @@ export const isDiscountValid = (subtotal: number, discount: CartDiscount): boole
   return discount.value <= subtotal;
 };
 
-/** The discount fields of a sale request; none when there is no discount. */
-export const toSaleDiscount = (discount: CartDiscount): Pick<CreateSaleRequest, 'discount' | 'discountPercent'> => {
-  if (discount.value === 0) {
+/** The discount fields of a sale request or a sale line; none when there is no discount. */
+export const toSaleDiscount = (discount: CartDiscount | undefined): DiscountFields => {
+  if (!discount || discount.value === 0) {
     return {};
   }
   if (discount.mode === 'percent') {

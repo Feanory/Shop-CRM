@@ -56,8 +56,28 @@ describe('SalesService', () => {
       expect(data.paymentMethod).toBe('CASH');
       expect(data.customerId).toBeUndefined();
       expect(data.items.create).toEqual([
-        { productId: 1, quantity: 2, price: soap.retailPrice, unitCost: soap.purchasePrice },
+        {
+          productId: 1,
+          quantity: 2,
+          price: soap.retailPrice,
+          discount: new Prisma.Decimal(0),
+          unitCost: soap.purchasePrice,
+        },
       ]);
+    });
+
+    it('stores the whole discount on each line', async () => {
+      await service.create({
+        items: [{ productId: 1, quantity: 2, discountPercent: 10 }],
+        paymentMethod: 'CASH',
+        discount: 5,
+      });
+
+      const { data } = prisma.sale.create.mock.calls[0][0];
+      // 10% of 100.00 on the line, then 5.00 off the receipt
+      expect(data.items.create[0].discount.toFixed(2)).toBe('15.00');
+      expect(data.discount.toFixed(2)).toBe('15.00');
+      expect(data.total.toFixed(2)).toBe('85.00');
     });
 
     it('decreases stock only if enough is left, and writes a SALE movement', async () => {

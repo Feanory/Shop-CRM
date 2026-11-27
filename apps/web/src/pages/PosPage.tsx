@@ -7,7 +7,14 @@ import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
 import type { CartDiscount, CartLine } from '../types/cart';
-import { addToCart, cartTotal, changeQuantity, toSaleItems } from '../utils/cart';
+import {
+  addToCart,
+  cartTotal,
+  changeQuantity,
+  hasInvalidLineDiscount,
+  setLineDiscount,
+  toSaleItems,
+} from '../utils/cart';
 import { toSaleDiscount } from '../utils/discount';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
 import { formatMoney } from '../utils/money';
@@ -34,6 +41,10 @@ export const PosPage = () => {
 
   const handleChangeQuantity = (productId: number, delta: number) => {
     setCart((current) => changeQuantity(current, productId, delta));
+  };
+
+  const handleChangeDiscount = (productId: number, lineDiscount: CartDiscount) => {
+    setCart((current) => setLineDiscount(current, productId, lineDiscount));
   };
 
   const handlePay = async (paymentMethod: PaymentMethod) => {
@@ -63,14 +74,14 @@ export const PosPage = () => {
       <BarcodeForm ref={barcodeInput} onScan={handleScan} />
       <Paper withBorder p="md" radius="md">
         <Stack>
-          <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} />
+          <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} onChangeDiscount={handleChangeDiscount} />
           <CheckoutBar
             phone={phone}
             onPhoneChange={setPhone}
             subtotal={cartTotal(cart)}
             discount={discount}
             onDiscountChange={setDiscount}
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || hasInvalidLineDiscount(cart)}
             paying={paying}
             onPay={handlePay}
           />

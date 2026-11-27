@@ -7,7 +7,7 @@ describe('ReportsService', () => {
   const prisma = {
     $queryRaw: vi.fn(),
     sale: { aggregate: vi.fn() },
-    saleItem: { groupBy: vi.fn() },
+    saleItem: { groupBy: vi.fn(), findMany: vi.fn() },
     product: { findMany: vi.fn() },
     stockMovement: { findMany: vi.fn() },
   };
@@ -68,6 +68,7 @@ describe('ReportsService', () => {
 
     await expect(service.salesByDay('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toHaveLength(1);
     expect(rawSql()).toContain('GROUP BY day');
+    expect(rawSql()).toContain('SUM(s.discount) AS discount');
     expect(rawSql()).toContain('SUM("unitCost" * quantity) AS cost');
     expect(rawSql()).toContain('SUM(s.total - c.cost) AS profit');
     expect(rawParams()).toEqual(['Europe/Kyiv', new Date('2026-11-01T00:00:00Z'), new Date('2026-11-02T00:00:00Z')]);
@@ -81,9 +82,26 @@ describe('ReportsService', () => {
 
     expect(Prisma.sql`${rawParams(0)[0] as Prisma.Sql}`.sql).toBe('p."category"');
     expect(Prisma.sql`${rawParams(1)[0] as Prisma.Sql}`.sql).toBe('p."brand"');
-    // The receipt discount is spread over lines by their share of the subtotal.
-    expect(rawSql()).toContain('ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0)), 2) AS revenue');
+    // Each line stores its whole discount, so revenue needs no proportional split.
+    expect(rawSql()).toContain('SUM(si.price * si.quantity - si.discount) AS revenue');
+    expect(rawSql()).toContain('SUM(si.discount) AS discount');
     expect(rawSql()).toContain('SUM(si."unitCost" * si.quantity) AS cost');
+  });
+
+  it('discountedLines: only discounted lines of the period, newest first', async () => {
+    prisma.saleItem.findMany.mockResolvedValue([]);
+
+    await service.discountedLines('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
+
+    const query = prisma.saleItem.findMany.mock.calls[0][0];
+    expect(query.where).toEqual({
+      discount: { gt: 0 },
+      sale: { createdAt: { gte: new Date('2026-11-01T00:00:00Z'), lte: new Date('2026-11-02T00:00:00Z') } },
+    });
+    expect(query.select.sale.select).toEqual({ id: true, createdAt: true });
+    expect(query.select.product.select.name).toBe(true);
+    expect(query.orderBy[0]).toEqual({ sale: { createdAt: 'desc' } });
+    expect(query.take).toBe(500);
   });
 
   it('stockValue: sums only active products in stock', async () => {

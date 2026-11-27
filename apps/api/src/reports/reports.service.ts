@@ -80,14 +80,15 @@ export class ReportsService {
 
   /** Revenue and receipt count per local day. */
   /**
-   * Receipts, revenue, cost and gross profit per local day.
-   * Revenue is what was paid (after receipt discounts); cost is the purchase price at the moment of sale.
+   * Receipts, discounts, revenue, cost and gross profit per local day.
+   * Revenue is what was paid (after discounts); cost is the purchase price at the moment of sale.
    */
   salesByDay(from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
     return this.prisma.$queryRaw`
       SELECT to_char((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
              COUNT(*)::int AS receipts,
+             SUM(s.discount) AS discount,
              SUM(s.total) AS revenue,
              SUM(c.cost) AS cost,
              SUM(s.total - c.cost) AS profit
@@ -103,8 +104,8 @@ export class ReportsService {
   }
 
   /**
-   * Units, revenue, cost and gross profit per brand or category.
-   * A receipt discount is spread over its lines in proportion to their price, so revenue is what was paid.
+   * Units, discounts, revenue, cost and gross profit per brand or category.
+   * Revenue is what was paid: each line stores its whole discount (own + share of the receipt discount).
    * Cost is the purchase price at the moment of sale.
    */
   salesByGroup(groupBy: ReportGroup | undefined, from?: string, to?: string) {
@@ -113,9 +114,10 @@ export class ReportsService {
     return this.prisma.$queryRaw`
       SELECT COALESCE(${column}, '—') AS "group",
              SUM(si.quantity)::int AS quantity,
-             ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0)), 2) AS revenue,
+             SUM(si.discount) AS discount,
+             SUM(si.price * si.quantity - si.discount) AS revenue,
              SUM(si."unitCost" * si.quantity) AS cost,
-             ROUND(SUM(si.price * si.quantity * s.total / NULLIF(s.subtotal, 0) - si."unitCost" * si.quantity), 2) AS profit
+             SUM(si.price * si.quantity - si.discount - si."unitCost" * si.quantity) AS profit
       FROM "SaleItem" si
       JOIN "Sale" s ON s.id = si."saleId"
       JOIN "Product" p ON p.id = si."productId"
@@ -137,6 +139,24 @@ export class ReportsService {
       WHERE "isActive" = true AND stock > 0
       GROUP BY 1
       ORDER BY "retailValue" DESC`;
+  }
+
+  /** Sale lines sold with a discount (own or a share of the receipt discount), newest first. */
+  discountedLines(from?: string, to?: string) {
+    const { start, end } = resolveReportPeriod(from, to);
+    return this.prisma.saleItem.findMany({
+      where: { discount: { gt: 0 }, sale: { createdAt: { gte: start, lte: end } } },
+      select: {
+        id: true,
+        quantity: true,
+        price: true,
+        discount: true,
+        sale: { select: { id: true, createdAt: true } },
+        product: { select: { id: true, sku: true, name: true, brand: true } },
+      },
+      orderBy: [{ sale: { createdAt: 'desc' } }, { id: 'asc' }],
+      take: MAX_ROWS,
+    });
   }
 
   /** Stock movements journal for a period, optionally of one type (e.g. all write-offs). */
