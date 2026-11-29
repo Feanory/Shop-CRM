@@ -20,6 +20,7 @@ npm run db:up        # Postgres у Docker (порт 5433)
 npm run db:migrate   # застосовує міграції
 npm run dev          # API на :3000, фронт на :5173
 npm test             # unit-тести всіх застосунків
+npm run test:int -w api  # інтеграційні тести API на справжньому Postgres (Testcontainers, потрібен Docker)
 ```
 
 Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
