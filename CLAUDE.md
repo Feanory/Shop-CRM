@@ -30,6 +30,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 - `npm run dev` — api + web
 - `npm run typecheck`
 - `npm test` — Vitest in every app (`npm run test:watch -w web` for watch mode)
+- `npm run test:int -w api` — API integration tests (`*.int.test.ts`) against real PostgreSQL 16 via Testcontainers; needs Docker. Helpers in `apps/api/src/test/`.
 - npm 11 runs dependency install scripts only if listed in root `allowScripts` (`npm install-scripts approve <pkg>`).
 
 ## Code style

@@ -20,6 +20,7 @@ npm run db:up        # Postgres у Docker (порт 5433)
 npm run db:migrate   # застосовує міграції
 npm run dev          # API на :3000, фронт на :5173
 npm test             # unit-тести всіх застосунків
+npm run test:int -w api  # інтеграційні тести API на справжньому Postgres (Testcontainers, потрібен Docker)
 ```
 
 Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
@@ -37,7 +38,7 @@ npm test             # unit-тести всіх застосунків
 
 Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
 
-CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести і збірку обох Docker-образів. Coolify деплоїть кожен push у `main`, тож у GitHub → Settings → Branches для `main` треба увімкнути «Require status checks» з перевірками `Typecheck and unit tests` і `Build production images`.
+CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести і збірку обох Docker-образів. Coolify деплоїть кожен push у `main`, тож у GitHub → Settings → Branches для `main` треба увімкнути «Require status checks» з перевірками `Typecheck and unit tests`, `API integration tests` і `Build production images`.
 
 ## Що вже є
 
