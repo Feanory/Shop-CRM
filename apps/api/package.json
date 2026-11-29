@@ -14,7 +14,8 @@
     "import:torgsoft": "nest build && node dist/torgsoft-import/main.js",
     "import:torgsoft-sales": "nest build && node dist/torgsoft-import/sales-main.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:int": "vitest run -c vitest.int.config.ts"
   },
   "dependencies": {
     "@crm/shared": "*",
@@ -37,8 +38,10 @@
     "@nestjs/cli": "^12.0.12",
     "@nestjs/schematics": "^12.0.13",
     "@nestjs/testing": "^12.4.2",
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "testcontainers": "^12.2.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   },
