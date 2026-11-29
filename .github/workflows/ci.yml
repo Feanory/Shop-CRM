@@ -1,0 +1,42 @@
+# Runs on every PR and on pushes to main.
+# Coolify deploys every push to main, so make the `check` job a required status check
+# in branch protection: then only green code reaches main and production.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same major Node as the production Dockerfiles (npm 11 honours root `allowScripts`).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      # The api postinstall runs `prisma generate`; it needs no database.
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  docker:
+    name: Build production images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Same builds Coolify runs from docker-compose.prod.yml; catches Dockerfile breakage before deploy.
+      - run: docker build -f apps/api/Dockerfile -t crm-api:ci .
+      - run: docker build -f apps/web/Dockerfile -t crm-web:ci .
