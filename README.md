@@ -31,14 +31,14 @@ npm run test:int -w api  # інтеграційні тести API на спра
 
 1. На сервері перевірити, що порти 80/443/8000 вільні (`docker ps`, `ss -tlnp`).
 2. Встановити Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`, відкрити `http://<ip>:8000`, створити адміна.
-3. Sources → GitHub App → дати доступ до цього репозиторію (автодеплой на push у `main`).
+3. Sources → GitHub App → дати доступ до цього репозиторію (автодеплой з гілки `production`, не з `main`).
 4. New Resource → репозиторій → Build Pack **Docker Compose** → файл `/docker-compose.prod.yml`.
 5. Environment Variables: `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` (обовʼязково, без них `web` не стартує), за потреби `CHECKBOX_*`. `SERVICE_PASSWORD_POSTGRES` і домен (`*.sslip.io`) Coolify генерує сам.
 6. Deploy. Бекапи Postgres вмикаються в Coolify (сервіс `db` → Backups).
 
 Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
 
-CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести і збірку обох Docker-образів. Coolify деплоїть кожен push у `main`, тож у GitHub → Settings → Branches для `main` треба увімкнути «Require status checks» з перевірками `Typecheck and unit tests`, `API integration tests` і `Build production images`.
+CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести, інтеграційні тести на Postgres і збірку обох Docker-образів. Coolify стежить за гілкою `production`: після push у `main`, коли всі перевірки зелені, job `Promote to production` пересуває `production` на цей коміт, і тільки тоді Coolify деплоїть. Червоний `main` у прод не потрапляє. Руками в `production` не пушити.
 
 ## Що вже є
 
