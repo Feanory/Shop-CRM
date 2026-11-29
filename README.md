@@ -38,7 +38,7 @@ npm run test:int -w api  # інтеграційні тести API на спра
 
 Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
 
-CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести і збірку обох Docker-образів. Coolify деплоїть кожен push у `main`, тож у GitHub → Settings → Branches для `main` треба увімкнути «Require status checks» з перевірками `Typecheck and unit tests` і `Build production images`.
+CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести і збірку обох Docker-образів. Coolify деплоїть кожен push у `main`, тож у GitHub → Settings → Branches для `main` треба увімкнути «Require status checks» з перевірками `Typecheck and unit tests`, `API integration tests` і `Build production images`.
 
 ## Що вже є
 
