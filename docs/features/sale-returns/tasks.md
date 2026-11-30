@@ -63,7 +63,7 @@ Definition of done: unit-тести на SKIPPED і на виняток зеле
 
 ---
 
-### [ ] T-05 Create a return: transaction, stock, movements, fiscalization
+### [x] T-05 Create a return: transaction, stock, movements, fiscalization
 Залежить від: T-01, T-02, T-03, T-04 · Закриває: AC-4, AC-5, AC-8, AC-10, AC-12 (позиція не з чека), AC-14, AC-15, AC-16, AC-17, AC-18 (збереження), AC-19, AC-20
 Файли:
 - `apps/api/src/sales/sale-returns.service.ts`
