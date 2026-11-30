@@ -57,17 +57,22 @@ export const SalesPage = () => {
     if (!opened) {
       return false;
     }
+    let saleReturn;
     try {
-      const saleReturn = await createSaleReturn(opened.id, request);
-      returnModal.close();
-      setOpened(await getSale(opened.id));
-      setReloadKey((key) => key + 1);
-      notifySuccess(returnSuccessMessage(saleReturn));
-      return true;
+      saleReturn = await createSaleReturn(opened.id, request);
     } catch (error) {
       notifyError(error);
       return false;
     }
+    returnModal.close();
+    notifySuccess(returnSuccessMessage(saleReturn));
+    try {
+      setOpened(await getSale(opened.id));
+    } catch (error) {
+      notifyError(error);
+    }
+    setReloadKey((key) => key + 1);
+    return true;
   };
 
   if (opened) {

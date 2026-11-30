@@ -228,7 +228,7 @@ Definition of done: `npm run test:e2e` зелений локально і в CI.
 Контекст: [review.md#Ітерація 1, 1] поле кількості поки у фокусі приймає більше за залишок, сума до видачі завищується, Enter відправляє завелике значення. [spec.md#AC-10] «у формі поле не дає ввести більше 1».
 Definition of done: тест вводить у поле більше за залишок без зняття фокусу і бачить у полі максимум і правильну суму; `clampBehavior="strict"`.
 
-### [ ] T-17 (review 1.2) Success notice must not depend on reloading the card
+### [x] T-17 (review 1.2) Success notice must not depend on reloading the card
 Залежить від: T-13 · Закриває: AC-4 (повідомлення), AC-20
 Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/pages/SalesPage.test.tsx`
 Контекст: [review.md#Ітерація 1, 2] якщо `createSaleReturn` успішний, а `getSale` після нього падає, продавець бачить `notifyError` замість успіху і може провести повернення вдруге.

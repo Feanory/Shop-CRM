@@ -229,4 +229,36 @@ describe('SalesPage', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Підтвердити' })).toBeInTheDocument();
   });
+
+  it('AC-4: success notice is shown and the form closes when reloading the card fails afterwards', async () => {
+    const reloadError = new Error('Не вдалося завантажити чек');
+    render(<SalesPage />);
+    const dialog = await openReturnForm();
+    vi.mocked(getSale).mockReset().mockRejectedValue(reloadError);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
+    expect(createSaleReturn).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-20: not-fiscalized notice is still shown when reloading the card fails afterwards', async () => {
+    const reloadError = new Error('Не вдалося завантажити чек');
+    vi.mocked(createSaleReturn).mockResolvedValue(makeReturn({ fiscalStatus: 'FAILED', fiscalId: null }));
+    render(<SalesPage />);
+    const dialog = await openReturnForm();
+    vi.mocked(getSale).mockReset().mockRejectedValue(reloadError);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+
+    await waitFor(() =>
+      expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено. Чек повернення не фіскалізовано'),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
+  });
 });
