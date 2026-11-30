@@ -61,7 +61,7 @@ export class ReceiptItemDto {
   @IsOptional() @IsNumber() @Min(0) unitCost?: number;
 }
 
-/** Quick goods receipt (прихід) posted at once. Full receipt documents live in receipts/. */
+/** Quick goods receipt posted at once. Full receipt documents live in receipts/. */
 export class CreateReceiptDto {
   @IsOptional() @IsInt() supplierId?: number;
   @IsOptional() @IsString() note?: string;
@@ -69,13 +69,13 @@ export class CreateReceiptDto {
   items: ReceiptItemDto[];
 }
 
-/** Write-off (списання): damaged, expired, used as a tester, lost. */
+/** Write-off: damaged, expired, used as a tester, lost. */
 export class WriteOffDto {
   @IsInt() @IsPositive() quantity: number;
   @IsString() @MaxLength(200) reason: string;
 }
 
-/** Stock count (інвентаризація): sets the stock to what was actually counted. */
+/** Stock count: sets the stock to what was actually counted. */
 export class InventoryDto {
   @IsInt() @Min(0) actualStock: number;
   @IsOptional() @IsString() @MaxLength(200) note?: string;

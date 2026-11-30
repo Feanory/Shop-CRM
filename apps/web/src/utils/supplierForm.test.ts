@@ -8,7 +8,7 @@ describe('supplierForm', () => {
     expect(supplierFormRules.name('Аромат')).toBeNull();
     expect(supplierFormRules.email('')).toBeNull();
     expect(supplierFormRules.email('office')).toBe('Перевірте e-mail');
-    expect(supplierFormRules.email('office@aromat.ua')).toBeNull();
+    expect(supplierFormRules.email('office@example.ua')).toBeNull();
   });
 
   it('turns a supplier into form values and back', () => {
@@ -16,11 +16,11 @@ describe('supplierForm', () => {
 
     const values = supplierToFormValues(supplier);
 
-    expect(values).toEqual({ name: 'Аромат ТОВ', phone: '', email: 'office@aromat.ua', note: 'Доставка по вівторках' });
+    expect(values).toEqual({ name: 'Аромат ТОВ', phone: '', email: 'office@example.ua', note: 'Доставка по вівторках' });
     expect(toNewSupplier(values)).toEqual({
       name: 'Аромат ТОВ',
       phone: null,
-      email: 'office@aromat.ua',
+      email: 'office@example.ua',
       note: 'Доставка по вівторках',
     });
   });

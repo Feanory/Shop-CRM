@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } 
 import { CreateStocktakeDto, ListStocktakesQueryDto, PostStocktakeDto, ScanDto, SetCountDto } from './stocktakes.dto.js';
 import { StocktakesService } from './stocktakes.service.js';
 
-/** Stocktakes (ревізії): count the goods, check the differences, post to fix the stock. */
+/** Stocktakes: count the goods, check the differences, post to fix the stock. */
 @Controller('stocktakes')
 export class StocktakesController {
   constructor(private readonly stocktakes: StocktakesService) {}

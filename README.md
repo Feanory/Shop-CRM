@@ -1,78 +1,104 @@
 # Store CRM
 
-CRM/POS для невеликого магазину косметики: склад, каса, клієнти, звіти, синхронізація з Horoshop і AI-асистент на Claude.
+CRM/POS for a small cosmetics store: catalog and stock, checkout, returns, goods receipts, stocktakes, reports, an import from Torgsoft and an MCP server that gives Claude read-only access to store data. It runs in production for a real store. The UI is in Ukrainian.
 
-## Стек
+It is also a portfolio project for an agentic development workflow: features go through a Claude Code pipeline of slash commands and subagents, from triage to a reviewed PR. See [docs/pipeline.md](docs/pipeline.md).
 
-| Частина | Технології |
+## Stack
+
+| Part | Technology |
 |---|---|
-| `apps/web` | React 19 + TypeScript 7 + Vite 8 + React Compiler |
+| `apps/web` | React 19 + TypeScript 7 + Vite 8 + React Compiler + Mantine 9 |
 | `apps/api` | NestJS 12 + Prisma 7 + PostgreSQL 16 |
-| `apps/mcp` | MCP-сервер (`@modelcontextprotocol/sdk`) — доступ Claude до даних магазину |
-| `packages/shared` | Спільні TS-типи |
+| `apps/mcp` | MCP server (`@modelcontextprotocol/sdk`): Claude's read-only access to store data |
+| `packages/shared` | Shared TypeScript types |
 
-## Запуск
+Why it is built this way: [ADR 0001](docs/adr/0001-stack.md). Where things live: [architecture map](docs/architecture-map.md). UI building blocks: [design system](docs/design-system.md).
+
+## Getting started
 
 ```bash
 cp .env.example .env
 npm install
-npm run db:up        # Postgres у Docker (порт 5433)
-npm run db:migrate   # застосовує міграції
-npm run dev          # API на :3000, фронт на :5173
-npm test             # unit-тести всіх застосунків
-npm run test:int -w api  # інтеграційні тести API на справжньому Postgres (Testcontainers, потрібен Docker)
-npm run test:e2e     # e2e (Playwright) на окремому Postgres і порту 3100/5174, потрібен Docker
+npm run db:up            # Postgres in Docker (port 5433)
+npm run db:migrate       # apply migrations
+npm run dev              # API on :3000, web on :5173
+npm test                 # unit tests of every app
+npm run test:int -w api  # API integration tests on a real Postgres (Testcontainers, needs Docker)
+npm run test:e2e         # Playwright end-to-end tests on their own Postgres, ports 3100/5174 (needs Docker)
 ```
 
-Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
+Add test products with `npm run db:studio` or the form on the «Товари» (Products) tab. Real catalogs and sales history can be imported from Torgsoft exports with `npm run import:torgsoft -w api` and `npm run import:torgsoft-sales -w api`.
 
-## Деплой (Docker + Coolify)
+## Deployment (Docker + Coolify)
 
-Прод-стек описаний у `docker-compose.prod.yml`: `db` (Postgres), `api` (NestJS, при старті виконує `prisma migrate deploy`) і `web` (nginx: статика Vite, проксі `/api` → `api:3000`, basic auth на весь сайт). Назовні відкритий лише `web`.
+The production stack is `docker-compose.prod.yml`:
+- `db`: Postgres.
+- `api`: NestJS. It runs `prisma migrate deploy` on start.
+- `web`: nginx. It serves the Vite build, proxies `/api` to `api:3000`, and puts basic auth on the whole site.
 
-1. На сервері перевірити, що порти 80/443/8000 вільні (`docker ps`, `ss -tlnp`).
-2. Встановити Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`, відкрити `http://<ip>:8000`, створити адміна.
-3. Sources → GitHub App → дати доступ до цього репозиторію (автодеплой з гілки `production`, не з `main`).
-4. New Resource → репозиторій → Build Pack **Docker Compose** → файл `/docker-compose.prod.yml`.
-5. Environment Variables: `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` (обовʼязково, без них `web` не стартує), за потреби `CHECKBOX_*`. `SERVICE_PASSWORD_POSTGRES` і домен (`*.sslip.io`) Coolify генерує сам.
-6. Deploy. Бекапи Postgres вмикаються в Coolify (сервіс `db` → Backups).
+Only `web` is exposed.
 
-Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
+1. On the server, check that ports 80/443/8000 are free (`docker ps`, `ss -tlnp`).
+2. Install Coolify: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`, open `http://<ip>:8000`, create the admin.
+3. Sources → GitHub App → give it access to this repository. It deploys the `production` branch, not `main`.
+4. New Resource → the repository → Build Pack **Docker Compose** → file `/docker-compose.prod.yml`.
+5. Environment variables:
+   - `BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD` are required; `web` does not start without them.
+   - `CHECKBOX_*` only if needed.
+   - Coolify generates `SERVICE_PASSWORD_POSTGRES` and the domain (`*.sslip.io`) itself.
+6. Deploy. Turn on Postgres backups in Coolify (service `db` → Backups).
 
-CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести, інтеграційні тести на Postgres, e2e-тести (Playwright) і збірку обох Docker-образів. Coolify стежить за гілкою `production`: після push у `main`, коли всі перевірки зелені, job `Promote to production` пересуває `production` на цей коміт, і тільки тоді Coolify деплоїть. Червоний `main` у прод не потрапляє. Руками в `production` не пушити.
+Check the build locally: `docker compose -f docker-compose.prod.yml build`.
 
-## Що вже є
+CI (`.github/workflows/ci.yml`) runs on every PR and every push to `main`. It covers:
+- typecheck and unit tests;
+- integration tests on Postgres;
+- Playwright end-to-end tests;
+- builds of both Docker images.
 
-- Товари: CRUD, пошук за назвою, брендом, артикулом, штрихкодом, нотою аромату
-- Прихід товару (`POST /api/products/receipts`) з журналом рухів
-- Каса: сканування штрихкоду, кошик, оплата готівкою або карткою, клієнт за телефоном
-- Продаж в одній транзакції: перевірка залишку, списання, записи в `StockMovement`
-- Заглушка фіскалізації (`FiscalService`), продаж зберігається навіть якщо ПРРО недоступний
-- Звіти: виручка і топ товарів за період, товари що закінчуються
-- MCP-сервер з read-only інструментами: `search_products`, `low_stock`, `sales_summary`
+Coolify watches the `production` branch. After a push to `main`, once every check is green, the `Promote to production` job moves `production` to that commit, and only then does Coolify deploy. A red `main` never reaches production. Do not push to `production` by hand.
+
+## Features
+
+- **Products:** CRUD, archive, search by name, brand, SKU, barcode or scent note, filters, sortable paged list.
+- **Checkout:** barcode scanning, cart, line and receipt discounts (amount or percent), cash or card, customer by phone.
+- **Sales in one DB transaction:** stock check, stock decrease and a `StockMovement` record per line.
+- **Sales list and returns:**
+  - receipts by day, search by receipt number, receipt card;
+  - full or partial returns, with the refund calculated across every discount;
+  - stock comes back with a `RETURN` movement.
+- **Goods receipts:** draft documents that post to stock and update the weighted average cost; suppliers.
+- **Stocktakes:** blind count, review of differences, posting.
+- **Reports:**
+  - revenue, cost and profit by day and by brand or category;
+  - top products, discounts, stock value, low stock, dead stock, stock movements journal;
+  - returns are counted on the day they happen.
+- **Torgsoft import:** products, stock and sales history from Torgsoft exports.
+- **Fiscalization:** a stub for Checkbox PRRO (`FiscalService`). A sale or return is saved even when the PRRO is down.
+- **MCP server:** read-only tools `search_products`, `low_stock` and `sales_summary`.
 
 ## Roadmap
 
-**MVP**
-- [ ] Checkbox (ПРРО): логін касира, зміни, фіскальний чек, повернення
-- [ ] Імпорт товарів і залишків з Torgsoft (Excel/CSV)
-- [ ] Постачальники та UI для приходу
-- [ ] Бонусна система клієнтів
-- [ ] Авторизація (власник / продавець)
+**Store**
+- [ ] Checkbox PRRO: cashier login, shifts, fiscal receipts and return receipts
+- [ ] Customer bonus program
+- [ ] Authorization (owner / seller)
 
-**Horoshop**
-- [ ] Вивантаження залишків і цін на сайт (cron)
-- [ ] Імпорт замовлень із сайту як `Sale` з `source = HOROSHOP`
+**Horoshop (online store)**
+- [ ] Push stock and prices to the website (cron)
+- [ ] Import website orders as `Sale` with `source = HOROSHOP`
 
 **AI (Claude)**
-- [ ] Розпізнавання накладної: фото/PDF → чернетка приходу → підтвердження людиною
-- [ ] Чат-асистент власника в адмінці (Agent SDK + MCP-сервер)
-- [ ] Генерація описів товарів для Horoshop
-- [ ] Рекомендації клієнтам за історією покупок
+- [ ] Invoice recognition: photo/PDF → draft goods receipt → confirmed by a person
+- [ ] Owner's chat assistant in the admin (Agent SDK + the MCP server)
+- [ ] Product descriptions for Horoshop
+- [ ] Recommendations for customers from their purchase history
 
-## Архітектурні рішення
+## Architecture decisions
 
-- **Залишок денормалізований** у `Product.stock` для швидкої каси, а `StockMovement` є журналом для аудиту та відновлення.
-- **Фіскалізація поза транзакцією БД**: збій ПРРО не губить продаж, статус `FAILED` можна повторити.
-- **AI лише читає і пропонує**. Будь-який запис у БД підтверджує людина (human-in-the-loop).
-- **MCP ходить через REST API**, а не напряму в БД, тож бізнес-правила живуть в одному місці.
+- **Stock is denormalized** in `Product.stock` so checkout is fast. `StockMovement` is the ledger for audit and recovery.
+- **Fiscalization happens outside the DB transaction.** A PRRO failure never loses a sale, and a `FAILED` status can be retried.
+- **AI only reads and suggests.** A person confirms any write to the database (human in the loop).
+- **The MCP server goes through the REST API**, not straight to the database, so business rules live in one place.
+- **Returns** (separate tables, a row lock against concurrent returns, cumulative refund rounding, reporting by return date): [ADR 0002](docs/adr/0002-sale-returns.md).

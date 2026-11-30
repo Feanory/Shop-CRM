@@ -65,7 +65,7 @@ const COUNT_STEP = 0;
 const REVIEW_STEP = 1;
 const DONE_STEP = 2;
 
-/** Stocktakes (ревізія): the list, and one stocktake walked through count -> review -> done. */
+/** Stocktakes: the list, and one stocktake walked through count -> review -> done. */
 export const StocktakesPage = () => {
   const [status, setStatus] = useState<StocktakeStatus | null>(null);
   const [page, setPage] = useState(1);

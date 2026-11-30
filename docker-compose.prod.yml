@@ -35,7 +35,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
-        # Local-only port for `tailscale serve` (https://server.tail0e78fe.ts.net:8448)
+    # Local-only port for a reverse proxy on the host (e.g. `tailscale serve`); not reachable from outside.
     ports: 
       - "127.0.0.1:8082:80"
     environment:

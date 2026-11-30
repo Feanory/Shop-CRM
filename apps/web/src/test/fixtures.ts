@@ -43,7 +43,7 @@ export const makeSupplier = (overrides: Partial<Supplier> = {}): Supplier => ({
   id: 1,
   name: 'Аромат ТОВ',
   phone: '0501234567',
-  email: 'office@aromat.ua',
+  email: 'office@example.ua',
   note: null,
   isActive: true,
   createdAt: '2026-11-12T10:00:00.000Z',
