@@ -172,7 +172,7 @@ Definition of done: e2e `sale-returns.spec.ts` зелений з входом; �
 
 ---
 
-### [ ] T-10 MCP token
+### [x] T-10 MCP token
 Залежить від: T-09 · Закриває: AC-33, AC-35
 Файли: `apps/mcp/src/crm-api.ts` + `crm-api.test.ts`, `apps/mcp/src/index.ts`
 
