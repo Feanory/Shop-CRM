@@ -115,7 +115,7 @@ Definition of done: unit-тести на всі гілки `startup-config`, boo
 
 ---
 
-### [ ] T-07 Guards and decorators
+### [x] T-07 Guards and decorators
 Залежить від: T-04 · Закриває: AC-7, AC-8, AC-34, AC-35 (механізм), основа для AC-9a, AC-13
 Файли:
 - `apps/api/src/auth/auth.decorators.ts` + test (`@Public()`, `@Roles('OWNER')`, `@SellerForbids({ body?, query? })`, `@CurrentUser()`)

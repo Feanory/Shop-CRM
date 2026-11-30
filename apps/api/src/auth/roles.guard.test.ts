@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import { ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Roles, SellerForbids } from './auth.decorators.js';
+import { RolesGuard } from './roles.guard.js';
+
+class Routes {
+  plain() {}
+
+  @Roles('OWNER')
+  ownerOnly() {}
+
+  @SellerForbids({ body: ['purchasePrice'], query: { sort: 'purchasePrice' } })
+  products() {}
+}
+
+@Roles('OWNER')
+class OwnerController {
+  anything() {}
+}
+
+const owner = { id: 1, name: 'Власник', login: 'owner', role: 'OWNER' };
+const seller = { id: 2, name: 'Олена', login: 'olena', role: 'SELLER' };
+const userPrincipal = (user: typeof owner | typeof seller) => ({ kind: 'user', user, token: 't' });
+const mcp = { kind: 'mcp', role: 'OWNER' };
+
+interface Req {
+  method?: string;
+  path?: string;
+  principal?: unknown;
+  body?: unknown;
+  query?: Record<string, unknown>;
+}
+
+const contextFor = (req: Req, handler: () => void = Routes.prototype.plain, cls: unknown = Routes) => {
+  const path = req.path ?? '/api/products';
+  return {
+    getHandler: () => handler,
+    getClass: () => cls,
+    switchToHttp: () => ({
+      getRequest: () => ({
+        method: req.method ?? 'GET',
+        path,
+        url: path,
+        headers: {},
+        body: req.body,
+        query: req.query ?? {},
+        principal: req.principal,
+      }),
+    }),
+  } as never;
+};
+
+const FORBIDDEN = new ForbiddenException('Недостатньо прав');
+
+describe('RolesGuard', () => {
+  const guard = new RolesGuard(new Reflector());
+
+  describe('MCP principal', () => {
+    it('AC-33: allows GET on a regular route', () => {
+      expect(guard.canActivate(contextFor({ principal: mcp }))).toBe(true);
+    });
+
+    it('AC-33: rejects POST with 403', () => {
+      expect(() => guard.canActivate(contextFor({ principal: mcp, method: 'POST' }))).toThrow(FORBIDDEN);
+    });
+
+    it.each(['PUT', 'PATCH', 'DELETE'])('rejects %s', (method) => {
+      expect(() => guard.canActivate(contextFor({ principal: mcp, method }))).toThrow(ForbiddenException);
+    });
+
+    it('AC-34: rejects GET /api/users', () => {
+      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/users' }))).toThrow(FORBIDDEN);
+    });
+
+    it('AC-34: rejects GET /api/users/3', () => {
+      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/users/3' }))).toThrow(FORBIDDEN);
+    });
+
+    it('AC-34: rejects GET /api/auth/me', () => {
+      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/auth/me' }))).toThrow(FORBIDDEN);
+    });
+
+    it('rejects POST /api/auth/logout', () => {
+      expect(() =>
+        guard.canActivate(contextFor({ principal: mcp, method: 'POST', path: '/api/auth/logout' })),
+      ).toThrow(FORBIDDEN);
+    });
+
+    it('does not treat a path that merely starts with "users" as /api/users', () => {
+      expect(guard.canActivate(contextFor({ principal: mcp, path: '/api/usersettings' }))).toBe(true);
+    });
+
+    it('has owner rights: passes @Roles(OWNER) routes on GET', () => {
+      expect(guard.canActivate(contextFor({ principal: mcp }, Routes.prototype.ownerOnly))).toBe(true);
+    });
+
+    it('passes @SellerForbids routes', () => {
+      expect(
+        guard.canActivate(contextFor({ principal: mcp, query: { sort: 'purchasePrice' } }, Routes.prototype.products)),
+      ).toBe(true);
+    });
+  });
+
+  describe('@Roles', () => {
+    it('AC-8: rejects a seller on a @Roles(OWNER) handler with 403', () => {
+      expect(() =>
+        guard.canActivate(contextFor({ principal: userPrincipal(seller) }, Routes.prototype.ownerOnly)),
+      ).toThrow(FORBIDDEN);
+    });
+
+    it('AC-8: rejects a seller on a @Roles(OWNER) controller', () => {
+      expect(() =>
+        guard.canActivate(
+          contextFor({ principal: userPrincipal(seller) }, OwnerController.prototype.anything, OwnerController),
+        ),
+      ).toThrow(FORBIDDEN);
+    });
+
+    it('lets the owner through a @Roles(OWNER) handler', () => {
+      expect(guard.canActivate(contextFor({ principal: userPrincipal(owner) }, Routes.prototype.ownerOnly))).toBe(true);
+    });
+
+    it('lets a seller through a route without @Roles', () => {
+      expect(guard.canActivate(contextFor({ principal: userPrincipal(seller) }))).toBe(true);
+    });
+  });
+
+  describe('@SellerForbids', () => {
+    const sellerOn = (req: Req) =>
+      contextFor({ principal: userPrincipal(seller), method: 'POST', ...req }, Routes.prototype.products);
+
+    it.each([
+      ['0', 0],
+      ['null', null],
+      ['a string', 'abc'],
+      ['-1', -1],
+      ['undefined', undefined],
+    ])('AC-13: rejects a seller with purchasePrice: %s in the body', (_label, value) => {
+      expect(() => guard.canActivate(sellerOn({ body: { name: 'Крем', purchasePrice: value } }))).toThrow(FORBIDDEN);
+    });
+
+    it('AC-9a: rejects a seller with sort=purchasePrice in the query', () => {
+      expect(() =>
+        guard.canActivate(sellerOn({ method: 'GET', query: { sort: 'purchasePrice' } })),
+      ).toThrow(FORBIDDEN);
+    });
+
+    it('lets a seller send a body without the forbidden key', () => {
+      expect(guard.canActivate(sellerOn({ body: { name: 'Крем', salePrice: '100.00' } }))).toBe(true);
+    });
+
+    it('lets a seller use another sort', () => {
+      expect(guard.canActivate(sellerOn({ method: 'GET', query: { sort: 'name' } }))).toBe(true);
+    });
+
+    it('lets a seller through when the body is missing', () => {
+      expect(guard.canActivate(sellerOn({ body: undefined }))).toBe(true);
+    });
+
+    it('lets the owner send purchasePrice and sort by it', () => {
+      const ctx = contextFor(
+        {
+          principal: userPrincipal(owner),
+          method: 'POST',
+          body: { purchasePrice: 0 },
+          query: { sort: 'purchasePrice' },
+        },
+        Routes.prototype.products,
+      );
+      expect(guard.canActivate(ctx)).toBe(true);
+    });
+  });
+
+  it('passes a request without a principal (public route)', () => {
+    expect(guard.canActivate(contextFor({ principal: undefined, method: 'POST', path: '/api/auth/login' }))).toBe(true);
+  });
+});
