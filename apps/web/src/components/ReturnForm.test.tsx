@@ -97,6 +97,30 @@ describe('ReturnForm', () => {
     expect(Number((field as HTMLInputElement).value)).toBeLessThanOrEqual(2);
   });
 
+  it('AC-10: a field keeps the maximum while still focused, and the total uses it', async () => {
+    render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />);
+    const field = screen.getByLabelText(/Помада/);
+
+    await userEvent.clear(field);
+    await userEvent.type(field, '5');
+
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('2');
+    expect(screen.getByText(/Разом до повернення/)).toHaveTextContent('200,00');
+  });
+
+  it('AC-10: pressing Enter after an oversized entry sends at most the remaining quantity', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<ReturnForm sale={makeSale()} onSubmit={onSubmit} />);
+    const field = screen.getByLabelText(/Помада/);
+
+    await userEvent.clear(field);
+    await userEvent.type(field, '5{Enter}');
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].items).toEqual([{ saleItemId: 1, quantity: 2 }]);
+  });
+
   it('AC-10: a field does not accept fractions', async () => {
     render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />);
     const field = screen.getByLabelText(/Помада/);

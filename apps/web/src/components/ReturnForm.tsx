@@ -93,6 +93,13 @@ export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
               allowNegative={false}
               disabled={remaining === 0}
               {...form.getInputProps(`quantities.${item.id}`)}
+              onChange={(value) => {
+                if (typeof value === 'number' && value > remaining) {
+                  form.setFieldValue(`quantities.${item.id}`, remaining);
+                  return;
+                }
+                form.setFieldValue(`quantities.${item.id}`, value);
+              }}
             />
           );
         })}

@@ -222,7 +222,7 @@ Definition of done: `npm run test:e2e` зелений локально і в CI.
 
 ## Після рев'ю (ітерація 1)
 
-### [ ] T-16 (review 1.1) Strict quantity clamp in ReturnForm
+### [x] T-16 (review 1.1) Strict quantity clamp in ReturnForm
 Залежить від: T-12 · Закриває: AC-10 (UI), AC-9
 Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
 Контекст: [review.md#Ітерація 1, 1] поле кількості поки у фокусі приймає більше за залишок, сума до видачі завищується, Enter відправляє завелике значення. [spec.md#AC-10] «у формі поле не дає ввести більше 1».
