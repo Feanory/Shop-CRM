@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Tests for the Claude Code hook that stops the implementer agent from editing tests.
+      - run: npm run test:hooks
 
   integration:
     name: API integration tests
