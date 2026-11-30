@@ -51,7 +51,7 @@ Definition of done: unit-тести на кожен рядок, на поряд�
 
 ---
 
-### [ ] T-04 Fiscalize a return (stub)
+### [x] T-04 Fiscalize a return (stub)
 Залежить від: — · Закриває: AC-19 (на рівні сервісу)
 Файли: `apps/api/src/sales/fiscal.service.ts`, `apps/api/src/sales/fiscal.service.test.ts`
 
