@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { Product } from '@crm/shared';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
 import { ProductPicker } from './ProductPicker';
@@ -44,5 +45,29 @@ describe('ProductPicker', () => {
 
     rerender(<ProductPicker search="" onSearchChange={vi.fn()} results={[]} onPick={vi.fn()} />);
     expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+  });
+
+  it('AC-11: shows the purchase price by default', () => {
+    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />);
+
+    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} hides the price but keeps the stock', () => {
+    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} showCost={false} />);
+
+    expect(screen.getByText('S-1 · залишок 4')).toBeInTheDocument();
+    expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} works with a product that has no purchasePrice', async () => {
+    const { purchasePrice: _hidden, ...rest } = soap;
+    const sellerProduct = rest as Product;
+    const onPick = vi.fn();
+    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[sellerProduct]} onPick={onPick} showCost={false} />);
+
+    expect(screen.queryByText(/NaN|undefined|грн/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Мило'));
+    expect(onPick).toHaveBeenCalledWith(sellerProduct);
   });
 });

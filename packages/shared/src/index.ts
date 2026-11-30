@@ -13,7 +13,8 @@ export interface Product {
   brand: string | null;
   category: string | null;
   scentNotes: string[];
-  purchasePrice: string;
+  /** Absent for sellers. */
+  purchasePrice?: string;
   retailPrice: string;
   stock: number;
   minStock: number;
@@ -73,7 +74,8 @@ export interface StockMovement {
   productId: number;
   type: MovementType;
   quantity: number;
-  unitCost: string | null;
+  /** Absent for sellers. */
+  unitCost?: string | null;
   saleId: number | null;
   returnId: number | null;
   note: string | null;

@@ -36,8 +36,9 @@ export interface DailySales {
   /** Paid amount, after discounts. */
   revenue: string | null;
   /** Purchase price at the moment of sale. */
-  cost: string | null;
-  profit: string | null;
+  /** Absent for sellers. */
+  cost?: string | null;
+  profit?: string | null;
 }
 
 /** One row of GET /api/reports/sales-by-group */
@@ -47,8 +48,9 @@ export interface GroupSales {
   /** Line discounts, including each line's share of receipt discounts. */
   discount: string | null;
   revenue: string | null;
-  cost: string | null;
-  profit: string | null;
+  /** Absent for sellers. */
+  cost?: string | null;
+  profit?: string | null;
 }
 
 /** One row of GET /api/reports/stock-value */

@@ -14,6 +14,8 @@ interface ProductsTableProps {
   sort: ProductSort;
   onSortChange: (sort: ProductSort) => void;
   onOpen: (product: Product) => void;
+  /** Show the purchase price column (owners only). */
+  showCost?: boolean;
 }
 
 interface SortableHeaderProps {
@@ -76,7 +78,7 @@ const SortableHeader = ({ field, sort, onSortChange, alignRight, children }: Sor
 };
 
 /** Product list with sortable columns. Click a row to open the product card. */
-export const ProductsTable = ({ products, sort, onSortChange, onOpen }: ProductsTableProps) => {
+export const ProductsTable = ({ products, sort, onSortChange, onOpen, showCost = true }: ProductsTableProps) => {
   if (products.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
@@ -104,9 +106,11 @@ export const ProductsTable = ({ products, sort, onSortChange, onOpen }: Products
             <SortableHeader field="category" {...header}>
               Категорія
             </SortableHeader>
-            <SortableHeader field="purchasePrice" alignRight {...header}>
-              Закупівля
-            </SortableHeader>
+            {showCost && (
+              <SortableHeader field="purchasePrice" alignRight {...header}>
+                Закупівля
+              </SortableHeader>
+            )}
             <SortableHeader field="retailPrice" alignRight {...header}>
               Ціна
             </SortableHeader>
@@ -122,9 +126,11 @@ export const ProductsTable = ({ products, sort, onSortChange, onOpen }: Products
               <Table.Td>{product.name}</Table.Td>
               <Table.Td>{product.brand}</Table.Td>
               <Table.Td c="dimmed">{product.category}</Table.Td>
-              <Table.Td ta="right" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                {formatMoney(product.purchasePrice)}
-              </Table.Td>
+              {showCost && (
+                <Table.Td ta="right" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                  {product.purchasePrice === undefined ? '' : formatMoney(product.purchasePrice)}
+                </Table.Td>
+              )}
               <Table.Td ta="right" fw={500} style={{ whiteSpace: 'nowrap' }}>
                 {formatMoney(product.retailPrice)}
               </Table.Td>

@@ -315,7 +315,7 @@ Definition of done: `access-matrix.test.ts` зелений для кожного
 
 ---
 
-### [ ] T-20 Optional cost fields in shared types + product list components
+### [x] T-20 Optional cost fields in shared types + product list components
 Залежить від: T-13 · Закриває: AC-11, AC-14 (UI)
 Файли:
 - `packages/shared/src/index.ts` (`Product.purchasePrice?: string`, `StockMovement.unitCost?: string | null`)

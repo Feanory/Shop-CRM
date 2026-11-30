@@ -1,6 +1,6 @@
 const percentFormat = new Intl.NumberFormat('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-type Amount = string | number | null;
+type Amount = string | number | null | undefined;
 
 /**
  * Markup over cost in percent: (price - cost) / cost * 100, e.g. bought for 100, sold for 160 -> 60.

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { Product } from '@crm/shared';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
 import { ProductsTable, type ProductSort } from './ProductsTable';
@@ -48,5 +49,43 @@ describe('ProductsTable', () => {
     await userEvent.click(screen.getByText('Мило лавандове'));
 
     expect(onOpen).toHaveBeenCalledWith(product);
+  });
+
+  it('AC-11: shows the purchase price column and sort by default', async () => {
+    const onSortChange = vi.fn();
+    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={onSortChange} onOpen={vi.fn()} />);
+
+    expect(screen.getByRole('columnheader', { name: /Закупівля/ })).toBeInTheDocument();
+    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Закупівля/ }));
+    expect(onSortChange).toHaveBeenCalledWith({ field: 'purchasePrice', order: 'asc' });
+  });
+
+  it('AC-11: showCost={false} hides the purchase price column, value and sort', () => {
+    const { purchasePrice: _hidden, ...withoutCost } = makeProduct();
+    render(
+      <ProductsTable
+        products={[withoutCost as Product]}
+        sort={byName}
+        onSortChange={vi.fn()}
+        onOpen={vi.fn()}
+        showCost={false}
+      />,
+    );
+
+    expect(screen.queryByRole('columnheader', { name: /Закупівля/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Закупівля/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(6);
+    expect(screen.getByRole('columnheader', { name: /Ціна/ })).toBeInTheDocument();
+    expect(screen.getByText(/50,00 грн/)).toBeInTheDocument();
+    expect(screen.queryByText(/NaN|undefined/)).not.toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} hides the purchase price even if the data carries it', () => {
+    render(
+      <ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} showCost={false} />,
+    );
+
+    expect(screen.queryByText(/30,00 грн/)).not.toBeInTheDocument();
   });
 });

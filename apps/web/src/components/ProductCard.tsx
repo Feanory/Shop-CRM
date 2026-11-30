@@ -106,7 +106,7 @@ export const ProductCard = ({
       <SimpleGrid cols={{ base: 2, sm: 4 }}>
         <Stat label="Залишок" value={`${product.stock} шт.`} color={stockColor(product)} />
         <Stat label="Роздріб" value={formatMoney(product.retailPrice)} />
-        <Stat label="Закупівля" value={formatMoney(product.purchasePrice)} />
+        <Stat label="Закупівля" value={formatMoney(product.purchasePrice ?? 0)} />
         <Stat label="Націнка" value={markupPercent(product)} />
       </SimpleGrid>
 
