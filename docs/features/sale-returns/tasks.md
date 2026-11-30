@@ -194,7 +194,7 @@ Definition of done: тест сторінки: список за датою, п�
 
 ---
 
-### [ ] T-14 Reports UI: returns card, average receipt, receipt link in movements
+### [x] T-14 Reports UI: returns card, average receipt, receipt link in movements
 Залежить від: T-10 · Закриває: AC-4 (журнал), AC-23 (UI)
 Файли: `apps/web/src/components/SalesSummary.tsx`, `apps/web/src/components/MovementsTable.tsx`, тести поруч
 

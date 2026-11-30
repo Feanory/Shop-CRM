@@ -37,4 +37,23 @@ describe('MovementsTable', () => {
 
     expect(screen.getByText('Рухів немає')).toBeInTheDocument();
   });
+
+  it('AC-4: shows the receipt number before the note', () => {
+    render(<MovementsTable movements={[{ ...writeOff, type: 'RETURN' as MovementRow['type'], saleId: 101, note: 'Алергія' }]} />);
+
+    expect(screen.getByText('Чек №101 · Алергія')).toBeInTheDocument();
+  });
+
+  it('AC-4: shows only the receipt number when there is no note', () => {
+    render(<MovementsTable movements={[{ ...writeOff, saleId: 101, note: null }]} />);
+
+    expect(screen.getByText('Чек №101')).toBeInTheDocument();
+  });
+
+  it('AC-4: shows only the note when there is no saleId', () => {
+    render(<MovementsTable movements={[{ ...writeOff, saleId: null, note: 'Брак' }]} />);
+
+    expect(screen.getByText('Брак')).toBeInTheDocument();
+    expect(screen.queryByText(/Чек №/)).not.toBeInTheDocument();
+  });
 });
