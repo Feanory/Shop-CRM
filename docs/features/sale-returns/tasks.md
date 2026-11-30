@@ -218,5 +218,33 @@ Definition of done: тести: картка «Повернення» з сум�
 Чек-ліст: e2e не чіпає dev-БД (окрема БД або schema) · `npm install-scripts approve` для Playwright, якщо потрібно (`allowScripts`) · job `e2e` входить у `needs` job `promote`.
 Definition of done: `npm run test:e2e` зелений локально і в CI.
 
+---
+
+## Після рев'ю (ітерація 1)
+
+### [ ] T-16 (review 1.1) Strict quantity clamp in ReturnForm
+Залежить від: T-12 · Закриває: AC-10 (UI), AC-9
+Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
+Контекст: [review.md#Ітерація 1, 1] поле кількості поки у фокусі приймає більше за залишок, сума до видачі завищується, Enter відправляє завелике значення. [spec.md#AC-10] «у формі поле не дає ввести більше 1».
+Definition of done: тест вводить у поле більше за залишок без зняття фокусу і бачить у полі максимум і правильну суму; `clampBehavior="strict"`.
+
+### [ ] T-17 (review 1.2) Success notice must not depend on reloading the card
+Залежить від: T-13 · Закриває: AC-4 (повідомлення), AC-20
+Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/pages/SalesPage.test.tsx`
+Контекст: [review.md#Ітерація 1, 2] якщо `createSaleReturn` успішний, а `getSale` після нього падає, продавець бачить `notifyError` замість успіху і може провести повернення вдруге.
+Definition of done: тест — `createSaleReturn` ок, `getSale` падає → модалка закрита, `notifySuccess` з текстом AC-4 показано, помилку перезавантаження показано окремо (`notifyError`), `handleReturn` повертає `true`.
+
+### [ ] T-18 (review 1.3) Check that all lines belong to the sale before stock checks
+Залежить від: T-05 · Закриває: AC-12, порядок перевірок із contracts.md
+Файли: `apps/api/src/sales/sale-returns.service.ts`, `apps/api/src/sales/sale-returns.int.test.ts`
+Контекст: [review.md#Ітерація 1, 3] [contracts.md#POST, таблиця] рядок 7 («Позиція не з цього чека») перевіряється для всіх позицій раніше за рядки 8–9 (409).
+Definition of done: інтеграційний тест `[позиція з надлишком, чужа позиція]` → 400 «Позиція не з цього чека», нічого не записано.
+
+### [ ] T-19 (review 1.4) One store time zone constant
+Залежить від: T-07, T-09 · Закриває: —
+Файли: `apps/api/src/sales/kyiv-day.ts`, `apps/api/src/reports/reports.service.ts`, за потреби новий `apps/api/src/store-time-zone.ts`
+Контекст: [review.md#Ітерація 1, 4] `KYIV_TIME_ZONE` у `kyiv-day.ts` дублює `STORE_TIME_ZONE` у `reports.service.ts:12`.
+Definition of done: часовий пояс магазину заданий в одному місці й використаний обома; поведінка й наявні тести без змін (рефакторинг, нових тестів не потрібно, крім тесту нового файлу, якщо він має логіку).
+
 ## Handoff
-15 задач. Далі: `/implement sale-returns T-01`.
+19 задач (15 + 4 після рев'ю). Далі: `/implement sale-returns T-01`.
