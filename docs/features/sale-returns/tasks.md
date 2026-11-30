@@ -93,7 +93,7 @@ Definition of done: тест контролера викликає сервіс 
 
 ---
 
-### [ ] T-07 Sales list by day and sale detail with returns
+### [x] T-07 Sales list by day and sale detail with returns
 Залежить від: T-01, T-02 · Закриває: AC-1, AC-2, AC-3, AC-13, AC-15 (`returnable`)
 Файли:
 - `apps/api/src/sales/sale-view.ts` (чисте перетворення: `returnStatus`, `returnable`, `amount`)

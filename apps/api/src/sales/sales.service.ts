@@ -2,14 +2,13 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FiscalService } from './fiscal.service.js';
+import { kyivDayRange, kyivToday } from './kyiv-day.js';
+import { toSaleDetail, toSaleListItem } from './sale-view.js';
 import { calculateSaleTotals } from './sale-totals.js';
 import { CreateSaleDto } from './sales.dto.js';
 
-const MAX_SALES_IN_LIST = 500;
-
 /** What we load together with a sale when returning it to the client. */
 const WITH_ITEMS = { items: { include: { product: true } } } satisfies Prisma.SaleInclude;
-const WITH_ITEMS_AND_CUSTOMER = { ...WITH_ITEMS, customer: true } satisfies Prisma.SaleInclude;
 
 @Injectable()
 export class SalesService {
@@ -29,25 +28,31 @@ export class SalesService {
     return this.fiscalize(sale.id);
   }
 
-  list(from?: string, to?: string) {
-    const createdAt: Prisma.DateTimeFilter = {};
-    if (from) createdAt.gte = new Date(from);
-    if (to) createdAt.lte = new Date(to);
+  async list(date?: string) {
+    const day = date ?? kyivToday(new Date());
+    const { gte, lt } = kyivDayRange(day);
 
-    return this.prisma.sale.findMany({
-      where: { createdAt },
-      include: WITH_ITEMS_AND_CUSTOMER,
+    const sales = await this.prisma.sale.findMany({
+      where: { createdAt: { gte, lt } },
+      include: { items: { select: { quantity: true, returnedQuantity: true } } },
       orderBy: { createdAt: 'desc' },
-      take: MAX_SALES_IN_LIST,
     });
+    return sales.map(toSaleListItem);
   }
 
   async get(id: number) {
-    const sale = await this.prisma.sale.findUnique({ where: { id }, include: WITH_ITEMS_AND_CUSTOMER });
+    const sale = await this.prisma.sale.findUnique({
+      where: { id },
+      include: {
+        items: { include: { product: true } },
+        customer: true,
+        returns: { orderBy: { createdAt: 'asc' }, include: { items: true } },
+      },
+    });
     if (!sale) {
-      throw new NotFoundException(`Sale ${id} not found`);
+      throw new NotFoundException(`Чек №${id} не знайдено`);
     }
-    return sale;
+    return toSaleDetail(sale);
   }
 
   private saveSale(dto: CreateSaleDto) {

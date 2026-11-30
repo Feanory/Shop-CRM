@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { parseStoreDate } from './store-date.js';
 import { CreateSaleDto } from './sales.dto.js';
 import { SalesService } from './sales.service.js';
 
@@ -12,8 +13,8 @@ export class SalesController {
   }
 
   @Get()
-  list(@Query('from') from?: string, @Query('to') to?: string) {
-    return this.sales.list(from, to);
+  list(@Query('date') date?: string) {
+    return this.sales.list(parseStoreDate(date));
   }
 
   @Get(':id')
