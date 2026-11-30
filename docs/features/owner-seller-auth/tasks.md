@@ -43,7 +43,7 @@ Definition of done: int-тест: міграції застосовуються;
 
 ---
 
-### [ ] T-03 Password hashing and user input rules
+### [x] T-03 Password hashing and user input rules
 Залежить від: — · Закриває: AC-3, AC-24 (правила), основа для AC-1, AC-2
 Файли:
 - `apps/api/src/auth/password.ts` + `password.test.ts`
