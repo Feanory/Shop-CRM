@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  Allow,
   ArrayMinSize,
   IsArray,
   IsIn,
@@ -32,4 +33,13 @@ export class CreateSaleDto {
   @IsOptional() @IsNumber() @Min(0) discount?: number;
   /** Receipt discount in percent of the subtotal; the API rounds the amount to kopecks. */
   @IsOptional() @IsNumber() @Min(0) @Max(100) discountPercent?: number;
+}
+
+/**
+ * Body of POST /sales/:id/returns. Fields are only whitelisted here; their content is
+ * validated by return-request.ts so the client gets one Ukrainian error message.
+ */
+export class CreateSaleReturnDto {
+  @Allow() items: unknown;
+  @Allow() comment?: unknown;
 }

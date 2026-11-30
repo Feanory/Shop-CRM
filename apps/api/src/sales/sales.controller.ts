@@ -1,10 +1,20 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { CreateSaleDto } from './sales.dto.js';
+import { parseStoreDate } from './store-date.js';
+import { SaleReturnsService } from './sale-returns.service.js';
+import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
 import { SalesService } from './sales.service.js';
 
 @Controller('sales')
 export class SalesController {
-  constructor(private readonly sales: SalesService) {}
+  constructor(
+    private readonly sales: SalesService,
+    private readonly saleReturns: SaleReturnsService,
+  ) {}
+
+  @Post(':id/returns')
+  createReturn(@Param('id', ParseIntPipe) id: number, @Body() body: CreateSaleReturnDto) {
+    return this.saleReturns.create(id, body);
+  }
 
   @Post()
   create(@Body() dto: CreateSaleDto) {
@@ -12,8 +22,8 @@ export class SalesController {
   }
 
   @Get()
-  list(@Query('from') from?: string, @Query('to') to?: string) {
-    return this.sales.list(from, to);
+  list(@Query('date') date?: string) {
+    return this.sales.list(parseStoreDate(date));
   }
 
   @Get(':id')

@@ -1,5 +1,5 @@
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
@@ -142,19 +142,145 @@ describe('SalesService', () => {
   });
 
   describe('list', () => {
-    it('filters by date only for the given bounds', async () => {
-      await service.list('2026-11-01');
+    const row = (id: number, returnedQuantity: number) => ({
+      id,
+      createdAt: new Date('2026-12-01T10:40:00.000Z'),
+      source: 'POS' as const,
+      total: new Prisma.Decimal('300'),
+      paymentMethod: 'CARD' as const,
+      items: [{ quantity: 2, returnedQuantity }],
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('AC-1: queries the whole Kyiv day (winter, UTC+2), newest first, with no take limit', async () => {
+      prisma.sale.findMany.mockResolvedValue([]);
+
+      await service.list('2026-12-01');
+
+      const args = prisma.sale.findMany.mock.calls[0][0];
+      expect(args.where.createdAt).toEqual({
+        gte: new Date('2026-11-30T22:00:00.000Z'),
+        lt: new Date('2026-12-01T22:00:00.000Z'),
+      });
+      expect(args.orderBy).toEqual({ createdAt: 'desc' });
+      expect(args.take).toBeUndefined();
+    });
+
+    it('AC-1: uses the summer offset (UTC+3) for a July day', async () => {
+      prisma.sale.findMany.mockResolvedValue([]);
+
+      await service.list('2026-07-01');
 
       const { where } = prisma.sale.findMany.mock.calls[0][0];
-      expect(where.createdAt).toEqual({ gte: new Date('2026-11-01') });
+      expect(where.createdAt).toEqual({
+        gte: new Date('2026-06-30T21:00:00.000Z'),
+        lt: new Date('2026-07-01T21:00:00.000Z'),
+      });
+    });
+
+    it('AC-1: without a date lists the current Kyiv day', async () => {
+      vi.useFakeTimers();
+      // 22:30Z on 1 Dec is already 2 Dec in Kyiv
+      vi.setSystemTime(new Date('2026-12-01T22:30:00.000Z'));
+      prisma.sale.findMany.mockResolvedValue([]);
+
+      await service.list();
+
+      const { where } = prisma.sale.findMany.mock.calls[0][0];
+      expect(where.createdAt).toEqual({
+        gte: new Date('2026-12-01T22:00:00.000Z'),
+        lt: new Date('2026-12-02T22:00:00.000Z'),
+      });
+    });
+
+    it('AC-1, AC-13: maps rows to SaleListItem with return status', async () => {
+      prisma.sale.findMany.mockResolvedValue([row(102, 0), row(101, 2)]);
+
+      const result = await service.list('2026-12-01');
+
+      expect(result).toEqual([
+        {
+          id: 102,
+          createdAt: '2026-12-01T10:40:00.000Z',
+          source: 'POS',
+          total: '300.00',
+          paymentMethod: 'CARD',
+          returnStatus: 'NONE',
+        },
+        {
+          id: 101,
+          createdAt: '2026-12-01T10:40:00.000Z',
+          source: 'POS',
+          total: '300.00',
+          paymentMethod: 'CARD',
+          returnStatus: 'FULL',
+        },
+      ]);
+    });
+
+    it('AC-1: makes a single query (no N+1)', async () => {
+      prisma.sale.findMany.mockResolvedValue([row(1, 0), row(2, 0)]);
+
+      await service.list('2026-12-01');
+
+      expect(prisma.sale.findMany).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('get', () => {
-    it('throws 404 for an unknown sale', async () => {
+    const saleRow = {
+      id: 101,
+      createdAt: new Date('2026-12-01T08:15:00.000Z'),
+      source: 'POS' as const,
+      subtotal: new Prisma.Decimal('750.00'),
+      discount: new Prisma.Decimal('10.00'),
+      total: new Prisma.Decimal('740.00'),
+      paymentMethod: 'CARD' as const,
+      fiscalStatus: 'SKIPPED' as const,
+      fiscalId: null,
+      customer: { phone: '+380501234567' },
+      items: [
+        {
+          id: 501,
+          productId: 7,
+          quantity: 3,
+          returnedQuantity: 1,
+          price: new Prisma.Decimal('150.00'),
+          discount: new Prisma.Decimal('10.00'),
+          product: { name: 'Шампунь', sku: 'SH-01' },
+        },
+      ],
+      returns: [],
+    };
+
+    it('AC-2, AC-3: returns the sale detail in the contract shape', async () => {
+      prisma.sale.findUnique.mockResolvedValue(saleRow);
+
+      const detail = await service.get(101);
+
+      expect(prisma.sale.findUnique).toHaveBeenCalledTimes(1);
+      expect(prisma.sale.findUnique.mock.calls[0][0].where).toEqual({ id: 101 });
+      expect(detail).toMatchObject({
+        id: 101,
+        total: '740.00',
+        customerPhone: '+380501234567',
+        returnStatus: 'PARTIAL',
+        returnable: true,
+        returns: [],
+      });
+      expect(detail.items[0]).toMatchObject({ productName: 'Шампунь', sku: 'SH-01', amount: '440.00' });
+    });
+
+    it('throws 404 «Чек №N не знайдено» for an unknown sale', async () => {
       prisma.sale.findUnique.mockResolvedValue(null);
 
-      await expect(service.get(5)).rejects.toThrow(NotFoundException);
+      const error = await service.get(5).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).message).toBe('Чек №5 не знайдено');
     });
   });
 });

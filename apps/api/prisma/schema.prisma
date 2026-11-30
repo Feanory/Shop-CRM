@@ -60,10 +60,13 @@ model StockMovement {
   receiptId   Int?
   stocktake   Stocktake?   @relation(fields: [stocktakeId], references: [id])
   stocktakeId Int?
+  saleReturn  SaleReturn?  @relation(fields: [returnId], references: [id])
+  returnId    Int?
   note        String?
   createdAt   DateTime     @default(now())
 
   @@index([productId, createdAt])
+  @@index([returnId])
 }
 
 model Supplier {
@@ -212,21 +215,61 @@ model Sale {
   createdAt     DateTime        @default(now())
   items         SaleItem[]
   movements     StockMovement[]
+  returns       SaleReturn[]
 
   @@index([createdAt])
 }
 
 model SaleItem {
-  id        Int     @id @default(autoincrement())
-  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  saleId    Int
-  product   Product @relation(fields: [productId], references: [id])
-  productId Int
-  quantity  Int
+  id               Int              @id @default(autoincrement())
+  sale             Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  saleId           Int
+  product          Product          @relation(fields: [productId], references: [id])
+  productId        Int
+  quantity         Int
   /// price at the moment of sale
-  price     Decimal @db.Decimal(10, 2)
+  price            Decimal          @db.Decimal(10, 2)
   /// purchase price (average cost) at the moment of sale
-  unitCost  Decimal @db.Decimal(10, 2)
+  unitCost         Decimal          @db.Decimal(10, 2)
   /// whole discount on the line: its own discount plus its share of the receipt discount
-  discount  Decimal @default(0) @db.Decimal(10, 2)
+  discount         Decimal          @default(0) @db.Decimal(10, 2)
+  /// how many units of the line are already returned; 0 <= returnedQuantity <= quantity (CHECK in the migration)
+  returnedQuantity Int              @default(0)
+  returnItems      SaleReturnItem[]
+}
+
+/// One return of goods from a POS sale. Money is refunded the way the sale was paid.
+model SaleReturn {
+  id            Int              @id @default(autoincrement())
+  sale          Sale             @relation(fields: [saleId], references: [id])
+  saleId        Int
+  /// refund: sum of item amounts
+  total         Decimal          @db.Decimal(10, 2)
+  /// copied from the sale
+  paymentMethod PaymentMethod
+  comment       String?          @db.VarChar(500)
+  fiscalStatus  FiscalStatus     @default(PENDING)
+  fiscalId      String?
+  createdAt     DateTime         @default(now())
+  items         SaleReturnItem[]
+  movements     StockMovement[]
+
+  @@index([createdAt])
+  @@index([saleId])
+}
+
+/// One returned line of a SaleReturn.
+model SaleReturnItem {
+  id         Int        @id @default(autoincrement())
+  saleReturn SaleReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  returnId   Int
+  saleItem   SaleItem   @relation(fields: [saleItemId], references: [id])
+  saleItemId Int
+  quantity   Int
+  /// refund for this line, by the cumulative rounding rule
+  amount     Decimal    @db.Decimal(10, 2)
+  /// copied from SaleItem.unitCost, so reports reverse cost without a join
+  unitCost   Decimal    @db.Decimal(10, 2)
+
+  @@index([saleItemId])
 }

@@ -13,6 +13,7 @@ export interface FiscalResult {
  *   2. ensure shift is open: POST /shifts
  *   3. POST /receipts/sell with goods + payments (+ the receipt discount from Sale.discount)
  *   4. store returned fiscal_code as fiscalId
+ * TODO: Checkbox return receipt: POST /receipts/sell with is_return for sale returns.
  * Until configured, sales are saved with status SKIPPED.
  */
 @Injectable()
@@ -22,9 +23,17 @@ export class FiscalService {
   constructor(private readonly config: ConfigService) {}
 
   async fiscalize(sale: { id: number }): Promise<FiscalResult> {
+    return this.runStub(`sale ${sale.id}`);
+  }
+
+  async fiscalizeReturn(saleReturn: { id: number }): Promise<FiscalResult> {
+    return this.runStub(`return ${saleReturn.id}`);
+  }
+
+  private runStub(label: string): FiscalResult {
     const licenseKey = this.config.get<string>('CHECKBOX_LICENSE_KEY');
     if (!licenseKey) {
-      this.logger.warn(`Checkbox not configured — sale ${sale.id} not fiscalized`);
+      this.logger.warn(`Checkbox not configured — ${label} not fiscalized`);
       return { status: 'SKIPPED', fiscalId: null };
     }
     throw new Error('Checkbox integration not implemented yet');

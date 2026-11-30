@@ -1,0 +1,115 @@
+import type { CreateSaleReturnRequest, SaleDetail } from '@crm/shared';
+import { Button, Group, NumberInput, Stack, Text, Textarea } from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { useState } from 'react';
+import { formatMoney } from '../utils/money';
+import { paymentMethodLabel } from '../utils/paymentMethod';
+import { returnTotalPreview } from '../utils/returnAmount';
+
+interface ReturnFormProps {
+  sale: SaleDetail;
+  /** Returns true when the return was created. */
+  onSubmit: (request: CreateSaleReturnRequest) => Promise<boolean>;
+}
+
+interface FormValues {
+  quantities: Record<string, number | string>;
+  comment: string;
+}
+
+const MAX_COMMENT_LENGTH = 500;
+
+export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
+  const [pending, setPending] = useState(false);
+
+  const initialQuantities: Record<string, number | string> = {};
+  for (const item of sale.items) {
+    initialQuantities[item.id] = 0;
+  }
+  const form = useForm<FormValues>({
+    initialValues: { quantities: initialQuantities, comment: '' },
+  });
+
+  const quantities: Record<number, number> = {};
+  let hasQuantity = false;
+  for (const item of sale.items) {
+    const quantity = Number(form.values.quantities[item.id]) || 0;
+    quantities[item.id] = quantity;
+    if (quantity > 0) {
+      hasQuantity = true;
+    }
+  }
+
+  const handleReturnAll = () => {
+    const all: Record<string, number | string> = {};
+    for (const item of sale.items) {
+      all[item.id] = item.quantity - item.returnedQuantity;
+    }
+    form.setFieldValue('quantities', all);
+  };
+
+  const handleSubmit = async () => {
+    const items: CreateSaleReturnRequest['items'] = [];
+    for (const item of sale.items) {
+      if (quantities[item.id] > 0) {
+        items.push({ saleItemId: item.id, quantity: quantities[item.id] });
+      }
+    }
+    const request: CreateSaleReturnRequest = { items };
+    const comment = form.values.comment.trim();
+    if (comment !== '') {
+      request.comment = comment;
+    }
+    setPending(true);
+    try {
+      await onSubmit(request);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSubmit();
+      }}
+    >
+      <Stack gap="md">
+        <Group justify="flex-end">
+          <Button type="button" variant="default" onClick={handleReturnAll}>
+            Повернути все
+          </Button>
+        </Group>
+        {sale.items.map((item) => {
+          const remaining = item.quantity - item.returnedQuantity;
+          return (
+            <NumberInput
+              key={item.id}
+              label={`${item.productName} (макс. ${remaining})`}
+              min={0}
+              max={remaining}
+              allowDecimal={false}
+              allowNegative={false}
+              disabled={remaining === 0}
+              {...form.getInputProps(`quantities.${item.id}`)}
+              onChange={(value) => {
+                if (typeof value === 'number' && value > remaining) {
+                  form.setFieldValue(`quantities.${item.id}`, remaining);
+                  return;
+                }
+                form.setFieldValue(`quantities.${item.id}`, value);
+              }}
+            />
+          );
+        })}
+        <Textarea label="Коментар" maxLength={MAX_COMMENT_LENGTH} rows={3} {...form.getInputProps('comment')} />
+        <Text>Спосіб повернення: {paymentMethodLabel(sale.paymentMethod)}</Text>
+        <Text fw={700}>Разом до повернення: {formatMoney(returnTotalPreview(sale.items, quantities))}</Text>
+        <Button type="submit" disabled={!hasQuantity || pending} loading={pending}>
+          Підтвердити
+        </Button>
+      </Stack>
+    </form>
+  );
+};

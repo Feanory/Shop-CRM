@@ -39,7 +39,7 @@ flowchart LR
 | `/spec <slug>` | triage, code, owner interview | `spec.md` | `critic` clean, owner approved |
 | `/design <slug>` | spec, architecture map, design system | `contracts.md`, `ux-flow.md`, ADR | owner approved contracts |
 | `/tasks <slug>` | spec, contracts | `tasks.md`, `test-plan.md` | every AC covered by a task and a test |
-| `/implement <slug> [T-xx]` | one task | tests, code, one commit | tests red before, green after |
+| `/implement <slug> [T-xx \| T-xx..T-yy]` | one task or a range | tests, code, one commit per task | tests red before, green after |
 | `/crm-review <slug>` | spec, contracts, diff | next iteration of `review.md` | every AC has code and a test, `approve` |
 | `/crm-ship <slug>` | review, commits | `CHANGELOG.md`, PR | CI green, checked by hand |
 

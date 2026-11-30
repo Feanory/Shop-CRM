@@ -29,13 +29,14 @@ export const averageReceipt = (summary: Summary): number => {
   if (summary.receipts === 0) {
     return 0;
   }
-  return Number(summary.revenue) / summary.receipts;
+  return (Number(summary.revenue) + Number(summary.returns)) / summary.receipts;
 };
 
 /** Key sales numbers of the period as cards. */
 export const SalesSummary = ({ summary, averageMarkup }: SalesSummaryProps) => (
-  <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }}>
+  <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
     <StatCard label="Виручка" value={formatMoney(summary.revenue)} />
+    <StatCard label="Повернення" value={formatMoney(summary.returns)} />
     <StatCard label="Чеків" value={String(summary.receipts)} />
     <StatCard label="Середній чек" value={formatMoney(averageReceipt(summary))} />
     <StatCard label="Середня накрутка" value={averageMarkup} />

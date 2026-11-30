@@ -70,6 +70,7 @@ describe('ProductCard', () => {
           quantity: 10,
           unitCost: '30.00',
           saleId: null,
+          returnId: null,
           note: 'Імпорт',
           createdAt: '2026-11-12T10:00:00.000Z',
         },

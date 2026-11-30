@@ -7,6 +7,7 @@ describe('ReportsService', () => {
   const prisma = {
     $queryRaw: vi.fn(),
     sale: { aggregate: vi.fn() },
+    saleReturn: { aggregate: vi.fn() },
     saleItem: { groupBy: vi.fn(), findMany: vi.fn() },
     product: { findMany: vi.fn() },
     stockMovement: { findMany: vi.fn() },
@@ -36,11 +37,13 @@ describe('ReportsService', () => {
     await expect(service.lowStock()).resolves.toEqual(rows);
   });
 
-  it('summary: returns revenue, receipt count and named top products', async () => {
-    prisma.sale.aggregate.mockResolvedValue({ _sum: { total: '350.00' }, _count: 4 });
-    prisma.saleItem.groupBy.mockResolvedValue([
-      { productId: 2, _sum: { quantity: 5 } },
-      { productId: 1, _sum: { quantity: 2 } },
+  it('summary: revenue is sales minus returns, with returns total, sale count and named net top products', async () => {
+    prisma.sale.aggregate.mockResolvedValue({ _sum: { total: new Prisma.Decimal('350.00') }, _count: 4 });
+    prisma.saleReturn.aggregate.mockResolvedValue({ _sum: { total: new Prisma.Decimal('50.50') } });
+    // One raw query: sold minus returned per product, > 0 only, top 10.
+    prisma.$queryRaw.mockResolvedValue([
+      { productId: 2, quantity: 5 },
+      { productId: 1, quantity: 2 },
     ]);
     prisma.product.findMany.mockResolvedValue([
       { id: 1, name: 'Soap' },
@@ -52,7 +55,8 @@ describe('ReportsService', () => {
     expect(summary).toEqual({
       from: '2026-11-01T00:00:00.000Z',
       to: '2026-11-02T00:00:00.000Z',
-      revenue: '350.00',
+      revenue: '299.50',
+      returns: '50.50',
       receipts: 4,
       topProducts: [
         { productId: 2, name: 'Cream', quantity: 5 },
@@ -61,31 +65,45 @@ describe('ReportsService', () => {
     });
   });
 
-  it('salesByDay: groups sales by local day within the period, with cost and profit', async () => {
-    prisma.$queryRaw.mockResolvedValue([
-      { day: '2026-11-01', receipts: 2, revenue: '100.00', cost: '60.00', profit: '40.00' },
-    ]);
+  it('salesByDay: one raw query returning the rows as-is, by local day within the period', async () => {
+    const rows = [{ day: '2026-11-01', receipts: 2, discount: '0.00', revenue: '100.00', cost: '60.00', profit: '40.00' }];
+    prisma.$queryRaw.mockResolvedValue(rows);
+    const from = new Date('2026-11-01T00:00:00Z');
+    const to = new Date('2026-11-02T00:00:00Z');
 
-    await expect(service.salesByDay('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toHaveLength(1);
+    await expect(service.salesByDay('2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toEqual(rows);
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    for (const alias of ['AS day', 'AS receipts', 'AS discount', 'AS revenue', 'AS cost', 'AS profit']) {
+      expect(rawSql()).toContain(alias);
+    }
     expect(rawSql()).toContain('GROUP BY day');
-    expect(rawSql()).toContain('SUM(s.discount) AS discount');
-    expect(rawSql()).toContain('SUM("unitCost" * quantity) AS cost');
-    expect(rawSql()).toContain('SUM(s.total - c.cost) AS profit');
-    expect(rawParams()).toEqual(['Europe/Kyiv', new Date('2026-11-01T00:00:00Z'), new Date('2026-11-02T00:00:00Z')]);
+    expect(rawSql()).toContain('ORDER BY day');
+    expect(rawParams()).toContain('Europe/Kyiv');
+    expect(rawParams()).toContainEqual(from);
+    expect(rawParams()).toContainEqual(to);
   });
 
-  it('salesByGroup: groups by the whitelisted column', async () => {
-    prisma.$queryRaw.mockResolvedValue([]);
+  it('salesByGroup: groups by the whitelisted column and orders by revenue', async () => {
+    const rows = [{ group: 'Brand', quantity: 1, discount: '0.00', revenue: '10.00', cost: '5.00', profit: '5.00' }];
+    prisma.$queryRaw.mockResolvedValue(rows);
 
-    await service.salesByGroup('category', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z');
+    await expect(service.salesByGroup('category', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toEqual(rows);
     await service.salesByGroup(undefined);
 
-    expect(Prisma.sql`${rawParams(0)[0] as Prisma.Sql}`.sql).toBe('p."category"');
-    expect(Prisma.sql`${rawParams(1)[0] as Prisma.Sql}`.sql).toBe('p."brand"');
-    // Each line stores its whole discount, so revenue needs no proportional split.
-    expect(rawSql()).toContain('SUM(si.price * si.quantity - si.discount) AS revenue');
-    expect(rawSql()).toContain('SUM(si.discount) AS discount');
-    expect(rawSql()).toContain('SUM(si."unitCost" * si.quantity) AS cost');
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    for (const alias of ['AS "group"', 'AS quantity', 'AS discount', 'AS revenue', 'AS cost', 'AS profit']) {
+      expect(rawSql()).toContain(alias);
+    }
+    expect(rawSql()).toContain('ORDER BY revenue DESC');
+    const columnSql = (call: number) =>
+      rawParams(call)
+        .filter((param): param is Prisma.Sql => param instanceof Prisma.Sql)
+        .map((param) => param.sql);
+    expect(columnSql(0)).toContain('p."category"');
+    expect(columnSql(1)).toContain('p."brand"');
+    expect(rawParams(0)).toContainEqual(new Date('2026-11-01T00:00:00Z'));
+    expect(rawParams(0)).toContainEqual(new Date('2026-11-02T00:00:00Z'));
   });
 
   it('discountedLines: only discounted lines of the period, newest first', async () => {
@@ -139,14 +157,16 @@ describe('ReportsService', () => {
     expect(rawParams()).toEqual([new Date('2026-10-31T00:00:00Z'), 500]);
   });
 
-  it('summary: revenue is 0 when there are no sales', async () => {
+  it('summary: revenue and returns are "0.00" strings when there are no sales and no returns', async () => {
     prisma.sale.aggregate.mockResolvedValue({ _sum: { total: null }, _count: 0 });
-    prisma.saleItem.groupBy.mockResolvedValue([]);
+    prisma.saleReturn.aggregate.mockResolvedValue({ _sum: { total: null } });
+    prisma.$queryRaw.mockResolvedValue([]);
     prisma.product.findMany.mockResolvedValue([]);
 
     const summary = await service.summary();
 
-    expect(summary.revenue).toBe(0);
+    expect(summary.revenue).toBe('0.00');
+    expect(summary.returns).toBe('0.00');
     expect(summary.topProducts).toEqual([]);
   });
 });

@@ -92,4 +92,42 @@ describe('SalesService (PostgreSQL)', () => {
     expect(await prisma.stockMovement.count()).toBe(0);
     expect(await prisma.customer.count()).toBe(0);
   });
+
+  describe('list by Kyiv day', () => {
+    const createSaleAt = (createdAt: string) =>
+      prisma.sale.create({
+        data: { subtotal: '10.00', total: '10.00', paymentMethod: 'CASH', source: 'IMPORT', createdAt: new Date(createdAt) },
+      });
+
+    it('AC-1: a sale at 23:30 Kyiv time (21:30Z) belongs to its own day, not the next one', async () => {
+      const sale = await createSaleAt('2026-12-01T21:30:00.000Z');
+      const nextDaySale = await createSaleAt('2026-12-01T22:30:00.000Z'); // already 2 Dec in Kyiv
+
+      const sameDay = await service.list('2026-12-01');
+      const nextDay = await service.list('2026-12-02');
+
+      expect(sameDay.map((item) => item.id)).toEqual([sale.id]);
+      expect(nextDay.map((item) => item.id)).toEqual([nextDaySale.id]);
+    });
+
+    it('AC-1: a sale at 00:30 Kyiv time on 2 Dec (22:30Z on 1 Dec) is listed for 2 Dec only', async () => {
+      const sale = await createSaleAt('2026-12-01T22:30:00.000Z');
+
+      const nextDay = await service.list('2026-12-02');
+      const previousDay = await service.list('2026-12-01');
+
+      expect(nextDay.map((item) => item.id)).toEqual([sale.id]);
+      expect(previousDay).toEqual([]);
+    });
+
+    it('AC-1: lists the day newest first as SaleListItem with money strings', async () => {
+      const older = await createSaleAt('2026-12-01T08:00:00.000Z');
+      const newer = await createSaleAt('2026-12-01T09:00:00.000Z');
+
+      const result = await service.list('2026-12-01');
+
+      expect(result.map((item) => item.id)).toEqual([newer.id, older.id]);
+      expect(result[0]).toMatchObject({ source: 'IMPORT', total: '10.00', paymentMethod: 'CASH', returnStatus: 'NONE' });
+    });
+  });
 });

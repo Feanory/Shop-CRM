@@ -52,6 +52,17 @@ describe('MCP server', () => {
     expect(get).toHaveBeenCalledWith('/reports/summary?from=2026-11-01&to=2026-11-30');
   });
 
+  it('AC-24: sales_summary describes net revenue after returns and the returns total', async () => {
+    const client = await connect(get);
+
+    const { tools } = await client.listTools();
+    const description = tools.find((tool) => tool.name === 'sales_summary')?.description;
+
+    expect(description).toBe(
+      'Net revenue (after returns), returns total, receipt count and top products for a period. Dates are ISO strings.',
+    );
+  });
+
   it('returns an error result when the API fails', async () => {
     get.mockRejectedValue(new Error('CRM API 503: down'));
     const client = await connect(get);

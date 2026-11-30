@@ -75,6 +75,7 @@ export interface StockMovement {
   quantity: number;
   unitCost: string | null;
   saleId: number | null;
+  returnId: number | null;
   note: string | null;
   createdAt: string;
 }
@@ -106,6 +107,71 @@ export interface Sale {
   fiscalStatus: FiscalStatus;
   fiscalId: string | null;
   createdAt: string;
+}
+
+export type SaleSource = 'POS' | 'HOROSHOP' | 'IMPORT';
+export type ReturnStatus = 'NONE' | 'PARTIAL' | 'FULL';
+
+export interface SaleListItem {
+  id: number;
+  createdAt: string;
+  source: SaleSource;
+  total: string;
+  paymentMethod: PaymentMethod;
+  returnStatus: ReturnStatus;
+}
+
+export interface SaleDetailItem {
+  id: number;
+  productId: number;
+  productName: string;
+  sku: string;
+  quantity: number;
+  returnedQuantity: number;
+  price: string;
+  discount: string;
+  amount: string;
+}
+
+export interface SaleReturnItem {
+  saleItemId: number;
+  productName: string;
+  quantity: number;
+  amount: string;
+}
+
+export interface SaleReturn {
+  id: number;
+  saleId: number;
+  createdAt: string;
+  total: string;
+  paymentMethod: PaymentMethod;
+  fiscalStatus: FiscalStatus;
+  fiscalId: string | null;
+  comment: string | null;
+  items: SaleReturnItem[];
+}
+
+export interface SaleDetail {
+  id: number;
+  createdAt: string;
+  source: SaleSource;
+  subtotal: string;
+  discount: string;
+  total: string;
+  paymentMethod: PaymentMethod;
+  fiscalStatus: FiscalStatus;
+  fiscalId: string | null;
+  customerPhone: string | null;
+  returnStatus: ReturnStatus;
+  returnable: boolean;
+  items: SaleDetailItem[];
+  returns: SaleReturn[];
+}
+
+export interface CreateSaleReturnRequest {
+  items: { saleItemId: number; quantity: number }[];
+  comment?: string;
 }
 
 export interface Supplier {
