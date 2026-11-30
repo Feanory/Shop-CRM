@@ -26,7 +26,7 @@ Definition of done: `npm run typecheck` зелений.
 
 ---
 
-### [ ] T-02 Users and sessions schema + migration
+### [x] T-02 Users and sessions schema + migration
 Залежить від: — · Закриває: основа для AC-17, AC-18, AC-19, AC-23a, AC-27
 Файли:
 - `apps/api/prisma/schema.prisma`
