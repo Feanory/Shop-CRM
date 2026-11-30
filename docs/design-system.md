@@ -53,6 +53,7 @@ in `main.tsx`.
 | `CheckoutBar` | Customer phone, receipt discount, total and payment buttons | `phone`, `onPhoneChange`, `subtotal`, `discount`, `onDiscountChange`, `disabled`, `paying`, `onPay` |
 | `DiscountInput` | Discount value with a percent / hryvnias switch | `discount`, `onChange`, `error?`, `label?` |
 | `LineDiscountButton` | Per-line discount button opening a popover with `DiscountInput` | `line`, `onChange` |
+| `LoginForm` | Login and password fields; clears the password when `onSubmit` resolves `false` | `onSubmit` |
 | `LowStockList` | List of products running out | `items` |
 | `MovementsTable` | Stock ledger: date, operation, signed quantity, cost, comment | `movements`, `withProduct?`, `maxHeight?` |
 | `PeriodPicker` | Report period switch (today, 7/30/90 days, this month) | `value`, `onChange` |

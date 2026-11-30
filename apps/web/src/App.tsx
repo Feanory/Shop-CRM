@@ -1,4 +1,4 @@
-import { AppShell, Burger, Group, Title } from '@mantine/core';
+import { AppShell, Burger, Group, LoadingOverlay, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconBuildingStore,
@@ -10,8 +10,13 @@ import {
   IconTruck,
   IconTruckDelivery,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import type { CurrentUser } from '@crm/shared';
+import { useEffect, useState } from 'react';
+import { getMe } from './api/auth';
+import { setUnauthorizedHandler } from './api/request';
+import { CurrentUserProvider } from './auth/CurrentUserContext';
 import { AppNav, type NavItem } from './components/AppNav';
+import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
@@ -32,8 +37,12 @@ const navItems: NavItem<PageId>[] = [
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
 ];
 
+type ShellProps = {
+  user: CurrentUser;
+};
+
 /** Layout: header, side menu (a burger on phones) and the current page. */
-export const App = () => {
+const Shell = ({ user }: ShellProps) => {
   const [page, setPage] = useState<PageId>('pos');
   const [menuOpened, menu] = useDisclosure();
 
@@ -53,6 +62,9 @@ export const App = () => {
           <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
           <IconBuildingStore />
           <Title order={4}>Магазин косметики</Title>
+          <Text ml="auto" size="sm">
+            {user.name}
+          </Text>
         </Group>
       </AppShell.Header>
 
@@ -70,5 +82,42 @@ export const App = () => {
         {page === 'reports' && <ReportsPage />}
       </AppShell.Main>
     </AppShell>
+  );
+};
+
+/** Loads the current user: shows the shell when logged in, the login page otherwise. */
+export const App = () => {
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    getMe()
+      .then((me) => setUser(me))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setExpired(true);
+    });
+  }, []);
+
+  const handleLoggedIn = (loggedIn: CurrentUser) => {
+    setExpired(false);
+    setUser(loggedIn);
+  };
+
+  if (loading) {
+    return <LoadingOverlay visible />;
+  }
+
+  if (!user) {
+    return <LoginPage onLoggedIn={handleLoggedIn} expired={expired} />;
+  }
+
+  return (
+    <CurrentUserProvider user={user}>
+      <Shell user={user} />
+    </CurrentUserProvider>
   );
 };

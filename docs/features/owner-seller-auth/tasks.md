@@ -213,7 +213,7 @@ Definition of done: unit-тести: шляхи і методи кожної ф�
 
 ---
 
-### [ ] T-13 Login page and current user context
+### [x] T-13 Login page and current user context
 Залежить від: T-12 · Закриває: AC-1, AC-2, AC-6 (UI)
 Файли:
 - `apps/web/src/auth/CurrentUserContext.tsx` + test (провайдер і `useCurrentUser()`)
