@@ -15,6 +15,8 @@ interface ProductFormProps {
   /** Existing brands and categories, suggested while typing. */
   brands?: string[];
   categories?: string[];
+  /** Show the purchase price field. Off for sellers. */
+  showCost?: boolean;
 }
 
 export const ProductForm = ({
@@ -24,6 +26,7 @@ export const ProductForm = ({
   resetOnSuccess = true,
   brands = [],
   categories = [],
+  showCost = true,
 }: ProductFormProps) => {
   const [saving, setSaving] = useState(false);
   const form = useForm<ProductFormValues>({
@@ -34,7 +37,7 @@ export const ProductForm = ({
 
   const handleSubmit = async (values: ProductFormValues) => {
     setSaving(true);
-    const saved = await onSubmit(toNewProduct(values));
+    const saved = await onSubmit(toNewProduct(values, { showCost }));
     setSaving(false);
     if (saved && resetOnSuccess) {
       form.reset();
@@ -64,12 +67,14 @@ export const ProductForm = ({
           key={form.key('minStock')}
           {...form.getInputProps('minStock')}
         />
-        <NumberInput
-          label="Закупівельна ціна, грн"
-          {...money}
-          key={form.key('purchasePrice')}
-          {...form.getInputProps('purchasePrice')}
-        />
+        {showCost && (
+          <NumberInput
+            label="Закупівельна ціна, грн"
+            {...money}
+            key={form.key('purchasePrice')}
+            {...form.getInputProps('purchasePrice')}
+          />
+        )}
         <NumberInput
           label="Роздрібна ціна, грн"
           withAsterisk

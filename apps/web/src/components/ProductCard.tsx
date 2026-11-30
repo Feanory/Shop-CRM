@@ -25,6 +25,8 @@ interface ProductCardProps {
   onSave: (changes: NewProduct) => Promise<boolean>;
   onStockOperation: (operation: StockOperation, values: StockOperationValues) => Promise<boolean>;
   onArchiveToggle: () => void;
+  /** Show purchase price, markup and receipt/inventory tabs. Off for sellers. */
+  showCost?: boolean;
 }
 
 interface StatProps {
@@ -77,6 +79,7 @@ export const ProductCard = ({
   onSave,
   onStockOperation,
   onArchiveToggle,
+  showCost = true,
 }: ProductCardProps) => {
   const operationForm = (operation: StockOperation) => (
     <StockOperationForm
@@ -106,8 +109,8 @@ export const ProductCard = ({
       <SimpleGrid cols={{ base: 2, sm: 4 }}>
         <Stat label="Залишок" value={`${product.stock} шт.`} color={stockColor(product)} />
         <Stat label="Роздріб" value={formatMoney(product.retailPrice)} />
-        <Stat label="Закупівля" value={formatMoney(product.purchasePrice ?? 0)} />
-        <Stat label="Націнка" value={markupPercent(product)} />
+        {showCost && <Stat label="Закупівля" value={formatMoney(product.purchasePrice ?? 0)} />}
+        {showCost && <Stat label="Націнка" value={markupPercent(product)} />}
       </SimpleGrid>
 
       <Tabs defaultValue="edit" keepMounted={false}>
@@ -115,15 +118,19 @@ export const ProductCard = ({
           <Tabs.Tab value="edit" leftSection={<IconEdit size={16} />}>
             Дані
           </Tabs.Tab>
-          <Tabs.Tab value="receipt" leftSection={<IconPackageImport size={16} />}>
-            Прихід
-          </Tabs.Tab>
+          {showCost && (
+            <Tabs.Tab value="receipt" leftSection={<IconPackageImport size={16} />}>
+              Прихід
+            </Tabs.Tab>
+          )}
           <Tabs.Tab value="writeOff" leftSection={<IconPackageExport size={16} />}>
             Списання
           </Tabs.Tab>
-          <Tabs.Tab value="inventory" leftSection={<IconClipboardCheck size={16} />}>
-            Інвентаризація
-          </Tabs.Tab>
+          {showCost && (
+            <Tabs.Tab value="inventory" leftSection={<IconClipboardCheck size={16} />}>
+              Інвентаризація
+            </Tabs.Tab>
+          )}
           <Tabs.Tab value="history" leftSection={<IconHistory size={16} />}>
             Історія
           </Tabs.Tab>
@@ -136,21 +143,26 @@ export const ProductCard = ({
             resetOnSuccess={false}
             brands={brands}
             categories={categories}
+            showCost={showCost}
             onSubmit={onSave}
           />
         </Tabs.Panel>
-        <Tabs.Panel value="receipt" pt="md">
-          {operationForm('receipt')}
-        </Tabs.Panel>
+        {showCost && (
+          <Tabs.Panel value="receipt" pt="md">
+            {operationForm('receipt')}
+          </Tabs.Panel>
+        )}
         <Tabs.Panel value="writeOff" pt="md">
           {operationForm('writeOff')}
         </Tabs.Panel>
-        <Tabs.Panel value="inventory" pt="md">
-          {operationForm('inventory')}
-        </Tabs.Panel>
+        {showCost && (
+          <Tabs.Panel value="inventory" pt="md">
+            {operationForm('inventory')}
+          </Tabs.Panel>
+        )}
         <Tabs.Panel value="history" pt="md" pos="relative" mih={120}>
           <LoadingOverlay visible={movementsLoading} />
-          <MovementsTable movements={movements} />
+          <MovementsTable movements={movements} showCost={showCost} />
         </Tabs.Panel>
       </Tabs>
 

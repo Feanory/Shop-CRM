@@ -1,3 +1,4 @@
+import type { Product } from '@crm/shared';
 import { describe, expect, it } from 'vitest';
 import { makeProduct } from '../test/fixtures';
 import { emptyProductForm, productFormRules, productToFormValues, toNewProduct } from './productForm';
@@ -41,7 +42,33 @@ describe('toNewProduct', () => {
   });
 });
 
+describe('toNewProduct without cost (seller)', () => {
+  it('AC-12: showCost=false builds a body without the purchasePrice key', () => {
+    const body = toNewProduct(
+      { ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: '49.90', purchasePrice: '30' },
+      { showCost: false },
+    );
+
+    expect('purchasePrice' in body).toBe(false);
+    expect(body).toMatchObject({ sku: 'A1', name: 'Мило', retailPrice: 49.9 });
+  });
+
+  it('AC-12: showCost=true keeps purchasePrice', () => {
+    const body = toNewProduct({ ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: 10, purchasePrice: '30' }, { showCost: true });
+
+    expect(body.purchasePrice).toBe(30);
+  });
+});
+
 describe('productToFormValues', () => {
+  it('AC-11: a product without purchasePrice gives no NaN in the form', () => {
+    const { purchasePrice: _hidden, ...withoutCost } = makeProduct();
+
+    const values = productToFormValues(withoutCost as Product);
+
+    expect(values.purchasePrice).not.toBeNaN();
+  });
+
   it('fills the form from a product, nulls become empty strings', () => {
     const values = productToFormValues(makeProduct({ barcode: null, category: null, purchasePrice: '30.50' }));
 

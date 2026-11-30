@@ -41,21 +41,27 @@ export const productToFormValues = (product: Product): ProductFormValues => ({
   barcode: product.barcode ?? '',
   brand: product.brand ?? '',
   category: product.category ?? '',
-  purchasePrice: Number(product.purchasePrice),
+  purchasePrice: product.purchasePrice === undefined ? '' : Number(product.purchasePrice),
   retailPrice: Number(product.retailPrice),
   minStock: product.minStock,
   scentNotes: product.scentNotes,
 });
 
 /** Form values -> API body. Empty optional fields become null, empty numbers 0. */
-export const toNewProduct = (values: ProductFormValues): NewProduct => ({
-  sku: values.sku.trim(),
-  name: values.name.trim(),
-  barcode: values.barcode.trim() || null,
-  brand: values.brand.trim() || null,
-  category: values.category.trim() || null,
-  purchasePrice: Number(values.purchasePrice || 0),
-  retailPrice: Number(values.retailPrice),
-  minStock: Number(values.minStock || 0),
-  scentNotes: values.scentNotes.map((note) => note.trim()).filter((note) => note.length > 0),
-});
+export const toNewProduct = (values: ProductFormValues, options: { showCost?: boolean } = {}): NewProduct => {
+  const showCost = options.showCost ?? true;
+  const product: NewProduct = {
+    sku: values.sku.trim(),
+    name: values.name.trim(),
+    barcode: values.barcode.trim() || null,
+    brand: values.brand.trim() || null,
+    category: values.category.trim() || null,
+    retailPrice: Number(values.retailPrice),
+    minStock: Number(values.minStock || 0),
+    scentNotes: values.scentNotes.map((note) => note.trim()).filter((note) => note.length > 0),
+  };
+  if (showCost) {
+    product.purchasePrice = Number(values.purchasePrice || 0);
+  }
+  return product;
+};

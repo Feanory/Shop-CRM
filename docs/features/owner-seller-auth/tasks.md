@@ -327,7 +327,7 @@ Definition of done: тести з `showCost={false}`: немає колонки 
 
 ---
 
-### [ ] T-21 Product card and form for sellers
+### [x] T-21 Product card and form for sellers
 Залежить від: T-20 · Закриває: AC-11, AC-12, AC-14 (UI)
 Файли:
 - `apps/web/src/components/ProductForm.tsx` + test, `apps/web/src/utils/productForm.ts` + test (без `showCost` поле не показується і `purchasePrice` не потрапляє в тіло запиту)
