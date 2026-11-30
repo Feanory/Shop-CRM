@@ -286,7 +286,7 @@ Definition of done: тести компонентів з `sellerName`/`userName`
 
 ## Поставка B
 
-### [ ] T-18 Cost redaction for sellers
+### [x] T-18 Cost redaction for sellers
 Залежить від: T-09 · Закриває: AC-9, AC-11, AC-14, AC-15, AC-16 (API)
 Файли:
 - `apps/api/src/auth/cost-redaction.ts` + test (чиста функція `redactCost(value)` і `COST_KEYS`)

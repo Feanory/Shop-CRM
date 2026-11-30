@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { CostRedactionInterceptor } from './cost-redaction.interceptor.js';
 import { AUTH_CONFIG, AuthGuard } from './auth.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -24,6 +25,7 @@ import { UsersService } from './users.service.js';
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_INTERCEPTOR, useClass: CostRedactionInterceptor },
     { provide: AUTH_CONFIG, useFactory: () => readAuthEnv(process.env) },
   ],
   exports: [SessionsService, AUTH_CONFIG],
