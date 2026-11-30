@@ -31,7 +31,11 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 - `npm run typecheck`
 - `npm test` — Vitest in every app (`npm run test:watch -w web` for watch mode)
 - `npm run test:int -w api` — API integration tests (`*.int.test.ts`) against real PostgreSQL 16 via Testcontainers; needs Docker. Helpers in `apps/api/src/test/`.
+- `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`).
 - npm 11 runs dependency install scripts only if listed in root `allowScripts` (`npm install-scripts approve <pkg>`).
+
+## Pipeline
+Features go through `/triage` → `/spec` → `/design` → `/tasks` → `/implement` → `/crm-review` → `/crm-ship` (commands in `.claude/commands/`, subagents in `.claude/agents/`, artifacts in `docs/features/<slug>/`). Paths, rules and agents: `docs/pipeline.md`.
 
 ## Code style
 - Simple and explicit over clever: plain `if`s instead of nested ternaries/spreads, descriptive names, small files with one job.
