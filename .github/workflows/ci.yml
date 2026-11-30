@@ -1,6 +1,7 @@
 # Runs on every PR and on pushes to main.
-# Coolify deploys every push to main, so make the `check` job a required status check
-# in branch protection: then only green code reaches main and production.
+# Coolify deploys the `production` branch, not `main`. The `promote` job moves `production`
+# to the tested commit only when every check is green, so red code never reaches the store.
+# (Branch protection is not available for this private repo on the free GitHub plan.)
 name: CI
 
 on:
@@ -54,3 +55,21 @@ jobs:
       # Same builds Coolify runs from docker-compose.prod.yml; catches Dockerfile breakage before deploy.
       - run: docker build -f apps/api/Dockerfile -t crm-api:ci .
       - run: docker build -f apps/web/Dockerfile -t crm-web:ci .
+
+  promote:
+    name: Promote to production
+    # Only a green push to main deploys; PRs never do.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, integration, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so the push below is a plain fast-forward.
+          fetch-depth: 0
+      # No --force: if `production` somehow holds a commit that is not in main, the push fails
+      # instead of overwriting it, and a person decides.
+      - run: git push origin "${GITHUB_SHA}:refs/heads/production"
