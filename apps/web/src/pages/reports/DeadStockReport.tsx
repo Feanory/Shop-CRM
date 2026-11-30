@@ -44,7 +44,7 @@ const columns: ReportColumn<DeadStockRow>[] = [
   },
 ];
 
-/** Dead stock (неліквід): products in stock without sales for N days, most money frozen first. */
+/** Dead stock: products in stock without sales for N days, most money frozen first. */
 export const DeadStockReport = () => {
   const [days, setDays] = useState('60');
   const report = useLoad(() => getDeadStock(Number(days)), [days]);

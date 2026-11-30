@@ -39,7 +39,7 @@ const toOpened = (receipt: Receipt): OpenedReceipt => ({
   draft: receiptToDraft(receipt),
 });
 
-/** Goods receipts (прихід): the list of documents, and the editor of one of them. */
+/** Goods receipts: the list of documents, and the editor of one of them. */
 export const ReceiptsPage = () => {
   const [status, setStatus] = useState<ReceiptStatus | null>(null);
   const [page, setPage] = useState(1);

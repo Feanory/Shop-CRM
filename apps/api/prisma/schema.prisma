@@ -87,7 +87,7 @@ enum ReceiptStatus {
   POSTED
 }
 
-/// Goods receipt document (прихідна накладна).
+/// Goods receipt document.
 /// A DRAFT can be edited freely and does not touch stock; posting it is final.
 model Receipt {
   id            Int             @id @default(autoincrement())
@@ -134,7 +134,7 @@ enum StocktakeScope {
   CUSTOM
 }
 
-/// Stock count document (ревізія). IN_PROGRESS never touches stock; posting is final.
+/// Stock count document (stocktake). IN_PROGRESS never touches stock; posting is final.
 model Stocktake {
   id           Int             @id @default(autoincrement())
   status       StocktakeStatus @default(IN_PROGRESS)

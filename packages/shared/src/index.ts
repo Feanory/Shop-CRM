@@ -189,7 +189,7 @@ export type SupplierStatus = 'active' | 'archived' | 'all';
 /** DRAFT can be edited and does not touch stock; POSTED is final. */
 export type ReceiptStatus = 'DRAFT' | 'POSTED';
 
-/** Header of a goods receipt (прихідна накладна). */
+/** Header of a goods receipt. */
 export interface ReceiptHeader {
   id: number;
   supplierId: number | null;
@@ -250,7 +250,7 @@ export type StocktakeScope = 'ALL' | 'BRAND' | 'CATEGORY' | 'CUSTOM';
 /** What posting does with lines nobody counted: ZERO = the goods are gone, KEEP = leave their stock. */
 export type UncountedAction = 'ZERO' | 'KEEP';
 
-/** Header of a stocktake (ревізія). */
+/** Header of a stocktake. */
 export interface StocktakeHeader {
   id: number;
   status: StocktakeStatus;

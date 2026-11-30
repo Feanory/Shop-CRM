@@ -44,7 +44,7 @@ const stockAfter = (operation: StockOperation, stock: number, quantity: number):
   return quantity;
 };
 
-/** One form for receipt (прихід), write-off (списання) and stock count (інвентаризація). */
+/** One form for receipt, write-off and stock count. */
 export const StockOperationForm = ({ operation, product, onSubmit }: StockOperationFormProps) => {
   const [saving, setSaving] = useState(false);
   const isInventory = operation === 'inventory';
