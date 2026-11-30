@@ -23,7 +23,7 @@ Definition of done: інтеграційний тест застосовує в�
 
 ---
 
-### [ ] T-02 Refund amount helper
+### [x] T-02 Refund amount helper
 Залежить від: T-01 · Закриває: AC-5, AC-6, AC-7, AC-8 (розрахунок)
 Файли: `apps/api/src/sales/return-amount.ts`, `apps/api/src/sales/return-amount.test.ts`
 
