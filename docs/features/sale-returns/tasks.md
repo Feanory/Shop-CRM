@@ -181,7 +181,7 @@ Definition of done: тести з `userEvent`: «Повернути все» і 
 
 ---
 
-### [ ] T-13 SalesPage and navigation
+### [x] T-13 SalesPage and navigation
 Залежить від: T-11, T-12 · Закриває: AC-1, AC-2, AC-4 (повідомлення), AC-20 (попередження)
 Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/App.tsx`, тести `pages/SalesPage.test.tsx`, `App.test.tsx`
 

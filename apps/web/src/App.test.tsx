@@ -8,6 +8,7 @@ import { render } from './test/render';
 vi.mock('./pages/PosPage', () => ({ PosPage: () => <p>pos page</p> }));
 vi.mock('./pages/ProductsPage', () => ({ ProductsPage: () => <p>products page</p> }));
 vi.mock('./pages/ReportsPage', () => ({ ReportsPage: () => <p>reports page</p> }));
+vi.mock('./pages/SalesPage', () => ({ SalesPage: () => <p>sales page</p> }));
 vi.mock('./pages/ReceiptsPage', () => ({ ReceiptsPage: () => <p>receipts page</p> }));
 vi.mock('./pages/StocktakesPage', () => ({ StocktakesPage: () => <p>stocktakes page</p> }));
 vi.mock('./pages/SuppliersPage', () => ({ SuppliersPage: () => <p>suppliers page</p> }));
@@ -18,6 +19,18 @@ describe('App', () => {
 
     expect(screen.getByText('Магазин косметики')).toBeInTheDocument();
     expect(screen.getByText('pos page')).toBeInTheDocument();
+  });
+
+  it('AC-1: has a «Продажі» tab between «Каса» and «Товари» that opens the sales page', async () => {
+    render(<App />);
+
+    const labels = ['Каса', 'Продажі', 'Товари'].map((label) => screen.getByText(label));
+    expect(labels[0].compareDocumentPosition(labels[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(labels[1].compareDocumentPosition(labels[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await userEvent.click(screen.getByText('Продажі'));
+    expect(screen.getByText('sales page')).toBeInTheDocument();
+    expect(screen.queryByText('pos page')).not.toBeInTheDocument();
   });
 
   it('switches pages from the menu', async () => {
