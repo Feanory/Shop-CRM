@@ -111,7 +111,7 @@ Definition of done: unit-тести `sale-view` на три статуси і `r
 
 ---
 
-### [ ] T-08 Summary report with returns
+### [x] T-08 Summary report with returns
 Залежить від: T-05 · Закриває: AC-23, AC-24 (дані)
 Файли: `apps/api/src/reports/reports.service.ts` (`summary`), тести `reports.service.test.ts`, `apps/api/src/reports/reports-returns.int.test.ts`
 

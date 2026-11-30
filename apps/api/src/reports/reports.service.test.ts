@@ -7,6 +7,7 @@ describe('ReportsService', () => {
   const prisma = {
     $queryRaw: vi.fn(),
     sale: { aggregate: vi.fn() },
+    saleReturn: { aggregate: vi.fn() },
     saleItem: { groupBy: vi.fn(), findMany: vi.fn() },
     product: { findMany: vi.fn() },
     stockMovement: { findMany: vi.fn() },
@@ -36,11 +37,13 @@ describe('ReportsService', () => {
     await expect(service.lowStock()).resolves.toEqual(rows);
   });
 
-  it('summary: returns revenue, receipt count and named top products', async () => {
-    prisma.sale.aggregate.mockResolvedValue({ _sum: { total: '350.00' }, _count: 4 });
-    prisma.saleItem.groupBy.mockResolvedValue([
-      { productId: 2, _sum: { quantity: 5 } },
-      { productId: 1, _sum: { quantity: 2 } },
+  it('summary: revenue is sales minus returns, with returns total, sale count and named net top products', async () => {
+    prisma.sale.aggregate.mockResolvedValue({ _sum: { total: new Prisma.Decimal('350.00') }, _count: 4 });
+    prisma.saleReturn.aggregate.mockResolvedValue({ _sum: { total: new Prisma.Decimal('50.50') } });
+    // One raw query: sold minus returned per product, > 0 only, top 10.
+    prisma.$queryRaw.mockResolvedValue([
+      { productId: 2, quantity: 5 },
+      { productId: 1, quantity: 2 },
     ]);
     prisma.product.findMany.mockResolvedValue([
       { id: 1, name: 'Soap' },
@@ -52,7 +55,8 @@ describe('ReportsService', () => {
     expect(summary).toEqual({
       from: '2026-11-01T00:00:00.000Z',
       to: '2026-11-02T00:00:00.000Z',
-      revenue: '350.00',
+      revenue: '299.50',
+      returns: '50.50',
       receipts: 4,
       topProducts: [
         { productId: 2, name: 'Cream', quantity: 5 },
@@ -139,14 +143,16 @@ describe('ReportsService', () => {
     expect(rawParams()).toEqual([new Date('2026-10-31T00:00:00Z'), 500]);
   });
 
-  it('summary: revenue is 0 when there are no sales', async () => {
+  it('summary: revenue and returns are "0.00" strings when there are no sales and no returns', async () => {
     prisma.sale.aggregate.mockResolvedValue({ _sum: { total: null }, _count: 0 });
-    prisma.saleItem.groupBy.mockResolvedValue([]);
+    prisma.saleReturn.aggregate.mockResolvedValue({ _sum: { total: null } });
+    prisma.$queryRaw.mockResolvedValue([]);
     prisma.product.findMany.mockResolvedValue([]);
 
     const summary = await service.summary();
 
-    expect(summary.revenue).toBe(0);
+    expect(summary.revenue).toBe('0.00');
+    expect(summary.returns).toBe('0.00');
     expect(summary.topProducts).toEqual([]);
   });
 });

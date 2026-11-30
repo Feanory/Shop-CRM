@@ -43,20 +43,35 @@ export class ReportsService {
       ORDER BY stock ASC`;
   }
 
-  /** Revenue, number of receipts and top products for a period (default: today). */
+  /**
+   * Net revenue (sales minus returns), returns total, receipt count and net top products
+   * for a period (default: today). Returns count in the period they were made.
+   */
   async summary(from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
-    const salesInPeriod = { createdAt: { gte: start, lte: end } };
+    const inPeriod = { createdAt: { gte: start, lte: end } };
 
-    const [totals, topItems] = await Promise.all([
-      this.prisma.sale.aggregate({ where: salesInPeriod, _sum: { total: true }, _count: true }),
-      this.prisma.saleItem.groupBy({
-        by: ['productId'],
-        where: { sale: salesInPeriod },
-        _sum: { quantity: true },
-        orderBy: { _sum: { quantity: 'desc' } },
-        take: TOP_PRODUCTS_COUNT,
-      }),
+    const [salesTotals, returnTotals, topItems] = await Promise.all([
+      this.prisma.sale.aggregate({ where: inPeriod, _sum: { total: true }, _count: true }),
+      this.prisma.saleReturn.aggregate({ where: inPeriod, _sum: { total: true } }),
+      this.prisma.$queryRaw<{ productId: number; quantity: number }[]>`
+        SELECT "productId", SUM(quantity)::int AS quantity
+        FROM (
+          SELECT si."productId" AS "productId", si.quantity AS quantity
+          FROM "SaleItem" si
+          JOIN "Sale" s ON s.id = si."saleId"
+          WHERE s."createdAt" BETWEEN ${start} AND ${end}
+          UNION ALL
+          SELECT si."productId" AS "productId", -ri.quantity AS quantity
+          FROM "SaleReturnItem" ri
+          JOIN "SaleItem" si ON si.id = ri."saleItemId"
+          JOIN "SaleReturn" r ON r.id = ri."returnId"
+          WHERE r."createdAt" BETWEEN ${start} AND ${end}
+        ) movements
+        GROUP BY "productId"
+        HAVING SUM(quantity) > 0
+        ORDER BY quantity DESC
+        LIMIT ${TOP_PRODUCTS_COUNT}`,
     ]);
 
     const products = await this.prisma.product.findMany({
@@ -65,15 +80,19 @@ export class ReportsService {
     });
     const nameById = new Map(products.map((product) => [product.id, product.name]));
 
+    const salesTotal = new Prisma.Decimal(salesTotals._sum.total ?? 0);
+    const returnsTotal = new Prisma.Decimal(returnTotals._sum.total ?? 0);
+
     return {
       from: start.toISOString(),
       to: end.toISOString(),
-      revenue: totals._sum.total ?? 0,
-      receipts: totals._count,
+      revenue: salesTotal.minus(returnsTotal).toFixed(2),
+      returns: returnsTotal.toFixed(2),
+      receipts: salesTotals._count,
       topProducts: topItems.map((item) => ({
         productId: item.productId,
         name: nameById.get(item.productId),
-        quantity: item._sum.quantity ?? 0,
+        quantity: item.quantity,
       })),
     };
   }
