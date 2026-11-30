@@ -1,7 +1,8 @@
+import { ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { CreateSaleDto } from './sales.dto.js';
+import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
 
 function invalidFields(body: object): string[] {
   return validateSync(plainToInstance(CreateSaleDto, body)).map((error) => error.property);
@@ -44,5 +45,64 @@ describe('CreateSaleDto', () => {
   it('rejects a percent discount above 100', () => {
     const body = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH', discountPercent: 101 };
     expect(invalidFields(body)).toEqual(['discountPercent']);
+  });
+});
+
+describe('CreateSaleReturnDto', () => {
+  const pipe = new ValidationPipe({ whitelist: true, transform: true });
+  const run = (body: object) =>
+    pipe.transform(body, { type: 'body', metatype: CreateSaleReturnDto }) as Promise<CreateSaleReturnDto>;
+
+  it('AC-11: keeps items and comment through the global whitelist pipe', async () => {
+    const body = { items: [{ saleItemId: 501, quantity: 1 }], comment: 'Алергія' };
+
+    const result = await run(body);
+
+    expect(result.items).toEqual([{ saleItemId: 501, quantity: 1 }]);
+    expect(result.comment).toBe('Алергія');
+  });
+
+  it('AC-12: lets invalid shapes through unchanged, the service validates them', async () => {
+    const body = {
+      items: [
+        { saleItemId: 501, quantity: 0.5 },
+        { saleItemId: 501, quantity: 0 },
+      ],
+      comment: 'x'.repeat(501),
+    };
+
+    const result = await run(body);
+
+    expect(result.items).toEqual(body.items);
+    expect(result.comment).toBe(body.comment);
+  });
+
+  it('AC-11: does not reject an empty or missing items list', async () => {
+    const empty = await run({ items: [] });
+    expect(empty.items).toEqual([]);
+    await expect(run({})).resolves.toBeDefined();
+  });
+
+  it('keeps a non-string comment and non-array items for the service to reject', async () => {
+    const result = await run({ items: 'nope', comment: 5 });
+
+    expect(result.items).toBe('nope');
+    expect(result.comment).toBe(5);
+  });
+
+  it('strips unknown top-level fields', async () => {
+    const result = await run({ items: [{ saleItemId: 1, quantity: 1 }], total: '999.00', saleId: 9 });
+
+    expect(result).not.toHaveProperty('total');
+    expect(result).not.toHaveProperty('saleId');
+    expect(result.items).toEqual([{ saleItemId: 1, quantity: 1 }]);
+  });
+
+  it('produces no validation errors for those shapes', () => {
+    const errors = validateSync(
+      plainToInstance(CreateSaleReturnDto, { items: [{ saleItemId: 1, quantity: 0.5 }], comment: 5 }),
+      { whitelist: true },
+    );
+    expect(errors).toEqual([]);
   });
 });

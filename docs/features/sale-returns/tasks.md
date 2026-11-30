@@ -81,7 +81,7 @@ Definition of done: інтеграційні тести на Postgres для AC-
 
 ---
 
-### [ ] T-06 POST /api/sales/:id/returns endpoint
+### [x] T-06 POST /api/sales/:id/returns endpoint
 Залежить від: T-05 · Закриває: AC-11, AC-12 (через HTTP-шар)
 Файли: `apps/api/src/sales/sales.controller.ts`, `apps/api/src/sales/sales.dto.ts`, тести `sales.controller.test.ts`, `sales.dto.test.ts`
 
