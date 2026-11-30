@@ -246,7 +246,7 @@ Definition of done: тести: «Вийти» → сторінка входу (
 
 ---
 
-### [ ] T-15 Users components
+### [x] T-15 Users components
 Залежить від: T-01 · Закриває: AC-21, AC-22, AC-24, AC-24a, AC-26, AC-28 (UI-частина)
 Файли:
 - `apps/web/src/components/UsersTable.tsx` + test

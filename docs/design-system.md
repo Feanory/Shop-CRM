@@ -79,6 +79,9 @@ in `main.tsx`.
 | `SuppliersTable` | Supplier list; row opens edit | `suppliers`, `onOpen` |
 | `TablePager` | "Showing 51–100 of 1050", page buttons, rows-per-page | `page`, `pageSize`, `total`, `onPageChange`, `onPageSizeChange` |
 | `TopProductsList` | Best-selling products of a period | `products` |
+| `UserForm` | Create/edit user form (name, login and password only when creating, role switch) | `mode`, `initialValues?`, `isSelf?`, `onSubmit` |
+| `UserPasswordForm` | Set a new password for a user | `onSubmit` |
+| `UsersTable` | User list with a per-row actions menu; own row cannot be disabled, deleted or get a new password | `users`, `currentUserId`, `onEdit`, `onSetPassword`, `onToggleActive`, `onDelete` |
 
 ### Reusable patterns
 
