@@ -169,7 +169,7 @@ Definition of done: тести Testing Library: рядки й клік у `Sales
 
 ---
 
-### [ ] T-12 ReturnForm component
+### [x] T-12 ReturnForm component
 Залежить від: T-10 · Закриває: AC-9, AC-10, AC-11, AC-12, AC-18 (UI)
 Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
 
