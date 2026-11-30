@@ -262,7 +262,7 @@ Definition of done: тести компонентів: рядок власний
 
 ---
 
-### [ ] T-16 Users page and nav item
+### [x] T-16 Users page and nav item
 Залежить від: T-13, T-15 · Закриває: AC-21…AC-28 (UI), частина AC-10
 Файли:
 - `apps/web/src/pages/UsersPage.tsx` + test

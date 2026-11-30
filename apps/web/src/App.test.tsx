@@ -43,6 +43,7 @@ vi.mock('./pages/SalesPage', () => ({ SalesPage: () => <p>sales page</p> }));
 vi.mock('./pages/ReceiptsPage', () => ({ ReceiptsPage: () => <p>receipts page</p> }));
 vi.mock('./pages/StocktakesPage', () => ({ StocktakesPage: () => <p>stocktakes page</p> }));
 vi.mock('./pages/SuppliersPage', () => ({ SuppliersPage: () => <p>suppliers page</p> }));
+vi.mock('./pages/UsersPage', () => ({ UsersPage: () => <p>users page</p> }));
 
 describe('App', () => {
   it('shows the store name and opens the checkout first', async () => {
@@ -217,6 +218,25 @@ describe('App', () => {
     expect(changeOwnPassword).toHaveBeenCalledWith({ currentPassword: 'old-pass-1', newPassword: 'new-pass-123' });
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Пароль змінено'));
     await vi.waitFor(() => expect(screen.queryByLabelText('Поточний пароль')).not.toBeInTheDocument());
+  });
+
+  it('AC-10: an OWNER sees «Користувачі» in the nav and it opens the users page', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Користувачі'));
+
+    expect(screen.getByText('users page')).toBeInTheDocument();
+    expect(screen.queryByText('pos page')).not.toBeInTheDocument();
+  });
+
+  it('AC-21: a SELLER has no «Користувачі» nav item', async () => {
+    vi.mocked(getMe).mockResolvedValue({ id: 2, name: 'Іра Продавець', login: 'ira', role: 'SELLER' });
+    render(<App />);
+    await screen.findByText('pos page');
+
+    expect(screen.getByText('Каса')).toBeInTheDocument();
+    expect(screen.queryByText('Користувачі')).not.toBeInTheDocument();
   });
 
   it('AC-29: a rejected change notifies the error and keeps the modal open', async () => {

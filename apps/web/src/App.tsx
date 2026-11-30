@@ -9,6 +9,7 @@ import {
   IconReceipt,
   IconTruck,
   IconTruckDelivery,
+  IconUsers,
 } from '@tabler/icons-react';
 import type { CurrentUser } from '@crm/shared';
 import { useEffect, useState } from 'react';
@@ -26,9 +27,10 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SalesPage } from './pages/SalesPage';
 import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
+import { UsersPage } from './pages/UsersPage';
 import { notifyError, notifySuccess } from './utils/notify';
 
-type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
+type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports' | 'users';
 
 const navItems: NavItem<PageId>[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
@@ -38,6 +40,7 @@ const navItems: NavItem<PageId>[] = [
   { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} /> },
   { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
+  { id: 'users', label: 'Користувачі', icon: <IconUsers size={20} /> },
 ];
 
 type ShellProps = {
@@ -72,7 +75,9 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
     return true;
   };
 
-  const openPage = (id: PageId) => {
+  const visibleNavItems = navItems.filter((item) => item.id !== 'users' || user.role === 'OWNER');
+
+  const openPage =(id: PageId) => {
     setPage(id);
     menu.close();
   };
@@ -95,7 +100,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        <AppNav items={navItems} activeId={page} onChange={openPage} />
+        <AppNav items={visibleNavItems} activeId={page} onChange={openPage} />
       </AppShell.Navbar>
 
       <AppShell.Main>
@@ -106,6 +111,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
         {page === 'stocktakes' && <StocktakesPage />}
         {page === 'suppliers' && <SuppliersPage />}
         {page === 'reports' && <ReportsPage />}
+        {page === 'users' && <UsersPage />}
       </AppShell.Main>
 
       <Modal opened={passwordOpened} onClose={passwordModal.close} title="Змінити пароль">
