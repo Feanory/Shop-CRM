@@ -301,7 +301,7 @@ Definition of done: unit: вкладені масиви/об'єкти, `Decimal`
 
 ---
 
-### [ ] T-19 Seller access matrix on existing routes
+### [x] T-19 Seller access matrix on existing routes
 Залежить від: T-09 · Закриває: AC-8, AC-9a, AC-12, AC-13, AC-14
 Файли:
 - `apps/api/src/products/products.controller.ts` + test (`@Roles('OWNER')` на `inventory`, `receipts`; `@SellerForbids({ body: ['purchasePrice'] })` на `POST`, `PATCH`; `@SellerForbids({ query: { sort: 'purchasePrice' } })` на `GET /products`)

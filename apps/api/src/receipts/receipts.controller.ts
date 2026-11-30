@@ -1,8 +1,10 @@
+import { Roles } from '../auth/auth.decorators.js';
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { ListReceiptsQueryDto, SaveReceiptDto } from './receipts.dto.js';
 import { ReceiptsService } from './receipts.service.js';
 
 /** Goods receipts: drafts are edited freely, posting changes the stock. */
+@Roles('OWNER')
 @Controller('receipts')
 export class ReceiptsController {
   constructor(private readonly receipts: ReceiptsService) {}
