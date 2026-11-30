@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatDay } from './date';
+import { formatDateTime, formatDay, todayIso } from './date';
 
 describe('date formatting', () => {
   it('formats a day as dd.mm', () => {
@@ -11,5 +11,19 @@ describe('date formatting', () => {
 
     expect(text).toContain('13.11.26');
     expect(text).toContain('10:05');
+  });
+});
+
+describe('todayIso', () => {
+  it('uses local date parts, not UTC', () => {
+    expect(todayIso(new Date(2026, 10, 30, 23, 30))).toBe('2026-11-30');
+  });
+
+  it('zero-pads month and day', () => {
+    expect(todayIso(new Date(2026, 0, 5, 8, 0))).toBe('2026-01-05');
+  });
+
+  it('defaults to the current date', () => {
+    expect(todayIso()).toBe(todayIso(new Date()));
   });
 });

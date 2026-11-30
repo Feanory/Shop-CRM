@@ -11,9 +11,21 @@ export interface MovementRow {
   quantity: number;
   unitCost: string | null;
   note: string | null;
+  saleId?: number | null;
   createdAt: string;
   product?: { sku: string; name: string };
 }
+
+/** Comment cell text: sale reference first, then the note. */
+const movementComment = (movement: MovementRow): string => {
+  if (movement.saleId) {
+    if (movement.note) {
+      return `Чек №${movement.saleId} · ${movement.note}`;
+    }
+    return `Чек №${movement.saleId}`;
+  }
+  return movement.note ?? '';
+};
 
 interface MovementsTableProps {
   movements: MovementRow[];
@@ -68,7 +80,7 @@ export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400
                   {formatQuantityChange(movement.quantity)}
                 </Table.Td>
                 <Table.Td ta="right">{movement.unitCost === null ? '—' : formatMoney(movement.unitCost)}</Table.Td>
-                <Table.Td c="dimmed">{movement.note}</Table.Td>
+                <Table.Td c="dimmed">{movementComment(movement)}</Table.Td>
               </Table.Tr>
             );
           })}

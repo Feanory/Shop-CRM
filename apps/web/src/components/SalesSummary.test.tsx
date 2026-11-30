@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from '../test/render';
 import { averageReceipt, SalesSummary } from './SalesSummary';
 
-const summary = { from: '', to: '', revenue: '1500.5', receipts: 12, topProducts: [] };
+const summary = { from: '', to: '', revenue: '1500.5', returns: '0.00', receipts: 12, topProducts: [] };
 
 describe('SalesSummary', () => {
   it('shows revenue, receipt count, average receipt and markup as cards', () => {
@@ -16,8 +16,33 @@ describe('SalesSummary', () => {
   });
 });
 
+describe('SalesSummary returns (T-14)', () => {
+  it('AC-23: shows a Returns card with the returned sum', () => {
+    render(<SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />);
+
+    expect(screen.getByLabelText('Повернення')).toHaveTextContent(/150,00 грн/);
+  });
+
+  it('AC-23: shows zero in the Returns card when nothing was returned', () => {
+    render(<SalesSummary summary={summary} averageMarkup="—" />);
+
+    expect(screen.getByLabelText('Повернення')).toHaveTextContent(/0,00 грн/);
+  });
+
+  it('AC-23: average receipt is (revenue + returns) / receipts', () => {
+    render(<SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />);
+
+    expect(screen.getByLabelText('Середній чек')).toHaveTextContent(/300,00 грн/);
+  });
+});
+
 describe('averageReceipt', () => {
+  it('adds returns back to revenue before dividing', () => {
+    expect(averageReceipt({ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 })).toBe(300);
+  });
+
+
   it('is 0 without receipts', () => {
-    expect(averageReceipt({ ...summary, revenue: 0, receipts: 0 })).toBe(0);
+    expect(averageReceipt({ ...summary, revenue: '0', receipts: 0 })).toBe(0);
   });
 });

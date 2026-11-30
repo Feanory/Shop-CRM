@@ -10,7 +10,9 @@ export interface TopProduct {
 export interface Summary {
   from: string;
   to: string;
-  revenue: string | number;
+  /** Net revenue, after returns. */
+  revenue: string;
+  returns: string;
   receipts: number;
   topProducts: TopProduct[];
 }
@@ -74,6 +76,7 @@ export interface DeadStockRow {
 export interface MovementWithProduct {
   id: number;
   productId: number;
+  saleId: number | null;
   type: MovementType;
   quantity: number;
   unitCost: string | null;

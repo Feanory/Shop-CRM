@@ -6,6 +6,7 @@ import {
   IconChartBar,
   IconClipboardCheck,
   IconPackage,
+  IconReceipt,
   IconTruck,
   IconTruckDelivery,
 } from '@tabler/icons-react';
@@ -15,13 +16,15 @@ import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { SalesPage } from './pages/SalesPage';
 import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 
-type PageId = 'pos' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
+type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
 
 const navItems: NavItem<PageId>[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
+  { id: 'sales', label: 'Продажі', icon: <IconReceipt size={20} /> },
   { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
   { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} /> },
   { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} /> },
@@ -59,6 +62,7 @@ export const App = () => {
 
       <AppShell.Main>
         {page === 'pos' && <PosPage />}
+        {page === 'sales' && <SalesPage />}
         {page === 'products' && <ProductsPage />}
         {page === 'receipts' && <ReceiptsPage />}
         {page === 'stocktakes' && <StocktakesPage />}

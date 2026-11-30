@@ -19,6 +19,7 @@ beforeEach(() => {
         quantity: -1,
         unitCost: '30.00',
         note: 'Брак',
+        saleId: null,
         createdAt: '2026-11-13T10:00:00.000Z',
         product: { id: 1, sku: '07207', name: 'A Thousand Wishes lotion', brand: 'BBW' },
       },

@@ -138,7 +138,7 @@ Definition of done: інтеграційні тести для AC-21 (обидв
 
 ---
 
-### [ ] T-10 Web API module, types, refund preview, MCP description
+### [x] T-10 Web API module, types, refund preview, MCP description
 Залежить від: T-01 · Закриває: AC-9 (розрахунок у формі), AC-24 (опис інструмента)
 Файли:
 - `apps/web/src/api/sales.ts` (`getSales(date)`, `getSale(id)`, `createSaleReturn(id, request)`)
@@ -156,7 +156,7 @@ Definition of done: unit-тести `returnAmount` на приклади AC-5/AC
 
 ---
 
-### [ ] T-11 SalesTable and SaleCard components
+### [x] T-11 SalesTable and SaleCard components
 Залежить від: T-10 · Закриває: AC-1, AC-3, AC-13, AC-15 (UI)
 Файли: `apps/web/src/components/SalesTable.tsx`, `apps/web/src/components/SaleCard.tsx`, `apps/web/src/utils/returnStatus.ts`, `apps/web/src/utils/saleSource.ts` + тести поруч
 
@@ -169,7 +169,7 @@ Definition of done: тести Testing Library: рядки й клік у `Sales
 
 ---
 
-### [ ] T-12 ReturnForm component
+### [x] T-12 ReturnForm component
 Залежить від: T-10 · Закриває: AC-9, AC-10, AC-11, AC-12, AC-18 (UI)
 Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
 
@@ -181,7 +181,7 @@ Definition of done: тести з `userEvent`: «Повернути все» і 
 
 ---
 
-### [ ] T-13 SalesPage and navigation
+### [x] T-13 SalesPage and navigation
 Залежить від: T-11, T-12 · Закриває: AC-1, AC-2, AC-4 (повідомлення), AC-20 (попередження)
 Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/App.tsx`, тести `pages/SalesPage.test.tsx`, `App.test.tsx`
 
@@ -194,7 +194,7 @@ Definition of done: тест сторінки: список за датою, п�
 
 ---
 
-### [ ] T-14 Reports UI: returns card, average receipt, receipt link in movements
+### [x] T-14 Reports UI: returns card, average receipt, receipt link in movements
 Залежить від: T-10 · Закриває: AC-4 (журнал), AC-23 (UI)
 Файли: `apps/web/src/components/SalesSummary.tsx`, `apps/web/src/components/MovementsTable.tsx`, тести поруч
 
