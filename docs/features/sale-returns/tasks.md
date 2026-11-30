@@ -156,7 +156,7 @@ Definition of done: unit-тести `returnAmount` на приклади AC-5/AC
 
 ---
 
-### [ ] T-11 SalesTable and SaleCard components
+### [x] T-11 SalesTable and SaleCard components
 Залежить від: T-10 · Закриває: AC-1, AC-3, AC-13, AC-15 (UI)
 Файли: `apps/web/src/components/SalesTable.tsx`, `apps/web/src/components/SaleCard.tsx`, `apps/web/src/utils/returnStatus.ts`, `apps/web/src/utils/saleSource.ts` + тести поруч
 
