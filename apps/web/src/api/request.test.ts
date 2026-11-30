@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { request } from './request';
+import { request, setUnauthorizedHandler } from './request';
 
 const fetchMock = vi.fn();
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
+  setUnauthorizedHandler(() => {});
 });
 
 describe('request', () => {
@@ -57,5 +58,49 @@ describe('request', () => {
     fetchMock.mockResolvedValue(new Response('oops', { status: 500 }));
 
     await expect(request('/products')).rejects.toThrow('HTTP 500');
+  });
+});
+
+const PENDING = Symbol('pending');
+const settleState = (promise: Promise<unknown>) =>
+  Promise.race([
+    promise.then(
+      () => 'settled',
+      () => 'settled',
+    ),
+    new Promise((resolve) => setTimeout(() => resolve(PENDING), 50)),
+  ]);
+
+describe('request 401 handling', () => {
+  it('calls the unauthorized handler on a 401 from /products and never settles', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    fetchMock.mockResolvedValue(Response.json({ message: 'Потрібен вхід' }, { status: 401 }));
+
+    const result = await settleState(request('/products'));
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(result).toBe(PENDING);
+  });
+
+  it.each(['/auth/login', '/auth/me', '/auth/logout'])(
+    'throws the server message on a 401 from %s without calling the handler',
+    async (path) => {
+      const handler = vi.fn();
+      setUnauthorizedHandler(handler);
+      fetchMock.mockResolvedValue(Response.json({ message: 'Невірний логін або пароль' }, { status: 401 }));
+
+      await expect(request(path, { method: 'POST' })).rejects.toThrow('Невірний логін або пароль');
+      expect(handler).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not call the handler on other errors such as 403', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    fetchMock.mockResolvedValue(Response.json({ message: 'Недостатньо прав' }, { status: 403 }));
+
+    await expect(request('/users')).rejects.toThrow('Недостатньо прав');
+    expect(handler).not.toHaveBeenCalled();
   });
 });

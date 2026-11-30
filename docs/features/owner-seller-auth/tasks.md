@@ -201,7 +201,7 @@ Definition of done: int-тест: продаж з userId → `sellerName`; по�
 
 ---
 
-### [ ] T-12 Web auth and users API modules
+### [x] T-12 Web auth and users API modules
 Залежить від: T-01, T-09 · Закриває: основа для AC-1, AC-5, AC-6, AC-21…AC-29 (UI)
 Файли:
 - `apps/web/src/api/auth.ts` + test (`login`, `logout`, `getMe`, `changeOwnPassword`)
