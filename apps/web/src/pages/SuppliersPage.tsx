@@ -3,6 +3,7 @@ import { Button, Group, LoadingOverlay, Modal, Paper, Stack, Switch, Title } fro
 import { useDisclosure } from '@mantine/hooks';
 import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useCurrentUser } from '../auth/CurrentUserContext';
 import { createSupplier, getSuppliers, updateSupplier } from '../api/suppliers';
 import { SupplierForm } from '../components/SupplierForm';
 import { SuppliersTable } from '../components/SuppliersTable';
@@ -14,6 +15,7 @@ import { supplierToFormValues } from '../utils/supplierForm';
 
 /** Suppliers: list, create, edit, archive. */
 export const SuppliersPage = () => {
+  const canEdit = useCurrentUser().role === 'OWNER';
   const [showArchived, setShowArchived] = useState(false);
   /** Bumped to reload the list after a change. */
   const [reloadKey, setReloadKey] = useState(0);
@@ -88,22 +90,24 @@ export const SuppliersPage = () => {
             checked={showArchived}
             onChange={(event) => setShowArchived(event.currentTarget.checked)}
           />
-          <Button leftSection={<IconPlus size={18} />} onClick={createModal.open}>
-            Новий постачальник
-          </Button>
+          {canEdit && (
+            <Button leftSection={<IconPlus size={18} />} onClick={createModal.open}>
+              Новий постачальник
+            </Button>
+          )}
         </Group>
       </Group>
 
       <Paper withBorder p="md" radius="md" pos="relative" mih={160}>
         <LoadingOverlay visible={list.loading} overlayProps={{ blur: 1 }} />
-        {list.data && <SuppliersTable suppliers={list.data} onOpen={setSelected} />}
+        {list.data && <SuppliersTable suppliers={list.data} onOpen={setSelected} canEdit={canEdit} />}
       </Paper>
 
-      <Modal opened={createOpened} onClose={createModal.close} title="Новий постачальник" size="lg">
+      <Modal opened={canEdit && createOpened} onClose={createModal.close} title="Новий постачальник" size="lg">
         <SupplierForm onSubmit={handleCreate} />
       </Modal>
 
-      <Modal opened={selected !== null} onClose={() => setSelected(null)} title={selected?.name} size="lg">
+      <Modal opened={canEdit && selected !== null} onClose={() => setSelected(null)} title={selected?.name} size="lg">
         {selected && (
           <Stack>
             <SupplierForm

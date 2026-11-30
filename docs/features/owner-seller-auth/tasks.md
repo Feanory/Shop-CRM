@@ -349,7 +349,7 @@ Definition of done: page-тест продавця: одна вкладка, н�
 
 ---
 
-### [ ] T-23 Role-based nav and read-only suppliers
+### [x] T-23 Role-based nav and read-only suppliers
 Залежить від: T-16 · Закриває: AC-10, рядки «Постачальники» таблиці прав
 Файли: `apps/web/src/App.tsx` + test (продавцю немає «Прихід», «Ревізія», «Користувачі»), `apps/web/src/pages/SuppliersPage.tsx` + test, `apps/web/src/components/SuppliersTable.tsx` + test (`canEdit`)
 

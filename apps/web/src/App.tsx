@@ -32,15 +32,17 @@ import { notifyError, notifySuccess } from './utils/notify';
 
 type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports' | 'users';
 
-const navItems: NavItem<PageId>[] = [
+type AppNavItem = NavItem<PageId> & { ownerOnly?: boolean };
+
+const navItems: AppNavItem[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
   { id: 'sales', label: 'Продажі', icon: <IconReceipt size={20} /> },
   { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
-  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} /> },
-  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} /> },
+  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
+  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} />, ownerOnly: true },
   { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
-  { id: 'users', label: 'Користувачі', icon: <IconUsers size={20} /> },
+  { id: 'users', label: 'Користувачі', icon: <IconUsers size={20} />, ownerOnly: true },
 ];
 
 type ShellProps = {
@@ -75,7 +77,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
     return true;
   };
 
-  const visibleNavItems = navItems.filter((item) => item.id !== 'users' || user.role === 'OWNER');
+  const visibleNavItems = navItems.filter((item) => !item.ownerOnly || user.role === 'OWNER');
 
   const openPage =(id: PageId) => {
     setPage(id);

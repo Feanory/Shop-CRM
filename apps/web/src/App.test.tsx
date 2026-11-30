@@ -256,4 +256,44 @@ describe('App', () => {
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Поточний пароль')).toBeInTheDocument();
   });
+
+  const navLabels = () =>
+    Array.from(document.querySelectorAll('.mantine-NavLink-label')).map((node) => node.textContent);
+
+  it('AC-10: a SELLER nav is exactly «Каса», «Продажі», «Товари», «Постачальники», «Звіти»', async () => {
+    vi.mocked(getMe).mockResolvedValue({ id: 2, name: 'Іра Продавець', login: 'ira', role: 'SELLER' });
+    render(<App />);
+    await screen.findByText('pos page');
+
+    expect(navLabels()).toEqual(['Каса', 'Продажі', 'Товари', 'Постачальники', 'Звіти']);
+    expect(screen.queryByText('Прихід')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ревізія')).not.toBeInTheDocument();
+    expect(screen.queryByText('Користувачі')).not.toBeInTheDocument();
+  });
+
+  it('AC-10: a SELLER can open «Постачальники»', async () => {
+    vi.mocked(getMe).mockResolvedValue({ id: 2, name: 'Іра Продавець', login: 'ira', role: 'SELLER' });
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Постачальники'));
+
+    expect(screen.getByText('suppliers page')).toBeInTheDocument();
+  });
+
+  it('AC-10: an OWNER nav has all eight items', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+
+    expect(navLabels()).toEqual([
+      'Каса',
+      'Продажі',
+      'Товари',
+      'Прихід',
+      'Ревізія',
+      'Постачальники',
+      'Звіти',
+      'Користувачі',
+    ]);
+  });
 });
