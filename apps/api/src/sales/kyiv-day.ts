@@ -1,9 +1,10 @@
-const KYIV_TIME_ZONE = 'Europe/Kyiv';
+/** Store days (reports, day boundaries) are local Kyiv days, not UTC days. */
+export const STORE_TIME_ZONE = 'Europe/Kyiv';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 const kyivParts = new Intl.DateTimeFormat('en-CA', {
-  timeZone: KYIV_TIME_ZONE,
+  timeZone: STORE_TIME_ZONE,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',

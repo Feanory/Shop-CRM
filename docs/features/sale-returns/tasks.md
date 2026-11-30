@@ -240,7 +240,7 @@ Definition of done: тест — `createSaleReturn` ок, `getSale` падає �
 Контекст: [review.md#Ітерація 1, 3] [contracts.md#POST, таблиця] рядок 7 («Позиція не з цього чека») перевіряється для всіх позицій раніше за рядки 8–9 (409).
 Definition of done: інтеграційний тест `[позиція з надлишком, чужа позиція]` → 400 «Позиція не з цього чека», нічого не записано.
 
-### [ ] T-19 (review 1.4) One store time zone constant
+### [x] T-19 (review 1.4) One store time zone constant
 Залежить від: T-07, T-09 · Закриває: —
 Файли: `apps/api/src/sales/kyiv-day.ts`, `apps/api/src/reports/reports.service.ts`, за потреби новий `apps/api/src/store-time-zone.ts`
 Контекст: [review.md#Ітерація 1, 4] `KYIV_TIME_ZONE` у `kyiv-day.ts` дублює `STORE_TIME_ZONE` у `reports.service.ts:12`.

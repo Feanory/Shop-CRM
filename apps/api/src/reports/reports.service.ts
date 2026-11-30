@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { STORE_TIME_ZONE } from '../sales/kyiv-day.js';
 import { resolveReportPeriod } from './report-period.js';
 import type { MovementTypeFilter, ReportGroup } from './reports.dto.js';
 
@@ -8,8 +9,6 @@ const TOP_PRODUCTS_COUNT = 10;
 const MAX_ROWS = 500;
 const DEFAULT_DEAD_STOCK_DAYS = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Days in sales-by-day are local store days, not UTC days. */
-const STORE_TIME_ZONE = 'Europe/Kyiv';
 
 export interface LowStockRow {
   id: number;
