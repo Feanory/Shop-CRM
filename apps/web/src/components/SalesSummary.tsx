@@ -6,6 +6,8 @@ interface SalesSummaryProps {
   summary: Summary;
   /** Formatted average markup of the period, e.g. "68,4 %". */
   averageMarkup: string;
+  /** Show the markup card (owner only). Default true. */
+  showCost?: boolean;
 }
 
 interface StatCardProps {
@@ -33,12 +35,12 @@ export const averageReceipt = (summary: Summary): number => {
 };
 
 /** Key sales numbers of the period as cards. */
-export const SalesSummary = ({ summary, averageMarkup }: SalesSummaryProps) => (
+export const SalesSummary = ({ summary, averageMarkup, showCost = true }: SalesSummaryProps) => (
   <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
     <StatCard label="Виручка" value={formatMoney(summary.revenue)} />
     <StatCard label="Повернення" value={formatMoney(summary.returns)} />
     <StatCard label="Чеків" value={String(summary.receipts)} />
     <StatCard label="Середній чек" value={formatMoney(averageReceipt(summary))} />
-    <StatCard label="Середня накрутка" value={averageMarkup} />
+    {showCost && <StatCard label="Середня накрутка" value={averageMarkup} />}
   </SimpleGrid>
 );

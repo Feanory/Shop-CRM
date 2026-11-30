@@ -17,6 +17,7 @@ import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTa
 import { SalesByDayChart } from '../../components/SalesByDayChart';
 import { SalesSummary } from '../../components/SalesSummary';
 import { TopProductsList } from '../../components/TopProductsList';
+import { useCurrentUser } from '../../auth/CurrentUserContext';
 import { useLoad } from '../../hooks/useLoad';
 import type { DailySales, GroupSales, ReportGroup } from '../../types/reports';
 import { formatDay } from '../../utils/date';
@@ -45,6 +46,9 @@ const dayColumns: ReportColumn<DailySales>[] = [
     render: (row) => formatMoney(row.revenue ?? 0),
     total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
   },
+];
+
+const dayColumnsCost: ReportColumn<DailySales>[] = [
   {
     label: 'Собівартість',
     alignRight: true,
@@ -85,6 +89,9 @@ const groupColumns: ReportColumn<GroupSales>[] = [
     render: (row) => formatMoney(row.revenue ?? 0),
     total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
   },
+];
+
+const groupColumnsCost: ReportColumn<GroupSales>[] = [
   {
     label: 'Собівартість',
     alignRight: true,
@@ -110,6 +117,9 @@ export const SalesReport = () => {
   const [preset, setPreset] = useState<PeriodPreset>('week');
   const [groupBy, setGroupBy] = useState<ReportGroup>('brand');
   const period = resolvePeriod(preset);
+  const isOwner = useCurrentUser().role === 'OWNER';
+  const dayCols = isOwner ? [...dayColumns, ...dayColumnsCost] : dayColumns;
+  const groupCols = isOwner ? [...groupColumns, ...groupColumnsCost] : groupColumns;
 
   const sales = useLoad(() => Promise.all([getSummary(period), getSalesByDay(period)]), [preset]);
   const groups = useLoad(() => getSalesByGroup(period, groupBy), [preset, groupBy]);
@@ -126,6 +136,7 @@ export const SalesReport = () => {
       {summary ? (
         <SalesSummary
           summary={summary}
+          showCost={isOwner}
           averageMarkup={formatMarkup(
             sumBy(days, (day) => day.revenue),
             sumBy(days, (day) => day.cost),
@@ -145,9 +156,9 @@ export const SalesReport = () => {
           <Paper withBorder p="md" radius="md" pos="relative" h="100%">
             <LoadingOverlay visible={sales.loading} />
             <Title order={4} mb="sm">
-              Виручка і прибуток по днях
+              {isOwner ? 'Виручка і прибуток по днях' : 'Виручка по днях'}
             </Title>
-            <SalesByDayChart days={days} />
+            <SalesByDayChart days={days} showCost={isOwner} />
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
@@ -168,19 +179,21 @@ export const SalesReport = () => {
         </Title>
         <ReportTable
           rows={days}
-          columns={dayColumns}
+          columns={dayCols}
           rowKey={(row) => row.day}
           emptyText="За цей період продажів не було"
         />
-        <Text size="sm" c="dimmed" mt="xs">
-          Виручка — оплачена сума з урахуванням знижок; собівартість — закупівельна ціна на момент продажу.
-        </Text>
+        {isOwner && (
+          <Text size="sm" c="dimmed" mt="xs">
+            Виручка — оплачена сума з урахуванням знижок; собівартість — закупівельна ціна на момент продажу.
+          </Text>
+        )}
       </Paper>
 
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={groups.loading} />
         <Group justify="space-between" mb="sm">
-          <Title order={4}>Продажі та прибуток</Title>
+          <Title order={4}>{isOwner ? 'Продажі та прибуток' : 'Продажі по групах'}</Title>
           <SegmentedControl
             aria-label="Групування продажів"
             data={reportGroupOptions}
@@ -190,13 +203,15 @@ export const SalesReport = () => {
         </Group>
         <ReportTable
           rows={groups.data ?? []}
-          columns={groupColumns}
+          columns={groupCols}
           rowKey={(row) => row.group}
           emptyText="За цей період продажів не було"
         />
-        <Text size="sm" c="dimmed" mt="xs">
-          Виручка — після знижок на товар і частки знижки на чек; собівартість — закупівельна ціна на момент продажу.
-        </Text>
+        {isOwner && (
+          <Text size="sm" c="dimmed" mt="xs">
+            Виручка — після знижок на товар і частки знижки на чек; собівартість — закупівельна ціна на момент продажу.
+          </Text>
+        )}
       </Paper>
     </Stack>
   );

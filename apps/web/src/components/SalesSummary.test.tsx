@@ -36,6 +36,25 @@ describe('SalesSummary returns (T-14)', () => {
   });
 });
 
+describe('SalesSummary showCost (AC-15)', () => {
+  it('AC-15: showCost={false} hides the average markup card and keeps the others', () => {
+    render(<SalesSummary summary={summary} averageMarkup="68,4 %" showCost={false} />);
+
+    expect(screen.queryByLabelText('Середня накрутка')).not.toBeInTheDocument();
+    expect(screen.queryByText('68,4 %')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Виручка')).toBeInTheDocument();
+    expect(screen.getByLabelText('Повернення')).toBeInTheDocument();
+    expect(screen.getByLabelText('Чеків')).toBeInTheDocument();
+    expect(screen.getByLabelText('Середній чек')).toBeInTheDocument();
+  });
+
+  it('AC-15: showCost={true} shows the average markup card', () => {
+    render(<SalesSummary summary={summary} averageMarkup="68,4 %" showCost />);
+
+    expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('68,4 %');
+  });
+});
+
 describe('averageReceipt', () => {
   it('adds returns back to revenue before dividing', () => {
     expect(averageReceipt({ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 })).toBe(300);

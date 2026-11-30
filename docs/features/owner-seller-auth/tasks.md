@@ -340,7 +340,7 @@ Definition of done: тест `productForm`: тіло без ключа `purchase
 
 ---
 
-### [ ] T-22 Reports for sellers
+### [x] T-22 Reports for sellers
 Залежить від: T-20 · Закриває: AC-15 (UI), частина AC-10
 Файли: `apps/web/src/pages/ReportsPage.tsx` + test, `pages/reports/SalesReport.tsx` + test, `components/SalesSummary.tsx` + test, `components/SalesByDayChart.tsx` + test
 
