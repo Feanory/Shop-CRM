@@ -1,0 +1,65 @@
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+
+export const API_PORT = 3100;
+export const WEB_PORT = 5174;
+export const WEB_URL = `http://localhost:${WEB_PORT}`;
+const API_URL = `http://localhost:${API_PORT}`;
+
+const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url));
+const API_DIR = `${ROOT_DIR}apps/api`;
+
+let container: StartedPostgreSqlContainer | undefined;
+const servers: ChildProcess[] = [];
+
+const waitFor = async (url: string, timeoutMs: number) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return;
+    } catch {
+      // server is not up yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`${url} did not respond within ${timeoutMs} ms`);
+};
+
+const startServer = (command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) => {
+  const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
+  servers.push(child);
+};
+
+/** Starts a throwaway PostgreSQL 16, migrates it, then runs the built API and the Vite dev server against it. */
+export const startStand = async () => {
+  container = await new PostgreSqlContainer('postgres:16-alpine').start();
+  const databaseUrl = container.getConnectionUri();
+
+  // dotenv never overrides a variable that is already set, so the dev DB from .env is not used.
+  execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
+    cwd: API_DIR,
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+    stdio: 'inherit',
+  });
+  execFileSync('npm', ['run', 'build', '-w', 'api'], { cwd: ROOT_DIR, stdio: 'inherit' });
+
+  const apiEnv = { DATABASE_URL: databaseUrl, PORT: String(API_PORT), CHECKBOX_LICENSE_KEY: '', CHECKBOX_PIN: '' };
+  startServer('node', ['dist/main.js'], API_DIR, apiEnv);
+  startServer('npx', ['vite', '--port', String(WEB_PORT), '--strictPort'], `${ROOT_DIR}apps/web`, {
+    VITE_API_PROXY_TARGET: API_URL,
+  });
+
+  await waitFor(`${API_URL}/api/health`, 60_000);
+  await waitFor(WEB_URL, 60_000);
+};
+
+export const stopStand = async () => {
+  for (const server of servers) {
+    server.kill('SIGTERM');
+  }
+  servers.length = 0;
+  await container?.stop();
+  container = undefined;
+};

@@ -207,7 +207,7 @@ Definition of done: тести: картка «Повернення» з сум�
 
 ---
 
-### [ ] T-15 End-to-end: sale, partial return, stock and report (Playwright)
+### [x] T-15 End-to-end: sale, partial return, stock and report (Playwright)
 Залежить від: T-13, T-14 · Закриває: AC-4, AC-5, AC-21 (наскрізно)
 Файли: `e2e/playwright.config.ts`, `e2e/sale-returns.spec.ts`, `package.json` (скрипт `test:e2e`, devDependency `@playwright/test`), `.github/workflows/ci.yml` (job `e2e`), `README.md`, `CLAUDE.md` (команда)
 

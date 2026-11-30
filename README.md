@@ -21,6 +21,7 @@ npm run db:migrate   # застосовує міграції
 npm run dev          # API на :3000, фронт на :5173
 npm test             # unit-тести всіх застосунків
 npm run test:int -w api  # інтеграційні тести API на справжньому Postgres (Testcontainers, потрібен Docker)
+npm run test:e2e     # e2e (Playwright) на окремому Postgres і порту 3100/5174, потрібен Docker
 ```
 
 Додати тестові товари: `npm run db:studio` або форма на вкладці «Товари».
@@ -38,7 +39,7 @@ npm run test:int -w api  # інтеграційні тести API на спра
 
 Перевірити локально: `docker compose -f docker-compose.prod.yml build`.
 
-CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести, інтеграційні тести на Postgres і збірку обох Docker-образів. Coolify стежить за гілкою `production`: після push у `main`, коли всі перевірки зелені, job `Promote to production` пересуває `production` на цей коміт, і тільки тоді Coolify деплоїть. Червоний `main` у прод не потрапляє. Руками в `production` не пушити.
+CI (`.github/workflows/ci.yml`) на кожен PR і push у `main` проганяє typecheck, unit-тести, інтеграційні тести на Postgres, e2e-тести (Playwright) і збірку обох Docker-образів. Coolify стежить за гілкою `production`: після push у `main`, коли всі перевірки зелені, job `Promote to production` пересуває `production` на цей коміт, і тільки тоді Coolify деплоїть. Червоний `main` у прод не потрапляє. Руками в `production` не пушити.
 
 ## Що вже є
 

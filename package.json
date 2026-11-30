@@ -14,6 +14,7 @@
     "db:studio": "npm run prisma:studio -w api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:hooks": "node --test \".claude/hooks/*.test.mjs\""
   },
   "workspaces": [
@@ -21,6 +22,7 @@
     "apps/*"
   ],
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "concurrently": "^10.0.7"
   },
   "allowScripts": {
