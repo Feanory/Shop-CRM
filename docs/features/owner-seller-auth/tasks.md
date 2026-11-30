@@ -135,7 +135,7 @@ Definition of done: unit-тести з фейковим `ExecutionContext` на 
 
 ---
 
-### [ ] T-08 Auth and users controllers
+### [x] T-08 Auth and users controllers
 Залежить від: T-05, T-07 · Закриває: AC-1, AC-2, AC-5, AC-6, AC-21…AC-29 (HTTP)
 Файли:
 - `apps/api/src/auth/auth.controller.ts` + test

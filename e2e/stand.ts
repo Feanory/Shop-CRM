@@ -5,6 +5,8 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 export const API_PORT = 3100;
 export const WEB_PORT = 5174;
 export const WEB_URL = `http://localhost:${WEB_PORT}`;
+/** Owner the API creates on the empty e2e database. */
+export const E2E_OWNER = { login: 'owner', password: 'e2e-owner-pass' };
 const API_URL = `http://localhost:${API_PORT}`;
 
 const ROOT_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -45,7 +47,16 @@ export const startStand = async () => {
   });
   execFileSync('npm', ['run', 'build', '-w', 'api'], { cwd: ROOT_DIR, stdio: 'inherit' });
 
-  const apiEnv = { DATABASE_URL: databaseUrl, PORT: String(API_PORT), CHECKBOX_LICENSE_KEY: '', CHECKBOX_PIN: '' };
+  const apiEnv = {
+    DATABASE_URL: databaseUrl,
+    PORT: String(API_PORT),
+    CHECKBOX_LICENSE_KEY: '',
+    CHECKBOX_PIN: '',
+    // The API creates the first owner from these on an empty DB (AC-30).
+    OWNER_LOGIN: E2E_OWNER.login,
+    OWNER_PASSWORD: E2E_OWNER.password,
+    MCP_API_TOKEN: '',
+  };
   startServer('node', ['dist/main.js'], API_DIR, apiEnv);
   startServer('npx', ['vite', '--port', String(WEB_PORT), '--strictPort'], `${ROOT_DIR}apps/web`, {
     VITE_API_PROXY_TARGET: API_URL,

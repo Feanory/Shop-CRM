@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { Reflector } from '@nestjs/core';
 import {
+  CurrentPrincipal,
   CurrentUser,
   IS_PUBLIC_KEY,
   Public,
@@ -26,6 +27,8 @@ class Sample {
   plain() {}
 
   withUser(@CurrentUser() _user: unknown) {}
+
+  withPrincipal(@CurrentPrincipal() _principal: unknown) {}
 }
 
 describe('@Public', () => {
@@ -88,6 +91,33 @@ describe('@CurrentUser', () => {
 
   it('returns undefined for an MCP principal', () => {
     expect(getFactory()(undefined, contextWith({ kind: 'mcp', role: 'OWNER' }))).toBeUndefined();
+  });
+
+  it('returns undefined when there is no principal', () => {
+    expect(getFactory()(undefined, contextWith(undefined))).toBeUndefined();
+  });
+});
+
+describe('@CurrentPrincipal', () => {
+  const getFactory = () => {
+    const args = Reflect.getMetadata('__routeArguments__', Sample, 'withPrincipal') as Record<
+      string,
+      { factory: (data: unknown, ctx: unknown) => unknown }
+    >;
+    return Object.values(args)[0].factory;
+  };
+  const contextWith = (principal: unknown) => ({
+    switchToHttp: () => ({ getRequest: () => ({ principal }) }),
+  });
+
+  it('returns the cookie principal as is, with its token', () => {
+    const principal = { kind: 'user', user: { id: 2 }, token: 't' };
+    expect(getFactory()(undefined, contextWith(principal))).toBe(principal);
+  });
+
+  it('returns the MCP principal as is', () => {
+    const principal = { kind: 'mcp', role: 'OWNER' };
+    expect(getFactory()(undefined, contextWith(principal))).toBe(principal);
   });
 
   it('returns undefined when there is no principal', () => {

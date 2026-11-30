@@ -19,6 +19,11 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 export const SellerForbids = (options: SellerForbidsOptions) => SetMetadata(SELLER_FORBIDS_KEY, options);
 
+export const CurrentPrincipal = createParamDecorator((_data: unknown, context: ExecutionContext) => {
+  const request = context.switchToHttp().getRequest<{ principal?: Principal }>();
+  return request.principal;
+});
+
 export const CurrentUser = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   const request = context.switchToHttp().getRequest<{ principal?: Principal }>();
   if (request.principal?.kind === 'user') {

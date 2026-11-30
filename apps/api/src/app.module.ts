@@ -7,6 +7,7 @@ import { ReportsModule } from './reports/reports.module.js';
 import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
 import { StocktakesModule } from './stocktakes/stocktakes.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { HealthController } from './health.controller.js';
     SuppliersModule,
     ReceiptsModule,
     StocktakesModule,
+    AuthModule,
   ],
   controllers: [HealthController],
 })
