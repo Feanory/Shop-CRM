@@ -5,7 +5,7 @@
 
 ---
 
-### [ ] T-01 Schema, migration and shared types for returns
+### [x] T-01 Schema, migration and shared types for returns
 Залежить від: — · Закриває: основа для AC-4, AC-10, AC-14 (обмеження в БД)
 Файли:
 - `apps/api/prisma/schema.prisma`
