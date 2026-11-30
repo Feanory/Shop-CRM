@@ -1,4 +1,4 @@
-import { AppShell, Burger, Group, LoadingOverlay, Text, Title } from '@mantine/core';
+import { AppShell, Burger, Group, LoadingOverlay, Modal, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconBuildingStore,
@@ -12,10 +12,12 @@ import {
 } from '@tabler/icons-react';
 import type { CurrentUser } from '@crm/shared';
 import { useEffect, useState } from 'react';
-import { getMe } from './api/auth';
+import { changeOwnPassword, getMe, logout } from './api/auth';
 import { setUnauthorizedHandler } from './api/request';
 import { CurrentUserProvider } from './auth/CurrentUserContext';
 import { AppNav, type NavItem } from './components/AppNav';
+import { ChangePasswordForm } from './components/ChangePasswordForm';
+import { UserMenu } from './components/UserMenu';
 import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -24,6 +26,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SalesPage } from './pages/SalesPage';
 import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
+import { notifyError, notifySuccess } from './utils/notify';
 
 type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
 
@@ -39,12 +42,35 @@ const navItems: NavItem<PageId>[] = [
 
 type ShellProps = {
   user: CurrentUser;
+  onLoggedOut: () => void;
 };
 
 /** Layout: header, side menu (a burger on phones) and the current page. */
-const Shell = ({ user }: ShellProps) => {
+const Shell = ({ user, onLoggedOut }: ShellProps) => {
   const [page, setPage] = useState<PageId>('pos');
   const [menuOpened, menu] = useDisclosure();
+  const [passwordOpened, passwordModal] = useDisclosure();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // The session is gone either way.
+    }
+    onLoggedOut();
+  };
+
+  const handleChangePassword = async (values: { currentPassword: string; newPassword: string }) => {
+    try {
+      await changeOwnPassword(values);
+    } catch (error) {
+      notifyError(error);
+      return false;
+    }
+    notifySuccess('Пароль змінено');
+    passwordModal.close();
+    return true;
+  };
 
   const openPage = (id: PageId) => {
     setPage(id);
@@ -62,9 +88,9 @@ const Shell = ({ user }: ShellProps) => {
           <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
           <IconBuildingStore />
           <Title order={4}>Магазин косметики</Title>
-          <Text ml="auto" size="sm">
-            {user.name}
-          </Text>
+          <Group ml="auto">
+            <UserMenu name={user.name} onChangePassword={passwordModal.open} onLogout={handleLogout} />
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -81,6 +107,10 @@ const Shell = ({ user }: ShellProps) => {
         {page === 'suppliers' && <SuppliersPage />}
         {page === 'reports' && <ReportsPage />}
       </AppShell.Main>
+
+      <Modal opened={passwordOpened} onClose={passwordModal.close} title="Змінити пароль">
+        <ChangePasswordForm onSubmit={handleChangePassword} />
+      </Modal>
     </AppShell>
   );
 };
@@ -107,6 +137,11 @@ export const App = () => {
     setUser(loggedIn);
   };
 
+  const handleLoggedOut = () => {
+    setExpired(false);
+    setUser(null);
+  };
+
   if (loading) {
     return <LoadingOverlay visible />;
   }
@@ -117,7 +152,7 @@ export const App = () => {
 
   return (
     <CurrentUserProvider user={user}>
-      <Shell user={user} />
+      <Shell user={user} onLoggedOut={handleLoggedOut} />
     </CurrentUserProvider>
   );
 };

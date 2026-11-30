@@ -230,7 +230,7 @@ Definition of done: page-тести: успішний вхід показує «
 
 ---
 
-### [ ] T-14 User menu: logout and own password
+### [x] T-14 User menu: logout and own password
 Залежить від: T-13 · Закриває: AC-5, AC-29 (UI)
 Файли:
 - `apps/web/src/components/UserMenu.tsx` + test

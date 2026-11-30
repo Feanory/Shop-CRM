@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import type { CurrentUser } from '@crm/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { getMe, login } from './api/auth';
+import { changeOwnPassword, getMe, login, logout } from './api/auth';
 import { setUnauthorizedHandler } from './api/request';
 import { render } from './test/render';
+import { notifyError, notifySuccess } from './utils/notify';
 
 vi.mock('./api/auth', () => ({
   getMe: vi.fn(),
@@ -28,6 +29,10 @@ beforeEach(() => {
   vi.mocked(getMe).mockReset().mockResolvedValue(owner);
   vi.mocked(login).mockReset().mockResolvedValue(owner);
   vi.mocked(setUnauthorizedHandler).mockReset();
+  vi.mocked(logout).mockReset().mockResolvedValue({ ok: true });
+  vi.mocked(changeOwnPassword).mockReset().mockResolvedValue({ ok: true });
+  vi.mocked(notifyError).mockReset();
+  vi.mocked(notifySuccess).mockReset();
 });
 
 // Pages are tested on their own; here we only check that the menu switches them.
@@ -144,5 +149,91 @@ describe('App', () => {
 
     expect(await screen.findByText('pos page')).toBeInTheDocument();
     expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+  });
+
+  it('AC-5: the header user menu has «Змінити пароль» and «Вийти»', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Олена Власниця'));
+
+    expect(await screen.findByRole('menuitem', { name: /Змінити пароль/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Вийти/ })).toBeInTheDocument();
+  });
+
+  it('AC-5: «Вийти» calls logout and shows the plain login page without the alert or notifications', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Олена Власниця'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Вийти/ }));
+
+    expect(await screen.findByLabelText('Логін')).toBeInTheDocument();
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+    expect(screen.queryByText('pos page')).not.toBeInTheDocument();
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it('AC-5: «Вийти» still shows the plain login page when logout rejects with 401', async () => {
+    vi.mocked(logout).mockRejectedValue(new Error('Потрібен вхід'));
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Олена Власниця'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Вийти/ }));
+
+    expect(await screen.findByLabelText('Логін')).toBeInTheDocument();
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it('AC-29: «Змінити пароль» opens a modal with the form', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+
+    await userEvent.click(screen.getByText('Олена Власниця'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Змінити пароль/ }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Поточний пароль')).toBeInTheDocument();
+    expect(screen.getByLabelText('Новий пароль')).toBeInTheDocument();
+    expect(screen.getByLabelText('Повторіть новий пароль')).toBeInTheDocument();
+  });
+
+  it('AC-29: submitting calls changeOwnPassword, notifies success and closes the modal', async () => {
+    render(<App />);
+    await screen.findByText('pos page');
+    await userEvent.click(screen.getByText('Олена Власниця'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Змінити пароль/ }));
+
+    await userEvent.type(await screen.findByLabelText('Поточний пароль'), 'old-pass-1');
+    await userEvent.type(screen.getByLabelText('Новий пароль'), 'new-pass-123');
+    await userEvent.type(screen.getByLabelText('Повторіть новий пароль'), 'new-pass-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти' }));
+
+    expect(changeOwnPassword).toHaveBeenCalledWith({ currentPassword: 'old-pass-1', newPassword: 'new-pass-123' });
+    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Пароль змінено'));
+    await vi.waitFor(() => expect(screen.queryByLabelText('Поточний пароль')).not.toBeInTheDocument());
+  });
+
+  it('AC-29: a rejected change notifies the error and keeps the modal open', async () => {
+    const error = new Error('Невірний поточний пароль');
+    vi.mocked(changeOwnPassword).mockRejectedValue(error);
+    render(<App />);
+    await screen.findByText('pos page');
+    await userEvent.click(screen.getByText('Олена Власниця'));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Змінити пароль/ }));
+
+    await userEvent.type(await screen.findByLabelText('Поточний пароль'), 'wrong-pass');
+    await userEvent.type(screen.getByLabelText('Новий пароль'), 'new-pass-123');
+    await userEvent.type(screen.getByLabelText('Повторіть новий пароль'), 'new-pass-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти' }));
+
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Поточний пароль')).toBeInTheDocument();
   });
 });
