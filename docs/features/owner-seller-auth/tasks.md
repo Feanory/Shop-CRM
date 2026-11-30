@@ -357,7 +357,7 @@ Definition of done: тест `App`: меню продавця — «Каса», 
 
 ---
 
-### [ ] T-24 E2E: login, seller flow, users
+### [x] T-24 E2E: login, seller flow, users
 Залежить від: T-14, T-16, T-17, T-18, T-19, T-21, T-23 · Закриває: AC-1, AC-5, AC-11, AC-17, AC-18, AC-22, AC-25 (наскрізно)
 Файли: `e2e/auth.spec.ts` (новий), `e2e/auth.ts` (доповнити `loginPage(page, login, password)` через форму)
 

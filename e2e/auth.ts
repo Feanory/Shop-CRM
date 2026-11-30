@@ -1,4 +1,4 @@
-import type { APIRequestContext, BrowserContext, PlaywrightWorkerArgs } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Page, type PlaywrightWorkerArgs } from '@playwright/test';
 import { E2E_OWNER, WEB_URL } from './stand.js';
 
 /** API client logged in as the e2e owner; sends the CSRF header the API requires on every request. */
@@ -18,4 +18,13 @@ export const apiContext = async (playwright: PlaywrightWorkerArgs['playwright'])
 export const loginBrowser = async (context: BrowserContext, api: APIRequestContext) => {
   const { cookies } = await api.storageState();
   await context.addCookies(cookies);
+};
+
+/** Logs in through the login form (opens `/` first) and waits for the app shell. */
+export const loginPage = async (page: Page, login: string, password: string) => {
+  await page.goto('/');
+  await page.getByLabel('Логін').fill(login);
+  await page.getByLabel('Пароль').fill(password);
+  await page.getByRole('button', { name: 'Увійти' }).click();
+  await expect(page.getByRole('navigation').first()).toBeVisible();
 };
