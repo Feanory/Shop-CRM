@@ -138,7 +138,7 @@ Definition of done: інтеграційні тести для AC-21 (обидв
 
 ---
 
-### [ ] T-10 Web API module, types, refund preview, MCP description
+### [x] T-10 Web API module, types, refund preview, MCP description
 Залежить від: T-01 · Закриває: AC-9 (розрахунок у формі), AC-24 (опис інструмента)
 Файли:
 - `apps/web/src/api/sales.ts` (`getSales(date)`, `getSale(id)`, `createSaleReturn(id, request)`)

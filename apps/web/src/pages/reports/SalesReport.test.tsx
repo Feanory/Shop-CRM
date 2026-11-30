@@ -14,6 +14,7 @@ beforeEach(() => {
     from: '',
     to: '',
     revenue: '300.00',
+    returns: '0.00',
     receipts: 3,
     topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
   });

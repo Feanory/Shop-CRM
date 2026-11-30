@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from '../test/render';
 import { averageReceipt, SalesSummary } from './SalesSummary';
 
-const summary = { from: '', to: '', revenue: '1500.5', receipts: 12, topProducts: [] };
+const summary = { from: '', to: '', revenue: '1500.5', returns: '0.00', receipts: 12, topProducts: [] };
 
 describe('SalesSummary', () => {
   it('shows revenue, receipt count, average receipt and markup as cards', () => {
@@ -18,6 +18,6 @@ describe('SalesSummary', () => {
 
 describe('averageReceipt', () => {
   it('is 0 without receipts', () => {
-    expect(averageReceipt({ ...summary, revenue: 0, receipts: 0 })).toBe(0);
+    expect(averageReceipt({ ...summary, revenue: '0', receipts: 0 })).toBe(0);
   });
 });
