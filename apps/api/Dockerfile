@@ -11,6 +11,8 @@ COPY apps/api/prisma apps/api/prisma
 COPY apps/api/prisma.config.ts apps/api/
 RUN npm ci
 COPY tsconfig.base.json ./
+# The API imports types from @crm/shared; they are erased at build time, so only this stage needs them.
+COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w api && npm prune --omit=dev
 
