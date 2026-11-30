@@ -38,7 +38,7 @@ Definition of done: unit-тести на всі чотири приклади і
 
 ---
 
-### [ ] T-03 Return request shape validation
+### [x] T-03 Return request shape validation
 Залежить від: T-01 · Закриває: AC-11, AC-12, AC-18 (етап 1 перевірок)
 Файли: `apps/api/src/sales/return-request.ts`, `apps/api/src/sales/return-request.test.ts`
 
