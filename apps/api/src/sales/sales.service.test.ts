@@ -48,7 +48,7 @@ describe('SalesService', () => {
     const dto = { items: [{ productId: 1, quantity: 2 }], paymentMethod: 'CASH' as const };
 
     it('saves the sale with decimal totals, item prices and cost at the moment of sale', async () => {
-      await service.create(dto);
+      await service.create(dto, 4);
 
       const { data } = prisma.sale.create.mock.calls[0][0];
       expect(data.subtotal.toFixed(2)).toBe('100.00');
@@ -66,12 +66,19 @@ describe('SalesService', () => {
       ]);
     });
 
+    it('AC-17: writes the id of the current user to Sale.userId', async () => {
+      await service.create(dto, 4);
+
+      const { data } = prisma.sale.create.mock.calls[0][0];
+      expect(data.userId).toBe(4);
+    });
+
     it('stores the whole discount on each line', async () => {
       await service.create({
         items: [{ productId: 1, quantity: 2, discountPercent: 10 }],
         paymentMethod: 'CASH',
         discount: 5,
-      });
+      }, 4);
 
       const { data } = prisma.sale.create.mock.calls[0][0];
       // 10% of 100.00 on the line, then 5.00 off the receipt
@@ -81,7 +88,7 @@ describe('SalesService', () => {
     });
 
     it('decreases stock only if enough is left, and writes a SALE movement', async () => {
-      await service.create(dto);
+      await service.create(dto, 4);
 
       expect(prisma.product.updateMany).toHaveBeenCalledWith({
         where: { id: 1, stock: { gte: 2 } },
@@ -93,7 +100,7 @@ describe('SalesService', () => {
     });
 
     it('links the customer by phone', async () => {
-      await service.create({ ...dto, customerPhone: '+380501234567' });
+      await service.create({ ...dto, customerPhone: '+380501234567' }, 4);
 
       expect(prisma.customer.upsert).toHaveBeenCalledWith({
         where: { phone: '+380501234567' },
@@ -104,7 +111,7 @@ describe('SalesService', () => {
     });
 
     it('applies a percent discount from the request', async () => {
-      await service.create({ ...dto, discountPercent: 10 });
+      await service.create({ ...dto, discountPercent: 10 }, 4);
 
       const { data } = prisma.sale.create.mock.calls[0][0];
       expect(data.discount.toFixed(2)).toBe('10.00');
@@ -112,21 +119,21 @@ describe('SalesService', () => {
     });
 
     it('rejects an amount and a percent discount together', async () => {
-      await expect(service.create({ ...dto, discount: 5, discountPercent: 5 })).rejects.toThrow(BadRequestException);
+      await expect(service.create({ ...dto, discount: 5, discountPercent: 5 }, 4)).rejects.toThrow(BadRequestException);
       expect(prisma.sale.create).not.toHaveBeenCalled();
     });
 
     it('fails when stock changed during checkout (another sale took it)', async () => {
       prisma.product.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.create(dto)).rejects.toThrow(BadRequestException);
+      await expect(service.create(dto, 4)).rejects.toThrow(BadRequestException);
       expect(fiscal.fiscalize).not.toHaveBeenCalled();
     });
 
     it('stores the fiscal result after the transaction', async () => {
       fiscal.fiscalize.mockResolvedValue({ status: 'FISCALIZED', fiscalId: 'FN-1' });
 
-      const sale = await service.create(dto);
+      const sale = await service.create(dto, 4);
 
       expect(fiscal.fiscalize).toHaveBeenCalledWith({ id: 100 });
       expect(sale).toMatchObject({ id: 100, fiscalStatus: 'FISCALIZED', fiscalId: 'FN-1' });
@@ -135,7 +142,7 @@ describe('SalesService', () => {
     it('keeps the sale and marks it FAILED when PRRO is down', async () => {
       fiscal.fiscalize.mockRejectedValue(new Error('PRRO timeout'));
 
-      const sale = await service.create(dto);
+      const sale = await service.create(dto, 4);
 
       expect(sale).toMatchObject({ id: 100, fiscalStatus: 'FAILED' });
     });
@@ -148,6 +155,7 @@ describe('SalesService', () => {
       source: 'POS' as const,
       total: new Prisma.Decimal('300'),
       paymentMethod: 'CARD' as const,
+      user: { name: 'Олена' },
       items: [{ quantity: 2, returnedQuantity }],
     });
 
@@ -209,6 +217,7 @@ describe('SalesService', () => {
           total: '300.00',
           paymentMethod: 'CARD',
           returnStatus: 'NONE',
+          sellerName: 'Олена',
         },
         {
           id: 101,
@@ -217,8 +226,26 @@ describe('SalesService', () => {
           total: '300.00',
           paymentMethod: 'CARD',
           returnStatus: 'FULL',
+          sellerName: 'Олена',
         },
       ]);
+    });
+
+    it('AC-17: loads the author name together with the sales', async () => {
+      prisma.sale.findMany.mockResolvedValue([]);
+
+      await service.list('2026-12-01');
+
+      const { include } = prisma.sale.findMany.mock.calls[0][0];
+      expect(include.user).toEqual({ select: { name: true } });
+    });
+
+    it('AC-19: sellerName is null for a sale without an author', async () => {
+      prisma.sale.findMany.mockResolvedValue([{ ...row(5, 0), user: null }]);
+
+      const result = await service.list('2026-12-01');
+
+      expect(result[0].sellerName).toBeNull();
     });
 
     it('AC-1: makes a single query (no N+1)', async () => {
@@ -242,6 +269,7 @@ describe('SalesService', () => {
       fiscalStatus: 'SKIPPED' as const,
       fiscalId: null,
       customer: { phone: '+380501234567' },
+      user: { name: 'Олена' },
       items: [
         {
           id: 501,
@@ -272,6 +300,42 @@ describe('SalesService', () => {
         returns: [],
       });
       expect(detail.items[0]).toMatchObject({ productName: 'Шампунь', sku: 'SH-01', amount: '440.00' });
+    });
+
+    it('AC-17: includes the author of the sale and of each return', async () => {
+      prisma.sale.findUnique.mockResolvedValue({
+        ...saleRow,
+        returns: [
+          {
+            id: 12,
+            saleId: 101,
+            createdAt: new Date('2026-12-03T09:00:00.000Z'),
+            total: new Prisma.Decimal('146.67'),
+            paymentMethod: 'CARD' as const,
+            fiscalStatus: 'SKIPPED' as const,
+            fiscalId: null,
+            comment: null,
+            user: { name: 'Іван' },
+            items: [{ saleItemId: 501, quantity: 1, amount: new Prisma.Decimal('146.67') }],
+          },
+        ],
+      });
+
+      const detail = await service.get(101);
+
+      const { include } = prisma.sale.findUnique.mock.calls[0][0];
+      expect(include.user).toEqual({ select: { name: true } });
+      expect(include.returns.include.user).toEqual({ select: { name: true } });
+      expect(detail.sellerName).toBe('Олена');
+      expect(detail.returns[0].userName).toBe('Іван');
+    });
+
+    it('AC-19: sellerName is null for an old or imported sale', async () => {
+      prisma.sale.findUnique.mockResolvedValue({ ...saleRow, user: null });
+
+      const detail = await service.get(101);
+
+      expect(detail.sellerName).toBeNull();
     });
 
     it('throws 404 «Чек №N не знайдено» for an unknown sale', async () => {

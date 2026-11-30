@@ -23,8 +23,8 @@ export class SalesService {
    * 1. Saves the sale and decreases stock in one DB transaction.
    * 2. Then fiscalizes it. A PRRO outage must not lose the sale, so failures only mark it FAILED.
    */
-  async create(dto: CreateSaleDto) {
-    const sale = await this.saveSale(dto);
+  async create(dto: CreateSaleDto, userId: number | null) {
+    const sale = await this.saveSale(dto, userId);
     return this.fiscalize(sale.id);
   }
 
@@ -34,7 +34,10 @@ export class SalesService {
 
     const sales = await this.prisma.sale.findMany({
       where: { createdAt: { gte, lt } },
-      include: { items: { select: { quantity: true, returnedQuantity: true } } },
+      include: {
+        items: { select: { quantity: true, returnedQuantity: true } },
+        user: { select: { name: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return sales.map(toSaleListItem);
@@ -46,7 +49,11 @@ export class SalesService {
       include: {
         items: { include: { product: true } },
         customer: true,
-        returns: { orderBy: { createdAt: 'asc' }, include: { items: true } },
+        user: { select: { name: true } },
+        returns: {
+          orderBy: { createdAt: 'asc' },
+          include: { items: true, user: { select: { name: true } } },
+        },
       },
     });
     if (!sale) {
@@ -55,7 +62,7 @@ export class SalesService {
     return toSaleDetail(sale);
   }
 
-  private saveSale(dto: CreateSaleDto) {
+  private saveSale(dto: CreateSaleDto, userId: number | null) {
     return this.prisma.$transaction(async (tx) => {
       const productIds = dto.items.map((item) => item.productId);
       const products = await tx.product.findMany({ where: { id: { in: productIds } } });
@@ -79,6 +86,7 @@ export class SalesService {
       const sale = await tx.sale.create({
         data: {
           customerId,
+          userId,
           subtotal: totals.subtotal,
           discount: totals.discount,
           total: totals.total,

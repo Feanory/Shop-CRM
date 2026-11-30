@@ -45,9 +45,9 @@ describe('SaleReturnsService fiscalization', () => {
   it('AC-19: stores SKIPPED when Checkbox is not configured', async () => {
     fiscalizeReturn.mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
 
-    const result = await service.create(5, body);
+    const result = await service.create(5, body, 4);
 
-    expect(saveReturn).toHaveBeenCalledWith(5, expect.objectContaining({ items: [{ saleItemId: 1, quantity: 1 }] }));
+    expect(saveReturn).toHaveBeenCalledWith(5, expect.objectContaining({ items: [{ saleItemId: 1, quantity: 1 }] }), 4);
     expect(fiscalizeReturn).toHaveBeenCalledWith({ id: RETURN_ID });
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -61,7 +61,7 @@ describe('SaleReturnsService fiscalization', () => {
   it('stores FISCALIZED with the fiscal id on success', async () => {
     fiscalizeReturn.mockResolvedValue({ status: 'FISCALIZED', fiscalId: 'abc-1' });
 
-    const result = await service.create(5, body);
+    const result = await service.create(5, body, 4);
 
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ fiscalStatus: 'FISCALIZED', fiscalId: 'abc-1' }) }),
@@ -72,7 +72,7 @@ describe('SaleReturnsService fiscalization', () => {
   it('AC-20: when fiscalizeReturn throws, the return is marked FAILED and still returned, not thrown', async () => {
     fiscalizeReturn.mockRejectedValue(new Error('PRRO down'));
 
-    const result = await service.create(5, body);
+    const result = await service.create(5, body, 4);
 
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -87,16 +87,69 @@ describe('SaleReturnsService fiscalization', () => {
   it('does not fiscalize when the transaction fails', async () => {
     saveReturn.mockRejectedValue(new Error('rolled back'));
 
-    await expect(service.create(5, body)).rejects.toThrow('rolled back');
+    await expect(service.create(5, body, 4)).rejects.toThrow('rolled back');
 
     expect(fiscalizeReturn).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
 
   it('validates the request shape before touching the DB or fiscalization', async () => {
-    await expect(service.create(5, { items: [] })).rejects.toThrow('Виберіть хоча б одну позицію');
+    await expect(service.create(5, { items: [] }, 4)).rejects.toThrow('Виберіть хоча б одну позицію');
 
     expect(saveReturn).not.toHaveBeenCalled();
     expect(fiscalizeReturn).not.toHaveBeenCalled();
+  });
+
+  it('AC-18: passes the id of the current user to the transaction', async () => {
+    fiscalizeReturn.mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
+
+    await service.create(5, body, 9);
+
+    expect(saveReturn).toHaveBeenCalledWith(5, expect.anything(), 9);
+  });
+
+  it('AC-18: the returned return carries userName, loaded with include user { select: { name } }', async () => {
+    fiscalizeReturn.mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
+    update.mockImplementation(({ where, data }: { where: { id: number }; data: Record<string, unknown> }) =>
+      Promise.resolve({
+        id: where.id,
+        saleId: 5,
+        total: '10.00',
+        paymentMethod: 'CARD',
+        comment: null,
+        createdAt: new Date('2026-12-01T10:00:00Z'),
+        fiscalId: null,
+        ...data,
+        user: { name: 'Іван' },
+        items: [],
+      }),
+    );
+
+    const result = await service.create(5, body, 9);
+
+    expect(update.mock.calls[0][0].include.user).toEqual({ select: { name: true } });
+    expect(result.userName).toBe('Іван');
+  });
+
+  it('AC-19: userName is null when the return has no author', async () => {
+    fiscalizeReturn.mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
+    update.mockImplementation(({ where }: { where: { id: number } }) =>
+      Promise.resolve({
+        id: where.id,
+        saleId: 5,
+        total: '10.00',
+        paymentMethod: 'CARD',
+        comment: null,
+        createdAt: new Date('2026-12-01T10:00:00Z'),
+        fiscalStatus: 'SKIPPED',
+        fiscalId: null,
+        user: null,
+        items: [],
+      }),
+    );
+
+    const result = await service.create(5, body, 9);
+
+    expect(result.userName).toBeNull();
   });
 });

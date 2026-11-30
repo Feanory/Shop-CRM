@@ -8,6 +8,7 @@ import { SalesTable } from './SalesTable';
 const makeSaleListItem = (overrides: Partial<SaleListItem> = {}): SaleListItem => ({
   id: 101,
   createdAt: '2026-11-13T10:05:00.000Z',
+  sellerName: null,
   source: 'POS',
   total: '440.00',
   paymentMethod: 'CARD',

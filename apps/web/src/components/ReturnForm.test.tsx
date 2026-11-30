@@ -28,6 +28,7 @@ const makeSale = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   paymentMethod: 'CARD',
   fiscalStatus: 'FISCALIZED',
   fiscalId: 'abc',
+  sellerName: null,
   customerPhone: null,
   returnStatus: 'NONE',
   returnable: true,

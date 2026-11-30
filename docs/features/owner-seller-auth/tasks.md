@@ -183,7 +183,7 @@ Definition of done: unit-тести: заголовок є з токеном і 
 
 ---
 
-### [ ] T-11 Sale and return author
+### [x] T-11 Sale and return author
 Залежить від: T-09 · Закриває: AC-17, AC-18, AC-19, AC-20 (API)
 Файли:
 - `packages/shared/src/index.ts` (`SaleListItem.sellerName`, `SaleDetail.sellerName`, `SaleReturn.userName`: `string | null`)

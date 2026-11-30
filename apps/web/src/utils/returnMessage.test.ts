@@ -11,6 +11,7 @@ const makeReturn = (fiscalStatus: FiscalStatus): SaleReturn => ({
   fiscalStatus,
   fiscalId: null,
   comment: null,
+  userName: null,
   items: [],
 });
 

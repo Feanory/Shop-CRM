@@ -119,6 +119,7 @@ export interface SaleListItem {
   total: string;
   paymentMethod: PaymentMethod;
   returnStatus: ReturnStatus;
+  sellerName: string | null;
 }
 
 export interface SaleDetailItem {
@@ -149,6 +150,7 @@ export interface SaleReturn {
   fiscalStatus: FiscalStatus;
   fiscalId: string | null;
   comment: string | null;
+  userName: string | null;
   items: SaleReturnItem[];
 }
 
@@ -165,6 +167,7 @@ export interface SaleDetail {
   customerPhone: string | null;
   returnStatus: ReturnStatus;
   returnable: boolean;
+  sellerName: string | null;
   items: SaleDetailItem[];
   returns: SaleReturn[];
 }
