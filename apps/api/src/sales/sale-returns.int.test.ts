@@ -240,6 +240,38 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     expect(otherItem.returnedQuantity).toBe(0);
   });
 
+  describe('AC-12 order: every line is checked against the sale before stock checks', () => {
+    const cases = [
+      { name: '[over-quantity line, foreign line]', foreignFirst: false },
+      { name: '[foreign line, over-quantity line]', foreignFirst: true },
+    ];
+
+    it.each(cases)('$name gives 400 "Позиція не з цього чека", not 409, and writes nothing', async ({ foreignFirst }) => {
+      const { sale, items, products } = await createSale([
+        { sku: 'A', name: 'Товар А', price: '10.00', quantity: 2, stock: 4 },
+      ]);
+      const other = await createSale([{ sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 6 }]);
+      const overQuantity = { saleItemId: items[0].id, quantity: 3 };
+      const foreign = { saleItemId: other.items[0].id, quantity: 1 };
+      const requestItems = foreignFirst ? [foreign, overQuantity] : [overQuantity, foreign];
+
+      const error = await service.create(sale.id, { items: requestItems }).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
+      expect((error as BadRequestException).getResponse()).toMatchObject({ message: 'Позиція не з цього чека' });
+      expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
+      const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
+      expect(product.stock).toBe(4);
+      const otherProduct = await prisma.product.findUniqueOrThrow({ where: { id: other.products[0].id } });
+      expect(otherProduct.stock).toBe(6);
+      const savedItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: items[0].id } });
+      expect(savedItem.returnedQuantity).toBe(0);
+      const otherItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: other.items[0].id } });
+      expect(otherItem.returnedQuantity).toBe(0);
+    });
+  });
+
   it('stage 1: an empty request to a missing sale gets the request-shape error, not 404', async () => {
     const error = await service.create(9999, { items: [] }).catch((caught: unknown) => caught);
 

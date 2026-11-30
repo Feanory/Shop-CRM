@@ -131,6 +131,14 @@ export class SaleReturnsService {
     locked: LockedSaleItem[],
     request: ValidatedReturnRequest,
   ): ReturnLine[] {
+    for (const requested of request.items) {
+      const inSale = sale.items.some((item) => item.id === requested.saleItemId);
+      const inLocked = locked.some((item) => item.id === requested.saleItemId);
+      if (!inSale || !inLocked) {
+        throw new BadRequestException('Позиція не з цього чека');
+      }
+    }
+
     const lines: ReturnLine[] = [];
     for (const requested of request.items) {
       const saleItem = sale.items.find((item) => item.id === requested.saleItemId);

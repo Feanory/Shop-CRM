@@ -234,7 +234,7 @@ Definition of done: тест вводить у поле більше за зал
 Контекст: [review.md#Ітерація 1, 2] якщо `createSaleReturn` успішний, а `getSale` після нього падає, продавець бачить `notifyError` замість успіху і може провести повернення вдруге.
 Definition of done: тест — `createSaleReturn` ок, `getSale` падає → модалка закрита, `notifySuccess` з текстом AC-4 показано, помилку перезавантаження показано окремо (`notifyError`), `handleReturn` повертає `true`.
 
-### [ ] T-18 (review 1.3) Check that all lines belong to the sale before stock checks
+### [x] T-18 (review 1.3) Check that all lines belong to the sale before stock checks
 Залежить від: T-05 · Закриває: AC-12, порядок перевірок із contracts.md
 Файли: `apps/api/src/sales/sale-returns.service.ts`, `apps/api/src/sales/sale-returns.int.test.ts`
 Контекст: [review.md#Ітерація 1, 3] [contracts.md#POST, таблиця] рядок 7 («Позиція не з цього чека») перевіряється для всіх позицій раніше за рядки 8–9 (409).
