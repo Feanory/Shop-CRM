@@ -78,7 +78,7 @@ Definition of done: int-тест: `resolve` повертає користува�
 
 ---
 
-### [ ] T-05 Users service
+### [x] T-05 Users service
 Залежить від: T-03, T-04 · Закриває: AC-21, AC-22, AC-23, AC-23a, AC-24a, AC-25, AC-26, AC-27, AC-28, AC-29 (логіка)
 Файли:
 - `apps/api/src/auth/users.service.ts` + `users.service.test.ts`
