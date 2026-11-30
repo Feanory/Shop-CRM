@@ -97,27 +97,48 @@ export class ReportsService {
     };
   }
 
-  /** Revenue and receipt count per local day. */
   /**
    * Receipts, discounts, revenue, cost and gross profit per local day.
    * Revenue is what was paid (after discounts); cost is the purchase price at the moment of sale.
+   * Returns count on the day of the return, as negative revenue and cost (ADR 0002); a day with
+   * only returns shows up with 0 receipts.
    */
   salesByDay(from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
     return this.prisma.$queryRaw`
-      SELECT to_char((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
-             COUNT(*)::int AS receipts,
-             SUM(s.discount) AS discount,
-             SUM(s.total) AS revenue,
-             SUM(c.cost) AS cost,
-             SUM(s.total - c.cost) AS profit
-      FROM "Sale" s
-      JOIN (
-        SELECT "saleId", SUM("unitCost" * quantity) AS cost
-        FROM "SaleItem"
-        GROUP BY "saleId"
-      ) c ON c."saleId" = s.id
-      WHERE s."createdAt" BETWEEN ${start} AND ${end}
+      SELECT day,
+             SUM(receipts)::int AS receipts,
+             SUM(discount) AS discount,
+             SUM(revenue) AS revenue,
+             SUM(cost) AS cost,
+             SUM(revenue - cost) AS profit
+      FROM (
+        SELECT to_char((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
+               1 AS receipts,
+               s.discount AS discount,
+               s.total AS revenue,
+               c.cost AS cost
+        FROM "Sale" s
+        JOIN (
+          SELECT "saleId", SUM("unitCost" * quantity) AS cost
+          FROM "SaleItem"
+          GROUP BY "saleId"
+        ) c ON c."saleId" = s.id
+        WHERE s."createdAt" BETWEEN ${start} AND ${end}
+        UNION ALL
+        SELECT to_char((r."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${STORE_TIME_ZONE}, 'YYYY-MM-DD') AS day,
+               0 AS receipts,
+               0 AS discount,
+               -r.total AS revenue,
+               -rc.cost AS cost
+        FROM "SaleReturn" r
+        JOIN (
+          SELECT "returnId", SUM("unitCost" * quantity) AS cost
+          FROM "SaleReturnItem"
+          GROUP BY "returnId"
+        ) rc ON rc."returnId" = r.id
+        WHERE r."createdAt" BETWEEN ${start} AND ${end}
+      ) t
       GROUP BY day
       ORDER BY day`;
   }
@@ -126,21 +147,39 @@ export class ReportsService {
    * Units, discounts, revenue, cost and gross profit per brand or category.
    * Revenue is what was paid: each line stores its whole discount (own + share of the receipt discount).
    * Cost is the purchase price at the moment of sale.
+   * Returned lines in the period are subtracted from their product's group (discount stays as sold).
    */
   salesByGroup(groupBy: ReportGroup | undefined, from?: string, to?: string) {
     const { start, end } = resolveReportPeriod(from, to);
     const column = groupColumn(groupBy, 'p');
     return this.prisma.$queryRaw`
       SELECT COALESCE(${column}, '—') AS "group",
-             SUM(si.quantity)::int AS quantity,
-             SUM(si.discount) AS discount,
-             SUM(si.price * si.quantity - si.discount) AS revenue,
-             SUM(si."unitCost" * si.quantity) AS cost,
-             SUM(si.price * si.quantity - si.discount - si."unitCost" * si.quantity) AS profit
-      FROM "SaleItem" si
-      JOIN "Sale" s ON s.id = si."saleId"
-      JOIN "Product" p ON p.id = si."productId"
-      WHERE s."createdAt" BETWEEN ${start} AND ${end}
+             SUM(l.quantity)::int AS quantity,
+             SUM(l.discount) AS discount,
+             SUM(l.revenue) AS revenue,
+             SUM(l.cost) AS cost,
+             SUM(l.revenue - l.cost) AS profit
+      FROM (
+        SELECT si."productId" AS "productId",
+               si.quantity AS quantity,
+               si.discount AS discount,
+               si.price * si.quantity - si.discount AS revenue,
+               si."unitCost" * si.quantity AS cost
+        FROM "SaleItem" si
+        JOIN "Sale" s ON s.id = si."saleId"
+        WHERE s."createdAt" BETWEEN ${start} AND ${end}
+        UNION ALL
+        SELECT si."productId" AS "productId",
+               -ri.quantity AS quantity,
+               0 AS discount,
+               -ri.amount AS revenue,
+               -ri."unitCost" * ri.quantity AS cost
+        FROM "SaleReturnItem" ri
+        JOIN "SaleReturn" r ON r.id = ri."returnId"
+        JOIN "SaleItem" si ON si.id = ri."saleItemId"
+        WHERE r."createdAt" BETWEEN ${start} AND ${end}
+      ) l
+      JOIN "Product" p ON p.id = l."productId"
       GROUP BY 1
       ORDER BY revenue DESC`;
   }

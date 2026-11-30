@@ -182,12 +182,216 @@ describe('ReportsService with returns (PostgreSQL)', () => {
     });
   });
 
-  // T-09 adds the salesByDay and salesByGroup scenarios here, reusing the AC-21 data.
+  const money = (value: unknown) => Number(value).toFixed(2);
+
+  /** The AC-21 data: a sale of 2 creams on 1 Dec, a return of 1 on 5 Dec. */
+  const seedAc21 = async () => {
+    const cream = await createProduct('CREAM-1', 'Крем');
+    await prisma.product.update({ where: { id: cream.id }, data: { brand: 'Бренд' } });
+    const sale = await createSale(SALE_AT, [{ productId: cream.id, quantity: 2, price: '150.00' }]);
+    await createReturn(sale.id, sale.items[0].id, 1, '150.00', RETURN_AT);
+    return { cream, sale };
+  };
+
+  const dayRow = (rows: any[], day: string) => {
+    const row = rows.find((candidate) => candidate.day === day);
+    expect(row, `row for ${day}`).toBeDefined();
+    return {
+      receipts: Number(row.receipts),
+      discount: money(row.discount),
+      revenue: money(row.revenue),
+      cost: money(row.cost),
+      profit: money(row.profit),
+    };
+  };
+
   describe('salesByDay', () => {
-    it.todo('AC-21: see T-09');
+    it('AC-21: 1 Dec shows the sale, 5 Dec shows the return as negative revenue, cost and profit', async () => {
+      await seedAc21();
+
+      const rows = (await service.salesByDay(DEC_1_START, DEC_5_END)) as any[];
+
+      expect(rows.map((row) => row.day)).toEqual(['2026-12-01', '2026-12-05']);
+      expect(dayRow(rows, '2026-12-01')).toEqual({
+        receipts: 1,
+        discount: '0.00',
+        revenue: '300.00',
+        cost: '160.00',
+        profit: '140.00',
+      });
+      expect(dayRow(rows, '2026-12-05')).toEqual({
+        receipts: 0,
+        discount: '0.00',
+        revenue: '-150.00',
+        cost: '-80.00',
+        profit: '-70.00',
+      });
+    });
+
+    it('AC-21: the rows add up to 150 revenue, 80 cost and 70 profit', async () => {
+      await seedAc21();
+
+      const rows = (await service.salesByDay(DEC_1_START, DEC_5_END)) as any[];
+
+      const sum = (key: string) => rows.reduce((total, row) => total + Number(row[key]), 0).toFixed(2);
+      expect(sum('revenue')).toBe('150.00');
+      expect(sum('cost')).toBe('80.00');
+      expect(sum('profit')).toBe('70.00');
+    });
+
+    it('edge: a sale and a return on the same day net in one row', async () => {
+      const { sale } = await seedAc21();
+      // A second return of the remaining unit, on 1 Dec 14:00 Kyiv, same day as the sale.
+      await createReturn(sale.id, sale.items[0].id, 1, '150.00', new Date('2026-12-01T12:00:00.000Z'));
+
+      const rows = (await service.salesByDay(DEC_1_START, DEC_1_END)) as any[];
+
+      expect(rows).toHaveLength(1);
+      expect(dayRow(rows, '2026-12-01')).toEqual({
+        receipts: 1,
+        discount: '0.00',
+        revenue: '150.00',
+        cost: '80.00',
+        profit: '70.00',
+      });
+    });
+
+    it('edge: a return just after 22:00Z on 4 Dec counts on 5 Dec, just before it on 4 Dec', async () => {
+      const cream = await createProduct('CREAM-1', 'Крем');
+      const sale = await createSale(SALE_AT, [{ productId: cream.id, quantity: 2, price: '150.00' }]);
+      const itemId = sale.items[0].id;
+      await createReturn(sale.id, itemId, 1, '150.00', new Date('2026-12-04T21:59:00.000Z')); // 4 Dec 23:59 Kyiv
+      await createReturn(sale.id, itemId, 1, '150.00', new Date('2026-12-04T22:00:30.000Z')); // 5 Dec 00:00:30 Kyiv
+
+      const rows = (await service.salesByDay(DEC_1_START, DEC_5_END)) as any[];
+
+      expect(rows.map((row) => row.day)).toEqual(['2026-12-01', '2026-12-04', '2026-12-05']);
+      expect(dayRow(rows, '2026-12-04').revenue).toBe('-150.00');
+      expect(dayRow(rows, '2026-12-05')).toEqual({
+        receipts: 0,
+        discount: '0.00',
+        revenue: '-150.00',
+        cost: '-80.00',
+        profit: '-70.00',
+      });
+    });
+
+    it('edge: a day with a discounted sale keeps its discount after a return on another day', async () => {
+      const cream = await createProduct('CREAM-1', 'Крем');
+      const sale = await prisma.sale.create({
+        data: {
+          source: 'POS',
+          subtotal: '300.00',
+          discount: '10.00',
+          total: '290.00',
+          paymentMethod: 'CASH',
+          createdAt: SALE_AT,
+          items: {
+            create: [{ productId: cream.id, quantity: 2, price: '150.00', unitCost: '80.00', discount: '10.00' }],
+          },
+        },
+        include: { items: true },
+      });
+      await createReturn(sale.id, sale.items[0].id, 1, '145.00', RETURN_AT);
+
+      const rows = (await service.salesByDay(DEC_1_START, DEC_5_END)) as any[];
+
+      expect(dayRow(rows, '2026-12-01').discount).toBe('10.00');
+      expect(dayRow(rows, '2026-12-05')).toEqual({
+        receipts: 0,
+        discount: '0.00',
+        revenue: '-145.00',
+        cost: '-80.00',
+        profit: '-65.00',
+      });
+    });
+
+    it('edge: no sales and no returns gives no rows', async () => {
+      await expect(service.salesByDay(DEC_1_START, DEC_5_END)).resolves.toEqual([]);
+    });
   });
 
   describe('salesByGroup', () => {
-    it.todo('AC-22: see T-09');
+    const groupRow = (rows: any[], group: string) => {
+      const row = rows.find((candidate) => candidate.group === group);
+      expect(row, `group ${group}`).toBeDefined();
+      return {
+        quantity: Number(row.quantity),
+        discount: money(row.discount),
+        revenue: money(row.revenue),
+        cost: money(row.cost),
+        profit: money(row.profit),
+      };
+    };
+
+    it('AC-22: 1-5 Dec the brand group nets the return out of quantity, revenue, cost and profit', async () => {
+      await seedAc21();
+
+      const rows = (await service.salesByGroup('brand', DEC_1_START, DEC_5_END)) as any[];
+
+      expect(rows).toHaveLength(1);
+      expect(groupRow(rows, 'Бренд')).toEqual({
+        quantity: 1,
+        discount: '0.00',
+        revenue: '150.00',
+        cost: '80.00',
+        profit: '70.00',
+      });
+    });
+
+    it('AC-22: 5 Dec alone shows the return as negative quantity, revenue, cost and profit', async () => {
+      await seedAc21();
+
+      const rows = (await service.salesByGroup('brand', DEC_5_START, DEC_5_END)) as any[];
+
+      expect(groupRow(rows, 'Бренд')).toEqual({
+        quantity: -1,
+        discount: '0.00',
+        revenue: '-150.00',
+        cost: '-80.00',
+        profit: '-70.00',
+      });
+    });
+
+    it('AC-22: a discounted sale line keeps its discount in the group after a partial return', async () => {
+      const cream = await createProduct('CREAM-1', 'Крем');
+      await prisma.product.update({ where: { id: cream.id }, data: { brand: 'Бренд' } });
+      const sale = await prisma.sale.create({
+        data: {
+          source: 'POS',
+          subtotal: '300.00',
+          discount: '10.00',
+          total: '290.00',
+          paymentMethod: 'CASH',
+          createdAt: SALE_AT,
+          items: {
+            create: [{ productId: cream.id, quantity: 2, price: '150.00', unitCost: '80.00', discount: '10.00' }],
+          },
+        },
+        include: { items: true },
+      });
+      await createReturn(sale.id, sale.items[0].id, 1, '145.00', RETURN_AT);
+
+      const rows = (await service.salesByGroup('brand', DEC_1_START, DEC_5_END)) as any[];
+
+      expect(groupRow(rows, 'Бренд')).toEqual({
+        quantity: 1,
+        discount: '10.00',
+        revenue: '145.00',
+        cost: '80.00',
+        profit: '65.00',
+      });
+    });
+
+    it('edge: a product without a brand is grouped under the dash, returns included', async () => {
+      const cream = await createProduct('CREAM-1', 'Крем');
+      const sale = await createSale(SALE_AT, [{ productId: cream.id, quantity: 2, price: '150.00' }]);
+      await createReturn(sale.id, sale.items[0].id, 1, '150.00', RETURN_AT);
+
+      const rows = (await service.salesByGroup('brand', DEC_1_START, DEC_5_END)) as any[];
+
+      expect(rows).toHaveLength(1);
+      expect(groupRow(rows, '—').quantity).toBe(1);
+    });
   });
 });

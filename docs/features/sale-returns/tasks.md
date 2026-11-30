@@ -124,7 +124,7 @@ Definition of done: інтеграційний тест зі сценарієм 
 
 ---
 
-### [ ] T-09 Sales by day and by group with returns
+### [x] T-09 Sales by day and by group with returns
 Залежить від: T-05 · Закриває: AC-21, AC-22
 Файли: `apps/api/src/reports/reports.service.ts` (`salesByDay`, `salesByGroup`), тести `reports-returns.int.test.ts`
 
