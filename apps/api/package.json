@@ -13,6 +13,7 @@
     "prisma:studio": "prisma studio",
     "import:torgsoft": "nest build && node dist/torgsoft-import/main.js",
     "import:torgsoft-sales": "nest build && node dist/torgsoft-import/sales-main.js",
+    "user:set-password": "nest build && node dist/cli/set-password-main.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:int": "vitest run -c vitest.int.config.ts"

@@ -95,7 +95,7 @@ Definition of done: int-тести на кожну помилку і побіч�
 
 ---
 
-### [ ] T-06 Startup checks, first owner and set-password CLI
+### [x] T-06 Startup checks, first owner and set-password CLI
 Залежить від: T-05 · Закриває: AC-30, AC-31, AC-32, AC-32a, AC-36
 Файли:
 - `apps/api/src/auth/startup-config.ts` + `startup-config.test.ts` (чиста перевірка env)
