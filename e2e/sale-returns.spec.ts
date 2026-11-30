@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { apiContext, loginBrowser } from './auth.js';
 
 interface CreatedProduct {
   id: number;
@@ -39,7 +40,9 @@ const openFromMenu = async (page: Page, label: string) => {
   await page.getByRole('navigation').getByText(label, { exact: true }).click();
 };
 
-test('sale, partial return, stock and report', async ({ page, request }) => {
+test('sale, partial return, stock and report', async ({ page, context, playwright }) => {
+  const request = await apiContext(playwright);
+  await loginBrowser(context, request);
   const productName = `E2E Парфум ${Date.now()}`;
 
   // Arrange: product 150.00 with stock 5, sale of 3 with a line discount of 10 -> 3 * 150 - 10 = 440.00

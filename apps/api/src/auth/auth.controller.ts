@@ -1,10 +1,8 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, Post, Res, UseGuards } from '@nestjs/common';
-import { AUTH_CONFIG, AuthGuard, type AuthConfig } from './auth.guard.js';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
+import { AUTH_CONFIG, type AuthConfig } from './auth.guard.js';
 import { CurrentPrincipal, Public } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
 import { AuthService } from './auth.service.js';
-import { CsrfGuard } from './csrf.guard.js';
-import { RolesGuard } from './roles.guard.js';
 import { clearedSessionCookie, sessionCookie } from './session-cookie.js';
 import { SessionsService } from './sessions.service.js';
 import { UsersService } from './users.service.js';
@@ -25,7 +23,6 @@ const requireUserPrincipal = (principal: Principal): UserPrincipal => {
 };
 
 @Controller('auth')
-@UseGuards(AuthGuard, CsrfGuard, RolesGuard)
 export class AuthController {
   constructor(
     private readonly auth: AuthService,

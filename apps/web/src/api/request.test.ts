@@ -14,8 +14,29 @@ describe('request', () => {
 
     await expect(request('/health')).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledWith('/api/health', {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'crm' },
     });
+  });
+
+  it('sends X-Requested-With: crm and keeps Content-Type', async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+
+    await request('/products');
+
+    const headers = fetchMock.mock.calls[0][1].headers;
+    expect(headers['X-Requested-With']).toBe('crm');
+    expect(headers['Content-Type']).toBe('application/json');
+  });
+
+  it('keeps X-Requested-With and Content-Type when the caller passes its own headers', async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+
+    await request('/sales', { method: 'POST', body: '{}', headers: { 'X-Custom': '1' } });
+
+    const headers = fetchMock.mock.calls[0][1].headers;
+    expect(headers['X-Requested-With']).toBe('crm');
+    expect(headers['Content-Type']).toBe('application/json');
+    expect(headers['X-Custom']).toBe('1');
   });
 
   it('passes method and body', async () => {

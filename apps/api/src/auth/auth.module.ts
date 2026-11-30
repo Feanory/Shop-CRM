@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { AUTH_CONFIG, AuthGuard } from './auth.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -20,6 +21,9 @@ import { UsersService } from './users.service.js';
     AuthGuard,
     CsrfGuard,
     RolesGuard,
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: CsrfGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
     { provide: AUTH_CONFIG, useFactory: () => readAuthEnv(process.env) },
   ],
   exports: [SessionsService, AUTH_CONFIG],

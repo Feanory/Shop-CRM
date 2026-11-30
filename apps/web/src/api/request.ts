@@ -4,8 +4,8 @@
  */
 export const request = async <T,>(path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`/api${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...init,
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'crm', ...init?.headers },
   });
 
   if (!response.ok) {

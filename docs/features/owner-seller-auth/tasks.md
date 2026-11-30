@@ -154,7 +154,7 @@ Definition of done: unit-тести контролерів (мок сервіс�
 
 ---
 
-### [ ] T-09 Switch on the global guards
+### [x] T-09 Switch on the global guards
 Залежить від: T-06, T-08 · Закриває: AC-7 (увесь API), AC-8 (механізм для всіх роутів)
 Файли:
 - `apps/api/src/app.module.ts` (`APP_GUARD` × 3 у порядку Auth → Csrf → Roles; прибрати `@UseGuards` з T-08)
