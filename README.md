@@ -28,6 +28,8 @@ npm run test:int -w api  # API integration tests on a real Postgres (Testcontain
 npm run test:e2e         # Playwright end-to-end tests on their own Postgres, ports 3100/5174 (needs Docker)
 ```
 
+Set `OWNER_LOGIN` and `OWNER_PASSWORD` in `.env` before the first start: the API creates the first owner from them when the database has no users. Then sign in at http://localhost:5173.
+
 Add test products with `npm run db:studio` or the form on the «Товари» (Products) tab. Real catalogs and sales history can be imported from Torgsoft exports with `npm run import:torgsoft -w api` and `npm run import:torgsoft-sales -w api`.
 
 ## Deployment (Docker + Coolify)
@@ -45,9 +47,18 @@ Only `web` is exposed.
 4. New Resource → the repository → Build Pack **Docker Compose** → file `/docker-compose.prod.yml`.
 5. Environment variables:
    - `BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD` are required; `web` does not start without them.
+   - `OWNER_LOGIN` and `OWNER_PASSWORD`: the first owner, created on the first start (min 8 characters). Not needed after that.
+   - `COOKIE_SECURE`: `true` when the site is served over HTTPS.
+   - `MCP_API_TOKEN`: only if the MCP server must reach the API (see below).
    - `CHECKBOX_*` only if needed.
    - Coolify generates `SERVICE_PASSWORD_POSTGRES` and the domain (`*.sslip.io`) itself.
 6. Deploy. Turn on Postgres backups in Coolify (service `db` → Backups).
+
+### Sign-in, password recovery, MCP token
+
+- First login: use `OWNER_LOGIN` / `OWNER_PASSWORD`. The owner then adds sellers on the users screen.
+- Forgotten password: run the CLI in the API container, `docker exec <api-container> node dist/cli/set-password-main.js <login> <password> [--owner]`. Locally: `npm run user:set-password -w api -- <login> <password> [--owner]`. It sets the password, enables the user and signs them out everywhere; `--owner` also makes them an owner.
+- MCP server: set `MCP_API_TOKEN` to the same value in the API and MCP env. The MCP server sends it as `X-Api-Token` (read-only access).
 
 Check the build locally: `docker compose -f docker-compose.prod.yml build`.
 
@@ -75,6 +86,7 @@ Coolify watches the `production` branch. After a push to `main`, once every chec
   - top products, discounts, stock value, low stock, dead stock, stock movements journal;
   - returns are counted on the day they happen.
 - **Torgsoft import:** products, stock and sales history from Torgsoft exports.
+- **Authorization (owner / seller):** cookie sessions, owner-only screens and routes, cost and profit hidden from sellers, user management, API token for MCP. See [ADR 0003](docs/adr/0003-auth.md).
 - **Fiscalization:** a stub for Checkbox PRRO (`FiscalService`). A sale or return is saved even when the PRRO is down.
 - **MCP server:** read-only tools `search_products`, `low_stock` and `sales_summary`.
 
@@ -83,7 +95,6 @@ Coolify watches the `production` branch. After a push to `main`, once every chec
 **Store**
 - [ ] Checkbox PRRO: cashier login, shifts, fiscal receipts and return receipts
 - [ ] Customer bonus program
-- [ ] Authorization (owner / seller)
 
 **Horoshop (online store)**
 - [ ] Push stock and prices to the website (cron)
@@ -102,3 +113,4 @@ Coolify watches the `production` branch. After a push to `main`, once every chec
 - **AI only reads and suggests.** A person confirms any write to the database (human in the loop).
 - **The MCP server goes through the REST API**, not straight to the database, so business rules live in one place.
 - **Returns** (separate tables, a row lock against concurrent returns, cumulative refund rounding, reporting by return date): [ADR 0002](docs/adr/0002-sale-returns.md).
+- **Authorization** (sessions, roles, cost redaction, MCP token): [ADR 0003](docs/adr/0003-auth.md).

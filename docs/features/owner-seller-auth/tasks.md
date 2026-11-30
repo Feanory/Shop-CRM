@@ -370,7 +370,7 @@ Definition of done: `npm run test:e2e` зелений.
 
 ---
 
-### [ ] T-25 Config, docs and architecture map
+### [x] T-25 Config, docs and architecture map
 Залежить від: T-24 · Закриває: NFR (документація змінних), AC-30/AC-33 (як налаштувати)
 Файли: `docker-compose.prod.yml`, `.env.example`, `README.md`, `apps/web/nginx/default.conf` (коментар), `docs/architecture-map.md`, `CLAUDE.md` (рядок про auth у Rules)
 
