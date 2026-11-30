@@ -61,7 +61,7 @@ Definition of done: unit-тести: хеш перевіряється, чужи
 
 ---
 
-### [ ] T-04 Session store
+### [x] T-04 Session store
 Залежить від: T-02 · Закриває: AC-4, AC-24b (роль читається з `User` при кожному `resolve`), основа для AC-5, AC-25, AC-26, AC-29
 Файли:
 - `apps/api/src/auth/session-cookie.ts` + `session-cookie.test.ts` (розбір `Cookie`, побудова `Set-Cookie`)
