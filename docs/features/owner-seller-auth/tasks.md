@@ -13,7 +13,7 @@
 
 ## Поставка A
 
-### [ ] T-01 Shared auth types
+### [x] T-01 Shared auth types
 Залежить від: — · Закриває: основа для AC-1, AC-21…AC-29
 Файли: `packages/shared/src/index.ts`
 

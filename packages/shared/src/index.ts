@@ -309,3 +309,57 @@ export interface StocktakeListQuery {
   page?: number;
   pageSize?: number;
 }
+
+/** User role: the owner sees everything, the seller has restricted access. */
+export type Role = 'OWNER' | 'SELLER';
+
+/** GET /api/auth/me, POST /api/auth/login */
+export interface CurrentUser {
+  id: number;
+  name: string;
+  login: string;
+  role: Role;
+}
+
+/** A row of GET /api/users */
+export interface UserSummary extends CurrentUser {
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** Body of POST /api/auth/login. */
+export interface LoginRequest {
+  login: string;
+  password: string;
+}
+
+/** Body of POST /api/auth/password. */
+export interface ChangeOwnPasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Body of POST /api/users. */
+export interface CreateUserRequest {
+  name: string;
+  login: string;
+  password: string;
+  role: Role;
+}
+
+/** Body of PATCH /api/users/:id. */
+export interface UpdateUserRequest {
+  name?: string;
+  role?: Role;
+  isActive?: boolean;
+}
+
+/** Body of PUT /api/users/:id/password. */
+export interface SetUserPasswordRequest {
+  password: string;
+}
+
+/** Answer of actions that return no data. */
+export interface OkResponse {
+  ok: true;
+}
