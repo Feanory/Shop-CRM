@@ -275,7 +275,7 @@ Definition of done: page-тести (мок `api/users`): кожна дія ви
 
 ---
 
-### [ ] T-17 Author in sales list and receipt card
+### [x] T-17 Author in sales list and receipt card
 Залежить від: T-11, T-13 · Закриває: AC-17, AC-18, AC-19, AC-20 (UI)
 Файли: `apps/web/src/components/SalesTable.tsx` + test, `apps/web/src/components/SaleCard.tsx` + test
 

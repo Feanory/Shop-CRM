@@ -31,6 +31,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
             <Table.Th ta="right">Сума</Table.Th>
             <Table.Th>Оплата</Table.Th>
             <Table.Th>Джерело</Table.Th>
+            <Table.Th>Продавець</Table.Th>
             <Table.Th>Повернення</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -44,6 +45,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
               </Table.Td>
               <Table.Td>{paymentMethodLabel(sale.paymentMethod)}</Table.Td>
               <Table.Td>{saleSourceLabel(sale.source)}</Table.Td>
+              <Table.Td>{sale.sellerName ? sale.sellerName : '—'}</Table.Td>
               <Table.Td>
                 {sale.returnStatus !== 'NONE' && (
                   <Badge color={returnStatusColor(sale.returnStatus)} variant="light">
