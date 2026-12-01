@@ -28,7 +28,7 @@ describe('createCrmGet', () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
     vi.stubGlobal('fetch', fetchMock);
 
-    const get = createCrmGet('http://crm/api', 'secret-token');
+    const get = createCrmGet('http://crm/api', { token: 'secret-token' });
     await get('/products?q=');
 
     const [url, init] = fetchMock.mock.calls[0];
@@ -47,10 +47,32 @@ describe('createCrmGet', () => {
     expect(new Headers(init?.headers).has('X-Api-Token')).toBe(false);
   });
 
+  it('sends basic auth for the nginx in front of the API when credentials are given', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const get = createCrmGet('http://crm/api', { token: 'secret-token', basicAuth: 'crm:pa:ss' });
+    await get('/products?q=');
+
+    const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(headers.get('Authorization')).toBe(`Basic ${Buffer.from('crm:pa:ss').toString('base64')}`);
+    expect(headers.get('X-Api-Token')).toBe('secret-token');
+  });
+
+  it('sends no Authorization header without basic auth credentials', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const get = createCrmGet('http://crm/api', { token: 'secret-token' });
+    await get('/products?q=');
+
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has('Authorization')).toBe(false);
+  });
+
   it('AC-35: turns a 401 response into a CRM API 401 error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Unauthorized', { status: 401 })));
 
-    const get = createCrmGet('http://crm/api', 'bad-token');
+    const get = createCrmGet('http://crm/api', { token: 'bad-token' });
 
     await expect(get('/reports/summary?')).rejects.toThrow('CRM API 401: Unauthorized');
   });

@@ -1,12 +1,32 @@
 /** Reads JSON from the CRM REST API. */
 export type CrmGet = (path: string) => Promise<unknown>;
 
-export function createCrmGet(baseUrl: string, token?: string): CrmGet {
+export interface CrmAuth {
+  /** API token sent as X-Api-Token. */
+  token?: string;
+  /** "user:password" for the nginx basic auth in front of the API. */
+  basicAuth?: string;
+}
+
+function authHeaders(auth: CrmAuth): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (auth.token) {
+    headers['X-Api-Token'] = auth.token;
+  }
+  if (auth.basicAuth) {
+    headers.Authorization = `Basic ${Buffer.from(auth.basicAuth).toString('base64')}`;
+  }
+  return headers;
+}
+
+export function createCrmGet(baseUrl: string, auth: CrmAuth = {}): CrmGet {
+  const headers = authHeaders(auth);
+  const hasHeaders = Object.keys(headers).length > 0;
   return async function get(path) {
     const url = `${baseUrl}${path}`;
     let response: Response;
-    if (token) {
-      response = await fetch(url, { headers: { 'X-Api-Token': token } });
+    if (hasHeaders) {
+      response = await fetch(url, { headers });
     } else {
       response = await fetch(url);
     }

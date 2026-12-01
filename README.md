@@ -59,6 +59,7 @@ Only `web` is exposed.
 - First login: use `OWNER_LOGIN` / `OWNER_PASSWORD`. The owner then adds sellers on the users screen.
 - Forgotten password: run the CLI in the API container, `docker exec <api-container> node dist/cli/set-password-main.js <login> <password> [--owner]`. Locally: `npm run user:set-password -w api -- <login> <password> [--owner]`. It sets the password, enables the user and signs them out everywhere; `--owner` also makes them an owner.
 - MCP server: set `MCP_API_TOKEN` to the same value in the API and MCP env. The MCP server sends it as `X-Api-Token` (read-only access).
+  For production, also set `CRM_API_URL` to the public API URL and `CRM_BASIC_AUTH` to the nginx basic auth `user:password`; nginx checks it before the API checks the token.
 
 Check the build locally: `docker compose -f docker-compose.prod.yml build`.
 
