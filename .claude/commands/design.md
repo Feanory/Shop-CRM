@@ -15,6 +15,8 @@ Turn the approved spec into a design the tasks can be cut from. Do not write pro
    - Prisma changes: models, fields, enums, indexes, and what the migration does to existing rows.
    - Every endpoint: method, path, request DTO, response JSON (money as strings), status codes and error messages for each failure criterion.
    - Shared types that go into `packages/shared`.
+   - Production path: how each client (browser, MCP server, CI, scripts) reaches the API in production, through nginx basic auth and Tailscale Funnel, and what each layer needs from it.
+   - Every new env var: format rules and what happens when it is missing or invalid. Each invalid case gets its own startup error message, so a misconfigured deploy says what is wrong.
    - Link each item to the AC ids it serves.
 3. Write `docs/features/$ARGUMENTS/ux-flow.md` from the template if the feature has UI: screens, which Mantine components from the design-system inventory, states (loading, empty, error), and where `notifySuccess` / `notifyError` fire. A Mermaid flowchart is enough; no mockups.
 4. If the feature makes a decision that is hard to reverse or has real alternatives (data model, sync strategy, auth scheme), write the next ADR in `docs/adr/` (`000N-<topic>.md`, same format as `0001-stack.md`): context, options, decision, consequences and how to roll back.

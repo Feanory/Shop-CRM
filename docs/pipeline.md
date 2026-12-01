@@ -67,3 +67,7 @@ tests run with `npm run test:hooks` (also in CI).
 Templates are in [`docs/features/_template/`](features/_template/). After a feature ships,
 `spec.md`, `contracts.md` and the ADR stay as documentation; `tasks.md`, `test-plan.md` and
 `review.md` stay too, as the record of how it was built.
+
+After a hard feature ships, write `retro.md` in its folder: what worked, what got in the way, and
+the change to `.claude/` that each problem led to. The first one is
+[`owner-seller-auth/retro.md`](features/owner-seller-auth/retro.md).

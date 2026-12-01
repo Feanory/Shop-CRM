@@ -10,7 +10,7 @@ Feature: `$ARGUMENTS`
 Named `crm-review` so it does not clash with the built-in `/code-review`. That one hunts for general bugs in a diff; this one checks the diff against the feature's own spec and contracts.
 
 ## Steps
-1. Make sure every task in `docs/features/$ARGUMENTS/tasks.md` is marked done and the working tree is clean. If not, say what is missing and stop.
+1. Make sure every task in `docs/features/$ARGUMENTS/tasks.md` is marked done and the working tree is clean. If not, say what is missing and stop. Run `git fetch origin` so the reviewer diffs against an up-to-date `origin/main`.
 2. Run the `reviewer` subagent with the slug. Do not give it your own summary of the work: it must judge from the files and the diff alone.
 3. Read the new iteration it appended to `review.md` and report the verdict and findings to the owner.
 4. If the verdict is `changes requested`:

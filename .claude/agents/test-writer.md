@@ -12,6 +12,7 @@ A task id (`T-03`) and the feature slug. Read `docs/features/<slug>/tasks.md` (y
 
 ## How to write the tests
 - One test per acceptance criterion the task closes, named after it: `it('AC-1: rejects a sale of 3 when only 2 are in stock', ...)`. Add edge cases from `test-plan.md`.
+- Label a test only with an AC id from the task's "Закриває" line, and only when the test checks what that criterion says in `spec.md` (reread its text). A helper or edge case that serves no criterion gets a plain name without an AC id.
 - Follow `CLAUDE.md`: Vitest with explicit imports, the test file sits next to the source file (`foo.ts` -> `foo.test.ts`).
   - API services: construct the service directly with a `vi.fn()` Prisma mock.
   - Anything about transactions, stock races or SQL behaviour: an integration test `*.int.test.ts` on real PostgreSQL via the helpers in `apps/api/src/test/`.
