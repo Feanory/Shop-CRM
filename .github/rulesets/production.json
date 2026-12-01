@@ -1,5 +1,5 @@
 {
-  "name": "production: only CI moves it",
+  "name": "production: fast-forward only",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
@@ -7,10 +7,7 @@
   },
   "rules": [
     { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    { "type": "update" }
+    { "type": "non_fast_forward" }
   ],
-  "bypass_actors": [
-    { "actor_id": 15368, "actor_type": "Integration", "bypass_mode": "always" }
-  ]
+  "bypass_actors": []
 }

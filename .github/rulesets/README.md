@@ -5,7 +5,7 @@ GitHub branch rules for this repository, kept as code. GitHub only enforces rule
 | File | Branch | What it enforces |
 |---|---|---|
 | `main.json` | `main` (default branch) | Changes only through a pull request. Every CI check must be green: typecheck and unit tests, API integration tests, end-to-end tests, Docker image builds. No force pushes or deletion. No approving review is required, because this is a solo project. |
-| `production.json` | `production` | Nobody pushes to it except GitHub Actions (integration id 15368). The `Promote to production` job moves it to the tested commit, and Coolify deploys from it. It only fast-forwards and cannot be deleted. |
+| `production.json` | `production` | Only fast-forwards and cannot be deleted. The `Promote to production` job moves it to the tested commit, and Coolify deploys from it. A stricter "nobody but CI pushes" rule is not possible here: GitHub accepts GitHub Actions as a bypass actor only in organisation repositories, and this one belongs to a personal account. |
 
 Apply (or update) with the GitHub CLI:
 
