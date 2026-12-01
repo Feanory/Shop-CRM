@@ -67,7 +67,10 @@ CI (`.github/workflows/ci.yml`) runs on every PR and every push to `main`. It co
 - typecheck and unit tests;
 - integration tests on Postgres;
 - Playwright end-to-end tests;
-- builds of both Docker images.
+- builds of both Docker images;
+- Semgrep static analysis (TypeScript, Node, React, secrets, OWASP Top 10, Dockerfiles). Silence a false positive in place with `nosemgrep: <rule-id>` and a reason.
+
+The `main` ruleset requires every one of these checks before a PR can merge (see [.github/rulesets](.github/rulesets/README.md)).
 
 Coolify watches the `production` branch. After a push to `main`, once every check is green, the `Promote to production` job moves `production` to that commit, and only then does Coolify deploy. A red `main` never reaches production. Do not push to `production` by hand.
 

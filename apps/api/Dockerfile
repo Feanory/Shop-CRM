@@ -28,4 +28,6 @@ COPY --from=build /app/apps/api/prisma apps/api/prisma
 COPY --from=build /app/apps/api/prisma.config.ts apps/api/
 WORKDIR /app/apps/api
 EXPOSE 3000
+# The image ships read-only app files; run as the unprivileged user from the node image.
+USER node
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/main.js"]
