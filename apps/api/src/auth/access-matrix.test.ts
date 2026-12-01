@@ -7,7 +7,8 @@ import { SuppliersController } from '../suppliers/suppliers.controller.js';
 import { ReportsController } from '../reports/reports.controller.js';
 import { SalesController } from '../sales/sales.controller.js';
 import { UsersController } from './users.controller.js';
-import { ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
+import { AuthController } from './auth.controller.js';
+import { NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
 
 // Copy of contracts.md "Матриця доступу продавця до наявних роутів".
 // seller: 'allowed' = no Roles; 'owner' = Roles('OWNER') on handler or class.
@@ -108,5 +109,22 @@ describe('seller access matrix', () => {
       const listed = rows.filter((row) => row.controller === controller).map((row) => row.handler);
       expect(listed.sort(), controller.name).toEqual(methods.sort());
     }
+  });
+});
+
+describe('MCP access', () => {
+  it.each([
+    ['UsersController', UsersController],
+    ['AuthController', AuthController],
+  ])('AC-34: %s is marked @NoMcp()', (_name, controller) => {
+    expect(reflector.get(NO_MCP_KEY, controller)).toBe(true);
+  });
+
+  it.each([
+    ['ProductsController', ProductsController],
+    ['SalesController', SalesController],
+    ['ReportsController', ReportsController],
+  ])('%s stays readable for MCP (no @NoMcp())', (_name, controller) => {
+    expect(reflector.get(NO_MCP_KEY, controller)).toBeUndefined();
   });
 });

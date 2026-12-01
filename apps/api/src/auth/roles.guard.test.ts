@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Roles, SellerForbids } from './auth.decorators.js';
+import { NoMcp, Roles, SellerForbids } from './auth.decorators.js';
 import { RolesGuard } from './roles.guard.js';
 
 class Routes {
@@ -12,6 +12,18 @@ class Routes {
 
   @SellerForbids({ body: ['purchasePrice'], query: { sort: 'purchasePrice' } })
   products() {}
+}
+
+@NoMcp()
+class NoMcpController {
+  anything() {}
+}
+
+class HandlerNoMcp {
+  @NoMcp()
+  blocked() {}
+
+  open() {}
 }
 
 @Roles('OWNER')
@@ -69,26 +81,55 @@ describe('RolesGuard', () => {
       expect(() => guard.canActivate(contextFor({ principal: mcp, method }))).toThrow(ForbiddenException);
     });
 
-    it('AC-34: rejects GET /api/users', () => {
-      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/users' }))).toThrow(FORBIDDEN);
-    });
+    it.each(['/api/users', '/api/USERS', '/api/Users/', '/api/users/3', '/api/auth/me', '/api/AUTH/me'])(
+      'AC-34: rejects GET %s on a @NoMcp() controller regardless of path casing',
+      (path) => {
+        expect(() =>
+          guard.canActivate(
+            contextFor({ principal: mcp, path }, NoMcpController.prototype.anything, NoMcpController),
+          ),
+        ).toThrow(FORBIDDEN);
+      },
+    );
 
-    it('AC-34: rejects GET /api/users/3', () => {
-      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/users/3' }))).toThrow(FORBIDDEN);
-    });
-
-    it('AC-34: rejects GET /api/auth/me', () => {
-      expect(() => guard.canActivate(contextFor({ principal: mcp, path: '/api/auth/me' }))).toThrow(FORBIDDEN);
-    });
-
-    it('rejects POST /api/auth/logout', () => {
+    it('AC-34: rejects GET on a handler marked @NoMcp()', () => {
       expect(() =>
-        guard.canActivate(contextFor({ principal: mcp, method: 'POST', path: '/api/auth/logout' })),
+        guard.canActivate(
+          contextFor({ principal: mcp, path: '/api/whatever' }, HandlerNoMcp.prototype.blocked, HandlerNoMcp),
+        ),
       ).toThrow(FORBIDDEN);
     });
 
-    it('does not treat a path that merely starts with "users" as /api/users', () => {
-      expect(guard.canActivate(contextFor({ principal: mcp, path: '/api/usersettings' }))).toBe(true);
+    it('AC-34: rejects POST /api/auth/logout on a @NoMcp() controller', () => {
+      expect(() =>
+        guard.canActivate(
+          contextFor(
+            { principal: mcp, method: 'POST', path: '/api/auth/logout' },
+            NoMcpController.prototype.anything,
+            NoMcpController,
+          ),
+        ),
+      ).toThrow(FORBIDDEN);
+    });
+
+    it('allows GET on a handler without @NoMcp(), even under a /api/users path', () => {
+      expect(
+        guard.canActivate(
+          contextFor({ principal: mcp, path: '/api/users' }, HandlerNoMcp.prototype.open, HandlerNoMcp),
+        ),
+      ).toBe(true);
+    });
+
+    it('does not block by path alone: GET /api/auth/me on a plain controller is allowed', () => {
+      expect(guard.canActivate(contextFor({ principal: mcp, path: '/api/auth/me' }))).toBe(true);
+    });
+
+    it('lets a cookie owner through a @NoMcp() controller', () => {
+      expect(
+        guard.canActivate(
+          contextFor({ principal: userPrincipal(owner) }, NoMcpController.prototype.anything, NoMcpController),
+        ),
+      ).toBe(true);
     });
 
     it('has owner rights: passes @Roles(OWNER) routes on GET', () => {

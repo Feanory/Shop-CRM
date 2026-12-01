@@ -5,6 +5,7 @@ import type { Principal } from './auth-principal.js';
 export const IS_PUBLIC_KEY = 'auth:isPublic';
 export const ROLES_KEY = 'auth:roles';
 export const SELLER_FORBIDS_KEY = 'auth:sellerForbids';
+export const NO_MCP_KEY = 'auth:noMcp';
 
 export interface SellerForbidsOptions {
   /** Body keys a seller must not send (presence is enough, even `undefined`). */
@@ -16,6 +17,9 @@ export interface SellerForbidsOptions {
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+
+/** Blocks MCP principals from this handler or controller. */
+export const NoMcp = () => SetMetadata(NO_MCP_KEY, true);
 
 export const SellerForbids = (options: SellerForbidsOptions) => SetMetadata(SELLER_FORBIDS_KEY, options);
 

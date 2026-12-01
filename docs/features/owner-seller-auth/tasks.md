@@ -380,7 +380,7 @@ Definition of done: `npm run test:e2e` зелений.
 
 Definition of done: `docker compose -f docker-compose.prod.yml config` без помилок; мапа містить модуль `auth/` і нові роути.
 
-### [ ] T-26 (review 1.1) MCP block by controller, not path
+### [x] T-26 (review 1.1) MCP block by controller, not path
 Залежить від: T-25 · Закриває: AC-34
 Файли: `apps/api/src/auth/auth.decorators.ts`, `apps/api/src/auth/roles.guard.ts`, `apps/api/src/auth/users.controller.ts`, `apps/api/src/auth/auth.controller.ts` (+ тести)
 

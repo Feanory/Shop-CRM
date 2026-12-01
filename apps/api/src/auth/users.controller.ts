@@ -1,8 +1,9 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common';
 import type { CurrentUser as CurrentUserType } from '@crm/shared';
-import { CurrentUser, Roles } from './auth.decorators.js';
+import { CurrentUser, NoMcp, Roles } from './auth.decorators.js';
 import { UsersService } from './users.service.js';
 
+@NoMcp()
 @Controller('users')
 @Roles('OWNER')
 export class UsersController {

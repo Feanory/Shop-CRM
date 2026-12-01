@@ -1,6 +1,6 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
 import { AUTH_CONFIG, type AuthConfig } from './auth.guard.js';
-import { CurrentPrincipal, Public } from './auth.decorators.js';
+import { CurrentPrincipal, NoMcp, Public } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
 import { AuthService } from './auth.service.js';
 import { clearedSessionCookie, sessionCookie } from './session-cookie.js';
@@ -22,6 +22,7 @@ const requireUserPrincipal = (principal: Principal): UserPrincipal => {
   return principal;
 };
 
+@NoMcp()
 @Controller('auth')
 export class AuthController {
   constructor(

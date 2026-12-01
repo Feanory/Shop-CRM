@@ -5,6 +5,8 @@ import {
   CurrentPrincipal,
   CurrentUser,
   IS_PUBLIC_KEY,
+  NO_MCP_KEY,
+  NoMcp,
   Public,
   ROLES_KEY,
   Roles,
@@ -122,5 +124,24 @@ describe('@CurrentPrincipal', () => {
 
   it('returns undefined when there is no principal', () => {
     expect(getFactory()(undefined, contextWith(undefined))).toBeUndefined();
+  });
+});
+
+describe('@NoMcp', () => {
+  it('marks a class', () => {
+    @NoMcp()
+    class Blocked {}
+    expect(reflector.get(NO_MCP_KEY, Blocked)).toBe(true);
+  });
+
+  it('marks a handler and leaves others unmarked', () => {
+    class Mixed {
+      @NoMcp()
+      blocked() {}
+
+      open() {}
+    }
+    expect(reflector.get(NO_MCP_KEY, Mixed.prototype.blocked)).toBe(true);
+    expect(reflector.get(NO_MCP_KEY, Mixed.prototype.open)).toBeUndefined();
   });
 });

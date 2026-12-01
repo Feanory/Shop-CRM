@@ -1,20 +1,15 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Role } from '@crm/shared';
-import { ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
+import { NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
 
 interface RolesRequest {
   method: string;
-  path: string;
   body?: unknown;
   query?: Record<string, unknown>;
   principal?: Principal;
 }
-
-const MCP_BLOCKED_PREFIXES = ['/api/users', '/api/auth'];
-
-const isUnderPrefix = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -31,10 +26,12 @@ export class RolesGuard implements CanActivate {
       if (request.method !== 'GET') {
         throw this.forbidden();
       }
-      for (const prefix of MCP_BLOCKED_PREFIXES) {
-        if (isUnderPrefix(request.path, prefix)) {
-          throw this.forbidden();
-        }
+      const noMcp = this.reflector.getAllAndOverride<boolean | undefined>(NO_MCP_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (noMcp) {
+        throw this.forbidden();
       }
       return true;
     }
