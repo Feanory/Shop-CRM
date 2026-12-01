@@ -391,7 +391,7 @@ Definition of done: `docker compose -f docker-compose.prod.yml config` без п
 
 Definition of done: `roles.guard.test.ts` — MCP на хендлері з `@NoMcp()` → 403 незалежно від шляху (`/api/USERS`, `/api/Users/`); без `@NoMcp()` GET → дозволено; `access-matrix.test.ts` перевіряє, що обидва контролери мають `@NoMcp()`.
 
-### [ ] T-27 (review 1.2) Integration tests for redacting report and receipt responses
+### [x] T-27 (review 1.2) Integration tests for redacting report and receipt responses
 Залежить від: T-25 · Закриває: AC-15, AC-16 (API-частина)
 Файли: `apps/api/src/auth/cost-redaction.int.test.ts`
 

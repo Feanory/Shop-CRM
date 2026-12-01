@@ -4,6 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { FiscalService } from '../sales/fiscal.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { ProductsService } from '../products/products.service.js';
+import { ReportsService } from '../reports/reports.service.js';
+import { SaleReturnsService } from '../sales/sale-returns.service.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
@@ -92,5 +94,63 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
     expect(redacted.id).toBe(sale.id);
     expect(redacted.items[0].quantity).toBe(2);
     expect(String(redacted.total)).toBe('100');
+  });
+  describe('reports ($queryRaw rows) and sale detail with returns', () => {
+    const from = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const to = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+
+    const makeSaleWithReturn = async () => {
+      const sale = await sales.create({ items: [{ productId, quantity: 3 }], paymentMethod: 'CASH' }, null);
+      const saleItem = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.id } });
+      const fiscalizeReturn = vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
+      const returns = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService);
+      await returns.create(sale.id, { items: [{ saleItemId: saleItem.id, quantity: 1 }] }, null);
+      return sale;
+    };
+
+    it('AC-15: salesByDay rows carry cost/profit raw, and none after redactCost; revenue stays', async () => {
+      await makeSaleWithReturn();
+      const reports = new ReportsService(prisma);
+      const rows = (await reports.salesByDay(from, to)) as Record<string, unknown>[];
+      expect(rows.length).toBeGreaterThan(0);
+      expect(Object.keys(rows[0])).toEqual(expect.arrayContaining(['cost', 'profit']));
+
+      const redacted = redactCost(rows) as Record<string, unknown>[];
+      expect(costKeysIn(redacted)).toEqual([]);
+      expect(Object.keys(redacted[0])).toEqual(expect.arrayContaining(['day', 'receipts', 'discount', 'revenue']));
+    });
+
+    it('AC-15: salesByGroup (brand and category) rows have no cost keys after redactCost; revenue stays', async () => {
+      await makeSaleWithReturn();
+      const reports = new ReportsService(prisma);
+      for (const groupBy of ['brand', 'category'] as const) {
+        const rows = (await reports.salesByGroup(groupBy, from, to)) as Record<string, unknown>[];
+        expect(rows.length).toBeGreaterThan(0);
+        expect(Object.keys(rows[0])).toEqual(expect.arrayContaining(['cost', 'profit']));
+
+        const redacted = redactCost(rows) as Record<string, unknown>[];
+        expect(costKeysIn(redacted)).toEqual([]);
+        expect(Object.keys(redacted[0])).toEqual(expect.arrayContaining(['group', 'quantity', 'revenue']));
+      }
+    });
+
+    it('AC-16: GET sale detail with a return has no cost keys (view never exposes unitCost) after redactCost; prices and return survive', async () => {
+      const created = await makeSaleWithReturn();
+      const detail = await sales.get(created.id);
+      const redacted = redactCost(detail);
+      expect(costKeysIn(redacted)).toEqual([]);
+      const text = JSON.stringify(redacted);
+      expect(text).toContain('SOAP-1');
+      expect(text).toContain('returns');
+      expect((redacted as { returns: unknown[] }).returns).toHaveLength(1);
+    });
+
+    it('AC-15/AC-16: the owner (no redaction) keeps cost keys in reports and sale detail is unchanged by redactCost', async () => {
+      const created = await makeSaleWithReturn();
+      const reports = new ReportsService(prisma);
+      expect(costKeysIn(await reports.salesByDay(from, to))).toEqual(expect.arrayContaining(['cost', 'profit']));
+      const detail = await sales.get(created.id);
+      expect(redactCost(detail)).toEqual(detail);
+    });
   });
 });
