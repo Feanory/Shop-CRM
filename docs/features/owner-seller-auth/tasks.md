@@ -380,5 +380,25 @@ Definition of done: `npm run test:e2e` зелений.
 
 Definition of done: `docker compose -f docker-compose.prod.yml config` без помилок; мапа містить модуль `auth/` і нові роути.
 
+### [ ] T-26 (review 1.1) MCP block by controller, not path
+Залежить від: T-25 · Закриває: AC-34
+Файли: `apps/api/src/auth/auth.decorators.ts`, `apps/api/src/auth/roles.guard.ts`, `apps/api/src/auth/users.controller.ts`, `apps/api/src/auth/auth.controller.ts` (+ тести)
+
+Контекст:
+- [review.md ітерація 1, зауваження 1] `RolesGuard` порівнює `request.path` з `/api/users`, `/api/auth` з урахуванням регістру, а Express маршрутизує без нього: `GET /api/USERS` з `X-Api-Token` повертає список користувачів.
+- [spec AC-34] MCP: лише GET, і не `/api/users*`, `/api/auth/*` → 403.
+- Рішення: декоратор `@NoMcp()` на класах `UsersController` і `AuthController`, `RolesGuard` читає його через `Reflector` (handler + class); список префіксів прибрати.
+
+Definition of done: `roles.guard.test.ts` — MCP на хендлері з `@NoMcp()` → 403 незалежно від шляху (`/api/USERS`, `/api/Users/`); без `@NoMcp()` GET → дозволено; `access-matrix.test.ts` перевіряє, що обидва контролери мають `@NoMcp()`.
+
+### [ ] T-27 (review 1.2) Integration tests for redacting report and receipt responses
+Залежить від: T-25 · Закриває: AC-15, AC-16 (API-частина)
+Файли: `apps/api/src/auth/cost-redaction.int.test.ts`
+
+Контекст:
+- [review.md ітерація 1, зауваження 2] `redactCost` обходить лише plain-об'єкти; рядки `$queryRaw` (`reports.service.ts` salesByDay/salesByGroup з `cost`/`profit`) і `GET /sales/:id` з поверненнями (`unitCost`) інтеграційно не перевірені.
+
+Definition of done: int-кейси проганяють `ReportsService.salesByDay`, `salesByGroup` і `SalesService.get` (продаж з поверненням) на Postgres через `redactCost` і перевіряють, що жодного ключа з `COST_KEYS` немає; власнику ключі лишаються.
+
 ## Handoff
 Задач: 25. Далі: /implement owner-seller-auth T-01.
