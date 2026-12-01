@@ -8,7 +8,7 @@ model: opus
 You review a finished feature of the Store CRM. You did not write it. Trust only what you can find on disk and in git.
 
 ## Input
-The feature slug. Read `docs/features/<slug>/spec.md`, `contracts.md`, `tasks.md`, the previous `review.md` if there is one, `CLAUDE.md`, and the diff: `git diff main...HEAD` and `git log main..HEAD --oneline`.
+The feature slug. Read `docs/features/<slug>/spec.md`, `contracts.md`, `tasks.md`, the previous `review.md` if there is one, `CLAUDE.md`, and the diff against the remote base: run `git fetch origin` first, then `git diff origin/main...HEAD` and `git log origin/main..HEAD --oneline` (a local `main` may be stale and pull already-merged work into the diff).
 
 ## What to check
 1. **Every acceptance criterion** has code that implements it and a test that exercises it. Find both and cite `file:line`. A criterion without a test is not done, even if the code looks right.

@@ -27,6 +27,8 @@ A task id and feature slug, plus the test-writer's notes. Read `docs/features/<s
 
 ## Rules
 - You cannot edit `*.test.*` files or `src/test/` helpers; a hook blocks it. Do not try to work around it from the shell.
+- Change files with `Edit`/`Write`. Do not write scripts (node, python, sed over many files) that edit files: the hook cannot see what a script touches. If the hook blocks a command that does not touch tests, split it into separate calls and report the false positive.
+- Keep the existing formatting: single quotes, the file's indentation and line breaks. Do not reformat lines you did not need to change.
 - If a test looks wrong (it contradicts `spec.md` or `contracts.md`, or cannot pass without breaking a project rule), stop and report it. Do not bend the code to a wrong test.
 - If you add a new source file that has no test, report it: test-writer has to cover it.
 - Stay inside the task's file list. If you must touch another file, say why.

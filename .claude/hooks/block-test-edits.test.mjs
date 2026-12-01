@@ -44,6 +44,19 @@ describe('findBlockReason', () => {
     assert.equal(findBlockReason(bash('echo ok > /tmp/out.txt')), null);
   });
 
+  it('allows writing a source file and running its test in one command', () => {
+    assert.equal(findBlockReason(bash('cat > src/auth/roles.guard.ts <<\'EOF\'\nexport const x = 1;\nEOF\nnpx vitest run src/auth/roles.guard.test.ts')), null);
+    assert.equal(findBlockReason(bash("sed -i '' 's/a/b/' src/a.ts && npx vitest run src/a.test.ts")), null);
+    assert.equal(findBlockReason(bash('node -e "[1].map((x) => x)" && npx vitest run src/a.test.ts')), null);
+    assert.equal(findBlockReason(bash('cp src/a.ts src/b.ts; npx vitest run src/b.test.ts | tail -5')), null);
+  });
+
+  it('still blocks a write to a test when another part of the command is harmless', () => {
+    assert.ok(findBlockReason(bash("cd apps/api && sed -i '' 's/2/3/' src/a.test.ts")));
+    assert.ok(findBlockReason(bash('npx vitest run src/a.test.ts; echo x > src/b.test.ts')));
+    assert.ok(findBlockReason(bash("cat > src/a.test.ts <<'EOF'\nit('x', () => {});\nEOF")));
+  });
+
   it('ignores other tools', () => {
     assert.equal(findBlockReason({ tool_name: 'Read', tool_input: { file_path: '/repo/a.test.ts' } }), null);
   });

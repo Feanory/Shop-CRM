@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 const TEST_PATH = /(\.(test|spec)\.[cm]?[jt]sx?$)|(\/src\/test\/)/;
 const TEST_PATH_IN_COMMAND = /(\S*\.(test|spec)\.[cm]?[jt]sx?)|(\S*src\/test\/\S*)/;
 // Shell commands that can change a file. Reading a test (cat, grep, vitest run) stays allowed.
-const WRITING_COMMAND = /(>|\btee\b|\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bgit\s+(checkout|restore|rm|mv)\b)/;
+// A bare `>` is a redirect; `=>` (arrow functions) and `->` are not.
+const WRITING_COMMAND = /((?<![=-])>|\btee\b|\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bgit\s+(checkout|restore|rm|mv)\b)/;
 const FILE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 /** Returns a reason to block the tool call, or null to allow it. */
@@ -29,7 +30,11 @@ export const findBlockReason = (input) => {
   if (toolName === 'Bash') {
     // `2>&1` and `> /dev/null` only redirect output; they are common when running tests.
     const command = (toolInput.command ?? '').replace(/\d?>&\d|\d?>>?\s*\/dev\/null/g, '');
-    if (TEST_PATH_IN_COMMAND.test(command) && WRITING_COMMAND.test(command)) {
+    // Judge each part of a compound command on its own, so "write src/a.ts && run a.test.ts" passes
+    // while "cd x && sed -i ... a.test.ts" is still blocked. Heredoc bodies are split by line too.
+    const segments = command.split(/&&|\|\||;|\||\n/);
+    const writesTest = segments.some((segment) => TEST_PATH_IN_COMMAND.test(segment) && WRITING_COMMAND.test(segment));
+    if (writesTest) {
       return 'implementer may not change test files from the shell. Change the code so the test passes; if the test itself is wrong, stop and say so.';
     }
   }
