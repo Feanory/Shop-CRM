@@ -4,10 +4,12 @@ import { Badge, Group, ScrollArea, Table, Text } from '@mantine/core';
 interface SuppliersTableProps {
   suppliers: Supplier[];
   onOpen: (supplier: Supplier) => void;
+  /** When false, rows are not clickable. */
+  canEdit?: boolean;
 }
 
 /** Supplier list. Click a row to edit the supplier. */
-export const SuppliersTable = ({ suppliers, onOpen }: SuppliersTableProps) => {
+export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersTableProps) => {
   if (suppliers.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
@@ -29,7 +31,9 @@ export const SuppliersTable = ({ suppliers, onOpen }: SuppliersTableProps) => {
         </Table.Thead>
         <Table.Tbody>
           {suppliers.map((supplier) => (
-            <Table.Tr key={supplier.id} onClick={() => onOpen(supplier)} style={{ cursor: 'pointer' }}>
+            <Table.Tr key={supplier.id} onClick={canEdit ? () => onOpen(supplier) : undefined}
+              style={canEdit ? { cursor: 'pointer' } : undefined}
+            >
               <Table.Td>
                 <Group gap="xs" wrap="nowrap">
                   <Text fw={500}>{supplier.name}</Text>

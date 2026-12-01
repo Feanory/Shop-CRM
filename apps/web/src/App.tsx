@@ -1,4 +1,4 @@
-import { AppShell, Burger, Group, Title } from '@mantine/core';
+import { AppShell, Burger, Group, LoadingOverlay, Modal, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconBuildingStore,
@@ -9,9 +9,17 @@ import {
   IconReceipt,
   IconTruck,
   IconTruckDelivery,
+  IconUsers,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import type { CurrentUser } from '@crm/shared';
+import { useEffect, useState } from 'react';
+import { changeOwnPassword, getMe, logout } from './api/auth';
+import { setUnauthorizedHandler } from './api/request';
+import { CurrentUserProvider } from './auth/CurrentUserContext';
 import { AppNav, type NavItem } from './components/AppNav';
+import { ChangePasswordForm } from './components/ChangePasswordForm';
+import { UserMenu } from './components/UserMenu';
+import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
@@ -19,25 +27,59 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SalesPage } from './pages/SalesPage';
 import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
+import { UsersPage } from './pages/UsersPage';
+import { notifyError, notifySuccess } from './utils/notify';
 
-type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports';
+type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports' | 'users';
 
-const navItems: NavItem<PageId>[] = [
+type AppNavItem = NavItem<PageId> & { ownerOnly?: boolean };
+
+const navItems: AppNavItem[] = [
   { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
   { id: 'sales', label: 'Продажі', icon: <IconReceipt size={20} /> },
   { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
-  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} /> },
-  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} /> },
+  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
+  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} />, ownerOnly: true },
   { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
   { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
+  { id: 'users', label: 'Користувачі', icon: <IconUsers size={20} />, ownerOnly: true },
 ];
 
+type ShellProps = {
+  user: CurrentUser;
+  onLoggedOut: () => void;
+};
+
 /** Layout: header, side menu (a burger on phones) and the current page. */
-export const App = () => {
+const Shell = ({ user, onLoggedOut }: ShellProps) => {
   const [page, setPage] = useState<PageId>('pos');
   const [menuOpened, menu] = useDisclosure();
+  const [passwordOpened, passwordModal] = useDisclosure();
 
-  const openPage = (id: PageId) => {
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // The session is gone either way.
+    }
+    onLoggedOut();
+  };
+
+  const handleChangePassword = async (values: { currentPassword: string; newPassword: string }) => {
+    try {
+      await changeOwnPassword(values);
+    } catch (error) {
+      notifyError(error);
+      return false;
+    }
+    notifySuccess('Пароль змінено');
+    passwordModal.close();
+    return true;
+  };
+
+  const visibleNavItems = navItems.filter((item) => !item.ownerOnly || user.role === 'OWNER');
+
+  const openPage =(id: PageId) => {
     setPage(id);
     menu.close();
   };
@@ -53,11 +95,14 @@ export const App = () => {
           <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
           <IconBuildingStore />
           <Title order={4}>Магазин косметики</Title>
+          <Group ml="auto">
+            <UserMenu name={user.name} onChangePassword={passwordModal.open} onLogout={handleLogout} />
+          </Group>
         </Group>
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        <AppNav items={navItems} activeId={page} onChange={openPage} />
+        <AppNav items={visibleNavItems} activeId={page} onChange={openPage} />
       </AppShell.Navbar>
 
       <AppShell.Main>
@@ -68,7 +113,54 @@ export const App = () => {
         {page === 'stocktakes' && <StocktakesPage />}
         {page === 'suppliers' && <SuppliersPage />}
         {page === 'reports' && <ReportsPage />}
+        {page === 'users' && <UsersPage />}
       </AppShell.Main>
+
+      <Modal opened={passwordOpened} onClose={passwordModal.close} title="Змінити пароль">
+        <ChangePasswordForm onSubmit={handleChangePassword} />
+      </Modal>
     </AppShell>
+  );
+};
+
+/** Loads the current user: shows the shell when logged in, the login page otherwise. */
+export const App = () => {
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    getMe()
+      .then((me) => setUser(me))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      setExpired(true);
+    });
+  }, []);
+
+  const handleLoggedIn = (loggedIn: CurrentUser) => {
+    setExpired(false);
+    setUser(loggedIn);
+  };
+
+  const handleLoggedOut = () => {
+    setExpired(false);
+    setUser(null);
+  };
+
+  if (loading) {
+    return <LoadingOverlay visible />;
+  }
+
+  if (!user) {
+    return <LoginPage onLoggedIn={handleLoggedIn} expired={expired} />;
+  }
+
+  return (
+    <CurrentUserProvider user={user}>
+      <Shell user={user} onLoggedOut={handleLoggedOut} />
+    </CurrentUserProvider>
   );
 };

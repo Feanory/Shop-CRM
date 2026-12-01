@@ -69,5 +69,5 @@ export const ReportTable = <Row,>({ rows, columns, rowKey, emptyText, maxHeight 
 };
 
 /** Sums a numeric or money-string field over rows, for totals. Display only. */
-export const sumBy = <Row,>(rows: Row[], value: (row: Row) => string | number | null): number =>
+export const sumBy = <Row,>(rows: Row[], value: (row: Row) => string | number | null | undefined): number =>
   rows.reduce((sum, row) => sum + Number(value(row) ?? 0), 0);

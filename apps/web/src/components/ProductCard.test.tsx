@@ -1,3 +1,4 @@
+import type { Product } from '@crm/shared';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -94,5 +95,49 @@ describe('ProductCard', () => {
 
     expect(screen.getByText('В архіві')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Повернути з архіву' })).toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} hides purchase price and markup', () => {
+    const { purchasePrice: _hidden, ...withoutCost } = makeProduct({ stock: 10 });
+    renderCard({ product: withoutCost as Product, showCost: false });
+
+    expect(screen.getByLabelText('Роздріб')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Закупівля')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Націнка')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Закупівельна ціна/)).not.toBeInTheDocument();
+  });
+
+  it('AC-14: showCost={false} leaves only the write-off stock operation', async () => {
+    const { purchasePrice: _hidden, ...withoutCost } = makeProduct({ stock: 10 });
+    const props = renderCard({ product: withoutCost as Product, showCost: false });
+
+    expect(screen.queryByRole('tab', { name: 'Прихід' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Інвентаризація' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Виправити залишок/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Списання' }));
+    await userEvent.type(screen.getByLabelText(/Кількість/), '2');
+    await userEvent.click(screen.getByRole('combobox', { name: /Причина/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Тестер' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Списати' }));
+
+    expect(props.onStockOperation).toHaveBeenCalledWith('writeOff', expect.objectContaining({ quantity: 2 }));
+  });
+
+  it('AC-12: showCost={false} saves a body without purchasePrice', async () => {
+    const { purchasePrice: _hidden, ...withoutCost } = makeProduct({ stock: 10 });
+    const props = renderCard({ product: withoutCost as Product, showCost: false });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти зміни' }));
+
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+    expect('purchasePrice' in vi.mocked(props.onSave).mock.calls[0][0]).toBe(false);
+  });
+
+  it('AC-11: showCost defaults to true (owner keeps all tabs)', () => {
+    renderCard();
+
+    expect(screen.getByRole('tab', { name: 'Прихід' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Інвентаризація' })).toBeInTheDocument();
   });
 });

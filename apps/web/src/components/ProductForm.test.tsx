@@ -82,4 +82,24 @@ describe('ProductForm', () => {
     );
     expect(screen.getByLabelText(/Назва/)).toHaveValue('Мило трояндове');
   });
+
+  it('AC-12: showCost={false} has no purchase price field and the body has no purchasePrice key', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<ProductForm onSubmit={onSubmit} showCost={false} />);
+
+    expect(screen.queryByLabelText(/Закупівельна ціна/)).not.toBeInTheDocument();
+    await fillRequiredFields();
+    await submit();
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const body = onSubmit.mock.calls[0][0];
+    expect('purchasePrice' in body).toBe(false);
+    expect(body).toMatchObject({ sku: 'A1', name: 'Мило', retailPrice: 49.9 });
+  });
+
+  it('AC-12: showCost defaults to true (field shown)', () => {
+    render(<ProductForm onSubmit={vi.fn()} />);
+
+    expect(screen.getByLabelText(/Закупівельна ціна/)).toBeInTheDocument();
+  });
 });

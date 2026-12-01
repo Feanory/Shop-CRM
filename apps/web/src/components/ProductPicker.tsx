@@ -12,6 +12,8 @@ interface ProductPickerProps {
   onPick: (product: Product) => void;
   /** Blind stocktake: do not show how many units the system expects. */
   hideStock?: boolean;
+  /** Show the purchase price (owners only). */
+  showCost?: boolean;
 }
 
 const productDetails = (product: Product, hideStock: boolean): string => {
@@ -29,7 +31,9 @@ export const ProductPicker = ({
   loading = false,
   onPick,
   hideStock = false,
+  showCost = true,
 }: ProductPickerProps) => {
+  const showPrice = showCost && !hideStock;
   const nothingFound = search.trim() !== '' && !loading && results.length === 0;
 
   return (
@@ -49,7 +53,11 @@ export const ProductPicker = ({
               key={product.id}
               label={product.name}
               description={productDetails(product, hideStock)}
-              rightSection={hideStock ? null : <Text size="sm">{formatMoney(product.purchasePrice)}</Text>}
+              rightSection={
+                showPrice && product.purchasePrice !== undefined ? (
+                  <Text size="sm">{formatMoney(product.purchasePrice)}</Text>
+                ) : null
+              }
               onClick={() => onPick(product)}
             />
           ))}

@@ -5,7 +5,8 @@ export interface NewProduct {
   barcode: string | null;
   brand: string | null;
   category: string | null;
-  purchasePrice: number;
+  /** Left out when the user may not see costs (seller). */
+  purchasePrice?: number;
   retailPrice: number;
   minStock: number;
   scentNotes: string[];

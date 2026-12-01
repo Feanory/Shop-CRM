@@ -1,4 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import type { CurrentUser as CurrentUserType } from '@crm/shared';
+import { CurrentUser } from '../auth/auth.decorators.js';
 import { parseStoreDate } from './store-date.js';
 import { SaleReturnsService } from './sale-returns.service.js';
 import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
@@ -12,13 +14,16 @@ export class SalesController {
   ) {}
 
   @Post(':id/returns')
-  createReturn(@Param('id', ParseIntPipe) id: number, @Body() body: CreateSaleReturnDto) {
-    return this.saleReturns.create(id, body);
+  createReturn(
+    @Param('id', ParseIntPipe) id: number, @Body() body: CreateSaleReturnDto,
+    @CurrentUser() user: CurrentUserType,
+  ) {
+    return this.saleReturns.create(id, body, user.id);
   }
 
   @Post()
-  create(@Body() dto: CreateSaleDto) {
-    return this.sales.create(dto);
+  create(@Body() dto: CreateSaleDto, @CurrentUser() user: CurrentUserType) {
+    return this.sales.create(dto, user.id);
   }
 
   @Get()

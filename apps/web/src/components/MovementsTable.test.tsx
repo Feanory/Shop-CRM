@@ -56,4 +56,31 @@ describe('MovementsTable', () => {
     expect(screen.getByText('Брак')).toBeInTheDocument();
     expect(screen.queryByText(/Чек №/)).not.toBeInTheDocument();
   });
+
+  it('AC-11: shows the cost column by default', () => {
+    render(<MovementsTable movements={[writeOff]} />);
+
+    expect(screen.getByRole('columnheader', { name: 'Собівартість' })).toBeInTheDocument();
+    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} hides the cost column and values, keeps the rest', () => {
+    const { unitCost: _hidden, ...withoutCost } = writeOff;
+    render(<MovementsTable movements={[withoutCost as MovementRow]} showCost={false} />);
+
+    expect(screen.queryByRole('columnheader', { name: 'Собівартість' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+    expect(screen.getByText('Списання')).toBeInTheDocument();
+    expect(screen.getByText('-2')).toBeInTheDocument();
+    expect(screen.getByText('Брак')).toBeInTheDocument();
+    expect(screen.queryByText(/грн|NaN|undefined/)).not.toBeInTheDocument();
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+  });
+
+  it('AC-11: showCost={false} hides cost even if the data carries it, in journal mode too', () => {
+    render(<MovementsTable movements={[writeOff]} withProduct showCost={false} />);
+
+    expect(screen.queryByText(/30,00 грн/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+  });
 });

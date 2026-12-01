@@ -9,7 +9,7 @@ export interface MovementRow {
   id: number;
   type: MovementType;
   quantity: number;
-  unitCost: string | null;
+  unitCost?: string | null;
   note: string | null;
   saleId?: number | null;
   createdAt: string;
@@ -32,10 +32,12 @@ interface MovementsTableProps {
   /** Show the product column (journal of all products). */
   withProduct?: boolean;
   maxHeight?: number | string;
+  /** Show the cost column (owners only). */
+  showCost?: boolean;
 }
 
 /** Stock ledger: date, operation, signed quantity, cost and comment. */
-export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400 }: MovementsTableProps) => {
+export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400, showCost = true }: MovementsTableProps) => {
   if (movements.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="lg">
@@ -53,7 +55,7 @@ export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400
             {withProduct && <Table.Th>Товар</Table.Th>}
             <Table.Th>Операція</Table.Th>
             <Table.Th ta="right">Кількість</Table.Th>
-            <Table.Th ta="right">Собівартість</Table.Th>
+            {showCost && <Table.Th ta="right">Собівартість</Table.Th>}
             <Table.Th>Коментар</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -79,7 +81,11 @@ export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400
                 <Table.Td ta="right" fw={600} c={movement.quantity < 0 ? 'red' : 'green'}>
                   {formatQuantityChange(movement.quantity)}
                 </Table.Td>
-                <Table.Td ta="right">{movement.unitCost === null ? '—' : formatMoney(movement.unitCost)}</Table.Td>
+                {showCost && (
+                  <Table.Td ta="right">
+                    {movement.unitCost === null || movement.unitCost === undefined ? '—' : formatMoney(movement.unitCost)}
+                  </Table.Td>
+                )}
                 <Table.Td c="dimmed">{movementComment(movement)}</Table.Td>
               </Table.Tr>
             );

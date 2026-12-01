@@ -4,6 +4,8 @@ import { SalesController } from './sales.controller.js';
 import type { SaleReturnsService } from './sale-returns.service.js';
 import type { SalesService } from './sales.service.js';
 
+const user = { id: 4, name: 'Олена', login: 'olena', role: 'SELLER' as const };
+
 const createController = () => {
   const service = { create: vi.fn(), list: vi.fn(), get: vi.fn() };
   const saleReturns = { create: vi.fn() };
@@ -19,11 +21,11 @@ describe('SalesController', () => {
     const { service, controller } = createController();
     const dto = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CARD' as const };
 
-    controller.create(dto);
+    controller.create(dto, user);
     controller.list('2026-11-01');
     controller.get(7);
 
-    expect(service.create).toHaveBeenCalledWith(dto);
+    expect(service.create).toHaveBeenCalledWith(dto, 4);
     expect(service.list).toHaveBeenCalledWith('2026-11-01');
     expect(service.get).toHaveBeenCalledWith(7);
   });
@@ -50,9 +52,9 @@ describe('SalesController', () => {
     saleReturns.create.mockResolvedValue(created);
     const body = { items: [{ saleItemId: 501, quantity: 1 }], comment: 'Алергія' };
 
-    const result = await controller.createReturn(7, body);
+    const result = await controller.createReturn(7, body, user);
 
-    expect(saleReturns.create).toHaveBeenCalledWith(7, body);
+    expect(saleReturns.create).toHaveBeenCalledWith(7, body, 4);
     expect(result).toBe(created);
     expect(service.create).not.toHaveBeenCalled();
   });
@@ -62,9 +64,9 @@ describe('SalesController', () => {
     saleReturns.create.mockResolvedValue({});
     const body = { items: [{ saleItemId: 501, quantity: 0.5 }] };
 
-    await controller.createReturn(7, body);
+    await controller.createReturn(7, body, user);
 
-    expect(saleReturns.create).toHaveBeenCalledWith(7, body);
+    expect(saleReturns.create).toHaveBeenCalledWith(7, body, 4);
   });
 
   it('createReturn propagates service errors', async () => {
@@ -72,6 +74,25 @@ describe('SalesController', () => {
     const error = new BadRequestException('Виберіть хоча б одну позицію');
     saleReturns.create.mockRejectedValue(error);
 
-    await expect(controller.createReturn(7, { items: [] })).rejects.toBe(error);
+    await expect(controller.createReturn(7, { items: [] }, user)).rejects.toBe(error);
+  });
+
+  it('AC-17: create passes the id of the current user as the second argument', () => {
+    const { service, controller } = createController();
+    const dto = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH' as const };
+
+    controller.create(dto, { ...user, id: 42 });
+
+    expect(service.create).toHaveBeenCalledWith(dto, 42);
+  });
+
+  it('AC-18: createReturn passes the id of the current user as the third argument', async () => {
+    const { saleReturns, controller } = createController();
+    saleReturns.create.mockResolvedValue({});
+    const body = { items: [{ saleItemId: 501, quantity: 1 }] };
+
+    await controller.createReturn(7, body, { ...user, id: 43 });
+
+    expect(saleReturns.create).toHaveBeenCalledWith(7, body, 43);
   });
 });

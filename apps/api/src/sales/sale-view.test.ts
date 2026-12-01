@@ -30,6 +30,7 @@ describe('toSaleListItem', () => {
       source: 'POS' as const,
       total: D('300'),
       paymentMethod: 'CARD' as const,
+      user: { name: 'Олена' },
       items: [{ quantity: 2, returnedQuantity: 0 }],
     };
 
@@ -40,7 +41,22 @@ describe('toSaleListItem', () => {
       total: '300.00',
       paymentMethod: 'CARD',
       returnStatus: 'NONE',
+      sellerName: 'Олена',
     });
+  });
+
+  it('AC-19: sellerName is null for a sale without an author', () => {
+    const row = {
+      id: 1,
+      createdAt: new Date('2026-12-01T10:40:00.000Z'),
+      source: 'IMPORT' as const,
+      total: D('10.00'),
+      paymentMethod: 'CASH' as const,
+      user: null,
+      items: [{ quantity: 1, returnedQuantity: 0 }],
+    };
+
+    expect(toSaleListItem(row).sellerName).toBeNull();
   });
 
   it('AC-13: carries the return status of the sale', () => {
@@ -50,6 +66,7 @@ describe('toSaleListItem', () => {
       source: 'POS' as const,
       total: D('10.00'),
       paymentMethod: 'CASH' as const,
+      user: null,
       items: [{ quantity: 1, returnedQuantity: 1 }],
     };
 
@@ -72,6 +89,7 @@ describe('toSaleDetail', () => {
     fiscalStatus: 'SKIPPED' as const,
     fiscalId: null,
     customer: null,
+    user: { name: 'Олена' } as { name: string } | null,
     items: [shampoo, cream],
     returns: [] as {
       id: number;
@@ -82,6 +100,7 @@ describe('toSaleDetail', () => {
       fiscalStatus: 'SKIPPED';
       fiscalId: string | null;
       comment: string | null;
+      user: { name: string } | null;
       items: { saleItemId: number; quantity: number; amount: Prisma.Decimal }[];
     }[],
   };
@@ -95,6 +114,7 @@ describe('toSaleDetail', () => {
     fiscalStatus: 'SKIPPED' as const,
     fiscalId: null,
     comment: 'Алергія',
+    user: { name: 'Іван' } as { name: string } | null,
     items: [{ saleItemId: 501, quantity: 1, amount: D('146.67') }],
   });
 
@@ -169,6 +189,7 @@ describe('toSaleDetail', () => {
       fiscalStatus: 'SKIPPED',
       fiscalId: null,
       comment: 'Алергія',
+      userName: 'Іван',
       items: [{ saleItemId: 501, productName: 'Шампунь', quantity: 1, amount: '146.67' }],
     });
   });
@@ -198,5 +219,26 @@ describe('toSaleDetail', () => {
 
   it('AC-15: not returnable for HOROSHOP sales', () => {
     expect(toSaleDetail({ ...baseSale, source: 'HOROSHOP' }).returnable).toBe(false);
+  });
+
+  it('AC-17: sellerName is the name of the sale author', () => {
+    expect(toSaleDetail(baseSale).sellerName).toBe('Олена');
+  });
+
+  it('AC-19: sellerName is null for a sale without an author', () => {
+    expect(toSaleDetail({ ...baseSale, user: null }).sellerName).toBeNull();
+  });
+
+  it('AC-18: userName of a return is the name of the user who made it, sellerName stays the sale author', () => {
+    const detail = toSaleDetail({ ...baseSale, returns: [returnRow(12, '2026-12-03T09:00:00.000Z')] });
+
+    expect(detail.sellerName).toBe('Олена');
+    expect(detail.returns[0].userName).toBe('Іван');
+  });
+
+  it('AC-19: userName of a return is null when the return has no author', () => {
+    const detail = toSaleDetail({ ...baseSale, returns: [{ ...returnRow(12, '2026-12-03T09:00:00.000Z'), user: null }] });
+
+    expect(detail.returns[0].userName).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import { SalesTable } from './SalesTable';
 const makeSaleListItem = (overrides: Partial<SaleListItem> = {}): SaleListItem => ({
   id: 101,
   createdAt: '2026-11-13T10:05:00.000Z',
+  sellerName: null,
   source: 'POS',
   total: '440.00',
   paymentMethod: 'CARD',
@@ -62,5 +63,25 @@ describe('SalesTable', () => {
     await userEvent.click(screen.getByText('101'));
 
     expect(onOpen).toHaveBeenCalledWith(sale);
+  });
+
+  it('AC-17: shows a «Продавець» column with the seller name of each sale', () => {
+    const sales = [
+      makeSaleListItem({ id: 1, sellerName: 'Олена' }),
+      makeSaleListItem({ id: 2, sellerName: 'Іван' }),
+    ];
+    render(<SalesTable sales={sales} onOpen={vi.fn()} />);
+
+    expect(screen.getByRole('columnheader', { name: 'Продавець' })).toBeInTheDocument();
+    expect(screen.getByText('Олена')).toBeInTheDocument();
+    expect(screen.getByText('Іван')).toBeInTheDocument();
+  });
+
+  it('AC-19: shows «—» when the sale has no seller', () => {
+    render(<SalesTable sales={[makeSaleListItem({ sellerName: null })]} onOpen={vi.fn()} />);
+
+    const row = screen.getAllByRole('row').find((candidate) => candidate.textContent?.includes('101'));
+    expect(row).toBeDefined();
+    expect(row?.textContent).toContain('—');
   });
 });

@@ -216,8 +216,11 @@ model Sale {
   items         SaleItem[]
   movements     StockMovement[]
   returns       SaleReturn[]
+  user          User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId        Int?
 
   @@index([createdAt])
+  @@index([userId])
 }
 
 model SaleItem {
@@ -253,9 +256,12 @@ model SaleReturn {
   createdAt     DateTime         @default(now())
   items         SaleReturnItem[]
   movements     StockMovement[]
+  user          User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId        Int?
 
   @@index([createdAt])
   @@index([saleId])
+  @@index([userId])
 }
 
 /// One returned line of a SaleReturn.
@@ -272,4 +278,41 @@ model SaleReturnItem {
   unitCost   Decimal    @db.Decimal(10, 2)
 
   @@index([saleItemId])
+}
+
+enum Role {
+  OWNER
+  SELLER
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  /// lower-cased and trimmed on write; 3-32 chars of [a-z0-9._-]
+  login        String       @unique @db.VarChar(32)
+  /// display name, stored trimmed, 1-50 chars
+  name         String       @db.VarChar(50)
+  /// lower(trim(name)), written by the service with name; enforces unique names in the DB
+  nameKey      String       @unique @db.VarChar(50)
+  /// "scrypt$N$r$p$salt$hash", never returned by the API
+  passwordHash String
+  role         Role
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  sessions     Session[]
+  sales        Sale[]
+  saleReturns  SaleReturn[]
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  /// sha256 of the cookie token, hex
+  tokenHash String   @unique @db.Char(64)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  createdAt DateTime @default(now())
+  /// sliding: moved to now() + 30 days on every authenticated request
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
 }

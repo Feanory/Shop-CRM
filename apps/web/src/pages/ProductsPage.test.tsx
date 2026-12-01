@@ -1,6 +1,7 @@
-import type { Product } from '@crm/shared';
+import type { CurrentUser, Product } from '@crm/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createProduct,
@@ -12,7 +13,8 @@ import {
   writeOffProduct,
 } from '../api/products';
 import { makeProduct } from '../test/fixtures';
-import { render } from '../test/render';
+import { CurrentUserProvider } from '../auth/CurrentUserContext';
+import { render as renderPlain } from '../test/render';
 import { notifyError, notifySuccess } from '../utils/notify';
 import { ProductsPage } from './ProductsPage';
 
@@ -28,6 +30,12 @@ vi.mock('../api/products', () => ({
   countProduct: vi.fn(),
 }));
 vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+
+const owner = { id: 1, name: 'Власник', login: 'owner', role: 'OWNER' } as const;
+const seller = { id: 2, name: 'Олена', login: 'olena', role: 'SELLER' } as const;
+
+const render = (ui: ReactNode, user: CurrentUser = owner) =>
+  renderPlain(<CurrentUserProvider user={user}>{ui}</CurrentUserProvider>);
 
 const page = (items: Product[], total = items.length) => ({ items, total, page: 1, pageSize: 50 });
 
@@ -145,5 +153,62 @@ describe('ProductsPage', () => {
     await vi.waitFor(() => expect(writeOffProduct).toHaveBeenCalledWith(1, 2, 'Тестер'));
     expect(notifySuccess).toHaveBeenCalledWith('Товар списано');
     expect(await screen.findByText('8 шт.')).toBeInTheDocument();
+  });
+
+  it('AC-11: seller sees no cost column, markup or purchase field', async () => {
+    const { purchasePrice: _hidden, ...withoutCost } = soap;
+    vi.mocked(getProducts).mockResolvedValue(page([withoutCost as Product]));
+    render(<ProductsPage />, seller);
+
+    await userEvent.click(await screen.findByText('Мило'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(screen.queryByRole('columnheader', { name: /Закупівля/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Закупівля')).not.toBeInTheDocument();
+    expect(screen.queryByText('Націнка')).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Закупівельна ціна/)).not.toBeInTheDocument();
+  });
+
+  it('AC-14: seller has no receipt or stock-correction, but can write off', async () => {
+    const { purchasePrice: _hidden, ...withoutCost } = soap;
+    vi.mocked(getProducts).mockResolvedValue(page([withoutCost as Product]));
+    render(<ProductsPage />, seller);
+
+    await userEvent.click(await screen.findByText('Мило'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).queryByRole('tab', { name: 'Прихід' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('tab', { name: 'Інвентаризація' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Виправити залишок/)).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Списання' }));
+    expect(within(dialog).getByRole('button', { name: 'Списати' })).toBeInTheDocument();
+  });
+
+  it('AC-12: seller creates a product without purchasePrice', async () => {
+    render(<ProductsPage />, seller);
+    await screen.findByText('Мило');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Новий товар' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText(/Закупівельна ціна/)).not.toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'C1');
+    await userEvent.type(within(dialog).getByLabelText(/Назва/), 'Крем');
+    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '99');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
+
+    expect(createProduct).toHaveBeenCalledTimes(1);
+    expect('purchasePrice' in vi.mocked(createProduct).mock.calls[0][0]).toBe(false);
+  });
+
+  it('AC-11: owner still sees cost, markup and all stock operations', async () => {
+    render(<ProductsPage />);
+
+    await userEvent.click(await screen.findByText('Мило'));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(screen.getAllByText('Закупівля').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText('Націнка')).toBeInTheDocument();
+    expect(within(dialog).getByRole('tab', { name: 'Прихід' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('tab', { name: 'Інвентаризація' })).toBeInTheDocument();
   });
 });

@@ -33,6 +33,7 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => (
           <Text size="sm">{fiscalStatusLabel(sale.fiscalStatus)}</Text>
           <Text size="sm">{saleSourceLabel(sale.source)}</Text>
         </Group>
+        <Text size="sm">{`Продавець: ${sale.sellerName ? sale.sellerName : '—'}`}</Text>
       </Stack>
       {sale.returnable && <Button onClick={onReturn}>Повернення</Button>}
     </Group>
@@ -81,6 +82,7 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => (
               <Text size="sm">{paymentMethodLabel(saleReturn.paymentMethod)}</Text>
               <Text size="sm">{fiscalStatusLabel(saleReturn.fiscalStatus)}</Text>
             </Group>
+            <Text size="sm">{`Провів: ${saleReturn.userName ? saleReturn.userName : '—'}`}</Text>
             {saleReturn.comment && (
               <Text size="sm" c="dimmed">
                 {saleReturn.comment}

@@ -18,6 +18,7 @@ const makeSaleDetail = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   paymentMethod: 'CARD',
   fiscalStatus: 'FISCALIZED',
   fiscalId: 'fid-1',
+  sellerName: null,
   customerPhone: null,
   returnStatus: 'PARTIAL',
   returnable: true,
@@ -55,6 +56,7 @@ const makeSaleDetail = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
       fiscalStatus: 'FAILED',
       fiscalId: null,
       comment: 'Не підійшов',
+      userName: null,
       items: [{ saleItemId: 2, productName: 'Шампунь', quantity: 1, amount: '146.67' }],
     },
   ],
@@ -121,5 +123,31 @@ describe('SaleCard', () => {
 
     expect(screen.getByText('Імпорт')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Повернення' })).not.toBeInTheDocument();
+  });
+
+  it('AC-17: shows «Продавець: Олена» in the header', () => {
+    render(<SaleCard sale={makeSaleDetail({ sellerName: 'Олена' })} onReturn={vi.fn()} />);
+
+    expect(screen.getByText('Продавець: Олена')).toBeInTheDocument();
+  });
+
+  it('AC-19: shows «Продавець: —» when the sale has no seller', () => {
+    render(<SaleCard sale={makeSaleDetail({ sellerName: null })} onReturn={vi.fn()} />);
+
+    expect(screen.getByText('Продавець: —')).toBeInTheDocument();
+  });
+
+  it('AC-18: shows «Провів: Іван» in a return', () => {
+    const base = makeSaleDetail();
+    const sale = makeSaleDetail({ returns: [{ ...base.returns[0], userName: 'Іван' }] });
+    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+
+    expect(within(screen.getByTestId('sale-return')).getByText('Провів: Іван')).toBeInTheDocument();
+  });
+
+  it('AC-19: shows «Провів: —» when the return has no author', () => {
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
+
+    expect(within(screen.getByTestId('sale-return')).getByText('Провів: —')).toBeInTheDocument();
   });
 });

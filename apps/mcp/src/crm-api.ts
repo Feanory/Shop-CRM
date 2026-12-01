@@ -1,9 +1,15 @@
 /** Reads JSON from the CRM REST API. */
 export type CrmGet = (path: string) => Promise<unknown>;
 
-export function createCrmGet(baseUrl: string): CrmGet {
+export function createCrmGet(baseUrl: string, token?: string): CrmGet {
   return async function get(path) {
-    const response = await fetch(`${baseUrl}${path}`);
+    const url = `${baseUrl}${path}`;
+    let response: Response;
+    if (token) {
+      response = await fetch(url, { headers: { 'X-Api-Token': token } });
+    } else {
+      response = await fetch(url);
+    }
     if (!response.ok) {
       throw new Error(`CRM API ${response.status}: ${await response.text()}`);
     }

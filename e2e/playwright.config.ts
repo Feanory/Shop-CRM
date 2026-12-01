@@ -16,5 +16,9 @@ export default defineConfig({
     locale: 'uk-UA',
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: /auth\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // Runs last: it makes a sale today, which would change the revenue that sale-returns.spec.ts asserts.
+    { name: 'auth', testMatch: /auth\.spec\.ts/, dependencies: ['chromium'], use: { ...devices['Desktop Chrome'] } },
+  ],
 });

@@ -23,6 +23,37 @@ describe('createCrmGet', () => {
 
     await expect(get('/reports/low-stock')).rejects.toThrow('CRM API 503: down');
   });
+
+  it('AC-33: sends the X-Api-Token header when a token is given', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const get = createCrmGet('http://crm/api', 'secret-token');
+    await get('/products?q=');
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://crm/api/products?q=');
+    expect(new Headers(init?.headers).get('X-Api-Token')).toBe('secret-token');
+  });
+
+  it('AC-33: sends no X-Api-Token header without a token', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const get = createCrmGet('http://crm/api');
+    await get('/products?q=');
+
+    const init = fetchMock.mock.calls[0][1];
+    expect(new Headers(init?.headers).has('X-Api-Token')).toBe(false);
+  });
+
+  it('AC-35: turns a 401 response into a CRM API 401 error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Unauthorized', { status: 401 })));
+
+    const get = createCrmGet('http://crm/api', 'bad-token');
+
+    await expect(get('/reports/summary?')).rejects.toThrow('CRM API 401: Unauthorized');
+  });
 });
 
 describe('summaryPath', () => {

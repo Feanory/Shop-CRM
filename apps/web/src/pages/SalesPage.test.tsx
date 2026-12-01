@@ -21,6 +21,7 @@ const listItem: SaleListItem = {
   total: '300.00',
   paymentMethod: 'CARD',
   returnStatus: 'NONE',
+  sellerName: null,
 };
 
 const saleDetail: SaleDetail = {
@@ -33,6 +34,7 @@ const saleDetail: SaleDetail = {
   paymentMethod: 'CARD',
   fiscalStatus: 'FISCALIZED',
   fiscalId: 'fid-1',
+  sellerName: null,
   customerPhone: null,
   returnStatus: 'NONE',
   returnable: true,
@@ -60,6 +62,7 @@ const makeReturn = (overrides: Partial<SaleReturn> = {}): SaleReturn => ({
   paymentMethod: 'CARD',
   fiscalStatus: 'FISCALIZED',
   fiscalId: 'ret-1',
+  userName: null,
   comment: null,
   items: [{ saleItemId: 1, productName: 'Крем', quantity: 2, amount: '300.00' }],
   ...overrides,

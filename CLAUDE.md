@@ -50,5 +50,6 @@ Features go through `/triage` → `/spec` → `/design` → `/tasks` → `/imple
 - Goods come in through `Receipt` documents (`receipts/`): a DRAFT never touches stock; posting is final and sets `purchasePrice` to the weighted average cost.
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.
 - AI features must not write to the DB without explicit user confirmation in the UI.
+- Auth: every `/api` route requires login except those marked `@Public()`; owner-only routes use `@Roles('OWNER')`; cost fields are stripped for sellers by `CostRedactionInterceptor` (keys in `auth/cost-redaction.ts`).
 - Keep MCP tools read-only unless asked otherwise.
 - Prefer small PR-sized changes; run `npm run typecheck` and `npm test` before finishing.

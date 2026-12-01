@@ -30,6 +30,7 @@ export interface SaleListRow {
   total: Prisma.Decimal;
   paymentMethod: PaymentMethod;
   items: { quantity: number; returnedQuantity: number }[];
+  user: { name: string } | null;
 }
 
 export function toSaleListItem(sale: SaleListRow): SaleListItem {
@@ -40,6 +41,7 @@ export function toSaleListItem(sale: SaleListRow): SaleListItem {
     total: sale.total.toFixed(2),
     paymentMethod: sale.paymentMethod,
     returnStatus: returnStatusOf(sale.items),
+    sellerName: sale.user ? sale.user.name : null,
   };
 }
 
@@ -54,6 +56,7 @@ export interface SaleDetailRow {
   fiscalStatus: FiscalStatus;
   fiscalId: string | null;
   customer: { phone: string } | null;
+  user: { name: string } | null;
   items: {
     id: number;
     productId: number;
@@ -72,6 +75,7 @@ export interface SaleDetailRow {
     fiscalStatus: FiscalStatus;
     fiscalId: string | null;
     comment: string | null;
+    user: { name: string } | null;
     items: { saleItemId: number; quantity: number; amount: Prisma.Decimal }[];
   }[];
 }
@@ -94,6 +98,7 @@ export function toSaleDetail(sale: SaleDetailRow): SaleDetail {
     customerPhone: sale.customer ? sale.customer.phone : null,
     returnStatus,
     returnable: sale.source === 'POS' && returnStatus !== 'FULL',
+    sellerName: sale.user ? sale.user.name : null,
     items: sale.items.map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -114,6 +119,7 @@ export function toSaleDetail(sale: SaleDetailRow): SaleDetail {
       fiscalStatus: saleReturn.fiscalStatus,
       fiscalId: saleReturn.fiscalId,
       comment: saleReturn.comment,
+      userName: saleReturn.user ? saleReturn.user.name : null,
       items: saleReturn.items.map((item) => ({
         saleItemId: item.saleItemId,
         productName: productNameByItemId.get(item.saleItemId) ?? '',

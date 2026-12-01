@@ -30,4 +30,36 @@ describe('SuppliersTable', () => {
 
     expect(onOpen).toHaveBeenCalledWith(supplier);
   });
+
+  it('AC-10: with canEdit={false} a row click does not call onOpen and rows have no pointer cursor', async () => {
+    const onOpen = vi.fn();
+    render(<SuppliersTable suppliers={[makeSupplier()]} onOpen={onOpen} canEdit={false} />);
+
+    await userEvent.click(screen.getByText('Аромат ТОВ'));
+
+    expect(onOpen).not.toHaveBeenCalled();
+    const row = screen.getByText('Аромат ТОВ').closest('tr') as HTMLElement;
+    expect(row.style.cursor).not.toBe('pointer');
+  });
+
+  it('AC-10: with canEdit={false} the supplier data is still listed', () => {
+    const suppliers = [makeSupplier(), makeSupplier({ id: 2, name: 'Старий склад', isActive: false })];
+    render(<SuppliersTable suppliers={suppliers} onOpen={vi.fn()} canEdit={false} />);
+
+    expect(screen.getByText('Аромат ТОВ')).toBeInTheDocument();
+    expect(screen.getByText('Старий склад')).toBeInTheDocument();
+    expect(screen.getAllByText('архів')).toHaveLength(1);
+  });
+
+  it('AC-10: with canEdit={true} a row click opens the supplier and the cursor is a pointer', async () => {
+    const onOpen = vi.fn();
+    const supplier = makeSupplier();
+    render(<SuppliersTable suppliers={[supplier]} onOpen={onOpen} canEdit />);
+
+    await userEvent.click(screen.getByText('Аромат ТОВ'));
+
+    expect(onOpen).toHaveBeenCalledWith(supplier);
+    const row = screen.getByText('Аромат ТОВ').closest('tr') as HTMLElement;
+    expect(row.style.cursor).toBe('pointer');
+  });
 });

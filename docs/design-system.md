@@ -51,8 +51,10 @@ in `main.tsx`.
 | `BarcodeForm` | Barcode input; a USB scanner types the code and presses Enter | `onScan`, `ref` (refocus after payment) |
 | `CartTable` | POS cart lines with quantity buttons and line discounts | `cart`, `onChangeQuantity`, `onChangeDiscount` |
 | `CheckoutBar` | Customer phone, receipt discount, total and payment buttons | `phone`, `onPhoneChange`, `subtotal`, `discount`, `onDiscountChange`, `disabled`, `paying`, `onPay` |
+| `ChangePasswordForm` | Change own password: current, new (8+ chars) and repeat | `onSubmit` |
 | `DiscountInput` | Discount value with a percent / hryvnias switch | `discount`, `onChange`, `error?`, `label?` |
 | `LineDiscountButton` | Per-line discount button opening a popover with `DiscountInput` | `line`, `onChange` |
+| `LoginForm` | Login and password fields; clears the password when `onSubmit` resolves `false` | `onSubmit` |
 | `LowStockList` | List of products running out | `items` |
 | `MovementsTable` | Stock ledger: date, operation, signed quantity, cost, comment | `movements`, `withProduct?`, `maxHeight?` |
 | `PeriodPicker` | Report period switch (today, 7/30/90 days, this month) | `value`, `onChange` |
@@ -79,6 +81,10 @@ in `main.tsx`.
 | `SuppliersTable` | Supplier list; row opens edit | `suppliers`, `onOpen` |
 | `TablePager` | "Showing 51–100 of 1050", page buttons, rows-per-page | `page`, `pageSize`, `total`, `onPageChange`, `onPageSizeChange` |
 | `TopProductsList` | Best-selling products of a period | `products` |
+| `UserForm` | Create/edit user form (name, login and password only when creating, role switch) | `mode`, `initialValues?`, `isSelf?`, `onSubmit` |
+| `UserPasswordForm` | Set a new password for a user | `onSubmit` |
+| `UsersTable` | User list with a per-row actions menu; own row cannot be disabled, deleted or get a new password | `users`, `currentUserId`, `onEdit`, `onSetPassword`, `onToggleActive`, `onDelete` |
+| `UserMenu` | Header menu with the current user's name: change own password, log out | `name`, `onChangePassword`, `onLogout` |
 
 ### Reusable patterns
 

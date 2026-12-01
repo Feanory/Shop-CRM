@@ -100,7 +100,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'CREAM', name: 'Крем', price: '150.00', quantity: 2, stock: 5 },
     ]);
 
-    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] });
+    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null);
 
     expect(result.saleId).toBe(sale.id);
     expect(Number(result.total).toFixed(2)).toBe('300.00');
@@ -138,9 +138,9 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     ]);
     const body = { items: [{ saleItemId: items[0].id, quantity: 1 }] };
 
-    const first = await service.create(sale.id, body);
-    const second = await service.create(sale.id, body);
-    const third = await service.create(sale.id, body);
+    const first = await service.create(sale.id, body, null);
+    const second = await service.create(sale.id, body, null);
+    const third = await service.create(sale.id, body, null);
 
     expect(Number(first.total).toFixed(2)).toBe('146.67');
     expect(Number(second.total).toFixed(2)).toBe('146.66');
@@ -158,7 +158,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'GIFT', name: 'Подарунок', price: '100.00', quantity: 1, discount: '100.00', stock: 0 },
     ]);
 
-    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] });
+    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null);
 
     expect(Number(result.total).toFixed(2)).toBe('0.00');
     expect(Number(result.items[0].amount).toFixed(2)).toBe('0.00');
@@ -171,11 +171,11 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     const { sale, items, products } = await createSale([
       { sku: 'SHAMPOO', name: 'Шампунь', price: '100.00', quantity: 3, stock: 0 },
     ]);
-    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] });
+    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null);
     const before = await countWrites();
 
     const error = await service
-      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] })
+      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null)
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(ConflictException);
@@ -191,11 +191,11 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     const { sale, items } = await createSale([
       { sku: 'SHAMPOO', name: 'Шампунь', price: '100.00', quantity: 3, stock: 0 },
     ]);
-    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 3 }] });
+    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 3 }] }, null);
     const before = await countWrites();
 
     const error = await service
-      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] })
+      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null)
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(ConflictException);
@@ -215,7 +215,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
           { saleItemId: items[0].id, quantity: 1 },
           { saleItemId: items[1].id, quantity: 5 },
         ],
-      }),
+      }, null),
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
@@ -230,7 +230,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     const other = await createSale([{ sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 0 }]);
 
     const error = await service
-      .create(sale.id, { items: [{ saleItemId: other.items[0].id, quantity: 1 }] })
+      .create(sale.id, { items: [{ saleItemId: other.items[0].id, quantity: 1 }] }, null)
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(BadRequestException);
@@ -255,7 +255,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       const foreign = { saleItemId: other.items[0].id, quantity: 1 };
       const requestItems = foreignFirst ? [foreign, overQuantity] : [overQuantity, foreign];
 
-      const error = await service.create(sale.id, { items: requestItems }).catch((caught: unknown) => caught);
+      const error = await service.create(sale.id, { items: requestItems }, null).catch((caught: unknown) => caught);
 
       expect(error).toBeInstanceOf(BadRequestException);
       expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
@@ -273,7 +273,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   });
 
   it('stage 1: an empty request to a missing sale gets the request-shape error, not 404', async () => {
-    const error = await service.create(9999, { items: [] }).catch((caught: unknown) => caught);
+    const error = await service.create(9999, { items: [] }, null).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).message).toBe('Виберіть хоча б одну позицію');
@@ -285,7 +285,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     ]);
     const body = { items: [{ saleItemId: items[0].id, quantity: 1 }] };
 
-    const results = await Promise.allSettled([service.create(sale.id, body), service.create(sale.id, body)]);
+    const results = await Promise.allSettled([service.create(sale.id, body, null), service.create(sale.id, body, null)]);
 
     const fulfilled = results.filter((result) => result.status === 'fulfilled');
     const rejected = results.filter((result) => result.status === 'rejected');
@@ -312,7 +312,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       );
 
       const error = await service
-        .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] })
+        .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null)
         .catch((caught: unknown) => caught);
 
       expect(error).toBeInstanceOf(BadRequestException);
@@ -325,7 +325,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
 
   it('AC-15: a missing sale gives 404 "Чек №N не знайдено"', async () => {
     const error = await service
-      .create(4242, { items: [{ saleItemId: 1, quantity: 1 }] })
+      .create(4242, { items: [{ saleItemId: 1, quantity: 1 }] }, null)
       .catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(NotFoundException);
@@ -340,7 +340,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
         { fiscalStatus },
       );
 
-      const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] });
+      const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null);
 
       expect(Number(result.total).toFixed(2)).toBe('10.00');
       const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
@@ -353,7 +353,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'OLD', name: 'Архівний', price: '10.00', quantity: 2, stock: 0, isActive: false },
     ]);
 
-    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] });
+    await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null);
 
     const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
     expect(product.stock).toBe(2);
@@ -368,7 +368,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     const result = await service.create(sale.id, {
       items: [{ saleItemId: items[0].id, quantity: 1 }],
       comment: 'Алергія',
-    });
+    }, null);
 
     expect(result.comment).toBe('Алергія');
     const saved = await prisma.saleReturn.findUniqueOrThrow({ where: { id: result.id } });
@@ -382,7 +382,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 },
     ]);
 
-    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] });
+    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null);
 
     expect(result.comment).toBeNull();
     const movement = await prisma.stockMovement.findFirstOrThrow({ where: { returnId: result.id } });
@@ -400,7 +400,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
         { saleItemId: items[0].id, quantity: 1 },
         { saleItemId: items[1].id, quantity: 1 },
       ],
-    });
+    }, null);
 
     expect(Number(result.total).toFixed(2)).toBe('300.00');
     expect(result.items).toHaveLength(2);
@@ -414,7 +414,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 },
     ]);
 
-    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] });
+    const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null);
 
     expect(result.fiscalStatus).toBe('FAILED');
     const saved = await prisma.saleReturn.findUniqueOrThrow({ where: { id: result.id } });

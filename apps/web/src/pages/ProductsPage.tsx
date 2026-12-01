@@ -14,6 +14,7 @@ import {
   updateProduct,
   writeOffProduct,
 } from '../api/products';
+import { useCurrentUser } from '../auth/CurrentUserContext';
 import { ProductCard } from '../components/ProductCard';
 import { emptyProductFilters, ProductFilters, type ProductFilterValues } from '../components/ProductFilters';
 import { ProductForm } from '../components/ProductForm';
@@ -47,6 +48,7 @@ const successMessages: Record<StockOperation, string> = {
 };
 
 export const ProductsPage = () => {
+  const showCost = useCurrentUser().role === 'OWNER';
   const [filters, setFilters] = useState<ProductFilterValues>(emptyProductFilters);
   const [debouncedSearch] = useDebouncedValue(filters.q, SEARCH_DELAY_MS);
   const [sort, setSort] = useState<ProductSort>({ field: 'name', order: 'asc' });
@@ -248,7 +250,7 @@ export const ProductsPage = () => {
           </Stack>
         ) : (
           <Stack>
-            <ProductsTable products={list.items} sort={sort} onSortChange={handleSortChange} onOpen={handleOpen} />
+            <ProductsTable products={list.items} sort={sort} onSortChange={handleSortChange} onOpen={handleOpen} showCost={showCost} />
             <TablePager
               page={page}
               pageSize={pageSize}
@@ -261,7 +263,7 @@ export const ProductsPage = () => {
       </Paper>
 
       <Modal opened={createOpened} onClose={createModal.close} title="Новий товар" size="xl">
-        <ProductForm onSubmit={handleCreate} brands={brandNames} categories={categoryNames} />
+        <ProductForm onSubmit={handleCreate} brands={brandNames} categories={categoryNames} showCost={showCost} />
       </Modal>
 
       <Modal opened={selected !== null} onClose={() => setSelected(null)} title={selected?.name} size="xl">
@@ -272,6 +274,7 @@ export const ProductsPage = () => {
             movementsLoading={movementsLoading}
             brands={brandNames}
             categories={categoryNames}
+            showCost={showCost}
             onSave={handleSave}
             onStockOperation={handleStockOperation}
             onArchiveToggle={handleArchiveToggle}

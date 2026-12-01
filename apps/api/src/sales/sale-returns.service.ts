@@ -8,6 +8,7 @@ import { validateReturnRequest, type ValidatedReturnRequest } from './return-req
 
 const WITH_ITEMS = {
   items: { include: { saleItem: { include: { product: true } } }, orderBy: { id: 'asc' } },
+  user: { select: { name: true } },
 } satisfies Prisma.SaleReturnInclude;
 
 type SaleReturnWithItems = Prisma.SaleReturnGetPayload<{ include: typeof WITH_ITEMS }>;
@@ -46,6 +47,7 @@ const toContract = (saleReturn: SaleReturnWithItems): SaleReturn => {
     fiscalStatus: saleReturn.fiscalStatus,
     fiscalId: saleReturn.fiscalId,
     comment: saleReturn.comment,
+    userName: saleReturn.user ? saleReturn.user.name : null,
     items: saleReturn.items.map((item) => ({
       saleItemId: item.saleItemId,
       productName: item.saleItem.product.name,
@@ -69,13 +71,17 @@ export class SaleReturnsService {
    * 2. Saves the return, stock and movements in one DB transaction.
    * 3. Then fiscalizes it. A PRRO outage must not lose the return, so failures only mark it FAILED.
    */
-  async create(saleId: number, body: unknown): Promise<SaleReturn> {
+  async create(saleId: number, body: unknown, userId: number | null): Promise<SaleReturn> {
     const request = validateReturnRequest(body);
-    const saved = await this.saveReturn(saleId, request);
+    const saved = await this.saveReturn(saleId, request, userId);
     return this.fiscalize(saved.id);
   }
 
-  async saveReturn(saleId: number, request: ValidatedReturnRequest): Promise<{ id: number }> {
+  async saveReturn(
+    saleId: number,
+    request: ValidatedReturnRequest,
+    userId: number | null,
+  ): Promise<{ id: number }> {
     return this.prisma.$transaction(async (tx) => {
       const sale = await this.findReturnableSale(tx, saleId);
 
@@ -90,6 +96,7 @@ export class SaleReturnsService {
       const saleReturn = await tx.saleReturn.create({
         data: {
           saleId,
+          userId,
           total,
           paymentMethod: sale.paymentMethod,
           comment: request.comment,

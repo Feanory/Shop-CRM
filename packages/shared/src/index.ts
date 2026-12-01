@@ -13,7 +13,8 @@ export interface Product {
   brand: string | null;
   category: string | null;
   scentNotes: string[];
-  purchasePrice: string;
+  /** Absent for sellers. */
+  purchasePrice?: string;
   retailPrice: string;
   stock: number;
   minStock: number;
@@ -73,7 +74,8 @@ export interface StockMovement {
   productId: number;
   type: MovementType;
   quantity: number;
-  unitCost: string | null;
+  /** Absent for sellers. */
+  unitCost?: string | null;
   saleId: number | null;
   returnId: number | null;
   note: string | null;
@@ -119,6 +121,7 @@ export interface SaleListItem {
   total: string;
   paymentMethod: PaymentMethod;
   returnStatus: ReturnStatus;
+  sellerName: string | null;
 }
 
 export interface SaleDetailItem {
@@ -149,6 +152,7 @@ export interface SaleReturn {
   fiscalStatus: FiscalStatus;
   fiscalId: string | null;
   comment: string | null;
+  userName: string | null;
   items: SaleReturnItem[];
 }
 
@@ -165,6 +169,7 @@ export interface SaleDetail {
   customerPhone: string | null;
   returnStatus: ReturnStatus;
   returnable: boolean;
+  sellerName: string | null;
   items: SaleDetailItem[];
   returns: SaleReturn[];
 }
@@ -308,4 +313,58 @@ export interface StocktakeListQuery {
   status?: StocktakeStatus;
   page?: number;
   pageSize?: number;
+}
+
+/** User role: the owner sees everything, the seller has restricted access. */
+export type Role = 'OWNER' | 'SELLER';
+
+/** GET /api/auth/me, POST /api/auth/login */
+export interface CurrentUser {
+  id: number;
+  name: string;
+  login: string;
+  role: Role;
+}
+
+/** A row of GET /api/users */
+export interface UserSummary extends CurrentUser {
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** Body of POST /api/auth/login. */
+export interface LoginRequest {
+  login: string;
+  password: string;
+}
+
+/** Body of POST /api/auth/password. */
+export interface ChangeOwnPasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** Body of POST /api/users. */
+export interface CreateUserRequest {
+  name: string;
+  login: string;
+  password: string;
+  role: Role;
+}
+
+/** Body of PATCH /api/users/:id. */
+export interface UpdateUserRequest {
+  name?: string;
+  role?: Role;
+  isActive?: boolean;
+}
+
+/** Body of PUT /api/users/:id/password. */
+export interface SetUserPasswordRequest {
+  password: string;
+}
+
+/** Answer of actions that return no data. */
+export interface OkResponse {
+  ok: true;
 }
