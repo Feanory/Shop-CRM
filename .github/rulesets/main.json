@@ -26,7 +26,8 @@
           { "context": "Typecheck and unit tests" },
           { "context": "API integration tests" },
           { "context": "End-to-end tests" },
-          { "context": "Build production images" }
+          { "context": "Build production images" },
+          { "context": "Semgrep" }
         ]
       }
     }

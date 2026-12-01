@@ -1,8 +1,8 @@
 # Runs on every PR and on pushes to main.
 # Coolify deploys the `production` branch, not `main`. The `promote` job moves `production`
 # to the tested commit only when every check is green, so red code never reaches the store.
-# Checks: typecheck + unit tests, API integration tests, Playwright e2e, Docker image builds.
-# (Branch protection is not available for this private repo on the free GitHub plan.)
+# Checks: typecheck + unit tests, API integration tests, Playwright e2e, Docker image builds,
+# Semgrep static analysis. The `main` ruleset (.github/rulesets/main.json) requires them on every PR.
 name: CI
 
 on:
@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Same major Node as the production Dockerfiles (npm 11 honours root `allowScripts`).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
           cache: npm
@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
           cache: npm
@@ -54,8 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
           cache: npm
@@ -63,7 +63,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Starts its own PostgreSQL (Testcontainers), the built API and Vite, then drives Chromium.
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-report
@@ -77,22 +77,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Same builds Coolify runs from docker-compose.prod.yml; catches Dockerfile breakage before deploy.
       - run: docker build -f apps/api/Dockerfile -t crm-api:ci .
       - run: docker build -f apps/web/Dockerfile -t crm-web:ci .
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep:1.187.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Registry rulesets for this stack; --error fails the job on any finding.
+      # A false positive is silenced in place with `# nosemgrep: <rule-id>` and a reason.
+      - run: >-
+          semgrep scan --metrics=off --error
+          --config p/typescript --config p/nodejs --config p/react
+          --config p/secrets --config p/owasp-top-ten --config p/docker
 
   promote:
     name: Promote to production
     # Only a green push to main deploys; PRs never do.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, integration, e2e, docker]
+    needs: [check, integration, e2e, docker, semgrep]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Full history so the push below is a plain fast-forward.
           fetch-depth: 0
