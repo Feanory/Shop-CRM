@@ -104,13 +104,14 @@ export class SalesService {
       });
 
       for (const item of dto.items) {
-        // Decrease only if there is still enough stock: protects against two checkouts at once.
+        // Stock may go negative (selling ahead of a receipt is allowed); only archived products are refused.
+        // The isActive filter also catches a product archived after it was read above.
         const result = await tx.product.updateMany({
-          where: { id: item.productId, stock: { gte: item.quantity } },
+          where: { id: item.productId, isActive: true },
           data: { stock: { decrement: item.quantity } },
         });
         if (result.count === 0) {
-          throw new BadRequestException(`Stock changed for product ${item.productId}, retry`);
+          throw new BadRequestException(`Товар «${productsById.get(item.productId)!.name}» в архіві`);
         }
 
         await tx.stockMovement.create({

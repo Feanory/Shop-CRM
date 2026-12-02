@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] T-01 Sale without stock check, archived products rejected
+### [x] T-01 Sale without stock check, archived products rejected
 Залежить від: — · Закриває: AC-13, AC-14, AC-15, AC-16, AC-23, AC-25
 Файли:
 - `apps/api/src/sales/sale-totals.ts`, `apps/api/src/sales/sale-totals.test.ts`
