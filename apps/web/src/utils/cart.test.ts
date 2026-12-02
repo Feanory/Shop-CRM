@@ -6,6 +6,7 @@ import {
   changeQuantity,
   hasInvalidLineDiscount,
   isLineDiscountValid,
+  isShort,
   lineDiscount,
   lineSubtotal,
   lineTotal,
@@ -132,5 +133,25 @@ describe('toSaleItems', () => {
       { productId: 1, quantity: 1, discountPercent: 10 },
       { productId: 2, quantity: 1, discount: 5 },
     ]);
+  });
+});
+
+describe('isShort', () => {
+  const lineOf = (stock: number, quantity: number) => ({ product: makeProduct({ id: 3, stock }), quantity });
+
+  it('AC-12: is false when the quantity equals the stock', () => {
+    expect(isShort(lineOf(2, 2))).toBe(false);
+  });
+
+  it('AC-12: is true when the quantity is above the stock', () => {
+    expect(isShort(lineOf(2, 3))).toBe(true);
+  });
+
+  it('AC-11: is true for 1 piece with stock 0', () => {
+    expect(isShort(lineOf(0, 1))).toBe(true);
+  });
+
+  it('AC-12a: is true for 1 piece with stock -1', () => {
+    expect(isShort(lineOf(-1, 1))).toBe(true);
   });
 });

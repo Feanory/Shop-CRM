@@ -81,7 +81,7 @@ Definition of done: `ProductPicker.test.tsx` — роздрібна ціна і 
 
 ---
 
-### [ ] T-04 Cart shortage badge
+### [x] T-04 Cart shortage badge
 Залежить від: — · Закриває: AC-11, AC-12, AC-12a
 Файли: `apps/web/src/utils/cart.ts`, `apps/web/src/utils/cart.test.ts`, `apps/web/src/components/CartTable.tsx`, `apps/web/src/components/CartTable.test.tsx`
 
