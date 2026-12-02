@@ -125,5 +125,17 @@ Definition of done: `PosPage.test.tsx` (мок `api/products`, `api/sales`, `uti
 Чек-ліст: свій стенд (Testcontainers, API :3100, Vite :5174), дев-база не чіпається.
 Definition of done: `npm run test:e2e` зелений з новим сценарієм.
 
+### [x] T-07 (review 1.1, 1.2) Till page tests for AC-3, AC-10, AC-10a edge cases
+Залежить від: T-05 · Закриває: AC-3, AC-10, AC-10a (додаткові page-тести)
+Файли: `apps/web/src/pages/PosPage.test.tsx`
+
+Контекст (скопійовано, з джерелом):
+- [review.md#1.1] Page-тест для AC-3: «kl-205» іде в `getProducts({ q: 'kl-205', pageSize: 8 })` і показується лише «Шампунь Kallos»; так само бренд «kallos».
+- [review.md#1.2] AC-10: після помилки пошуку сканер далі додає товар у кошик. AC-10a: відповідь, що прийшла після очищення поля (і після кліку на результат), не показує список знову.
+- Код уже є (`PosPage.tsx`), тож тести закріплюють поведінку і можуть бути зеленими одразу; implementer не потрібен, якщо вони зелені.
+
+Чек-ліст: мок `api/products`, `api/sales`, `utils/notify`; без змін продакшн-коду.
+Definition of done: нові тести в `PosPage.test.tsx` зелені; `npm test` зелений.
+
 ## Handoff
 6 задач. Порядок: T-01 → T-02 → T-03 → T-04 → T-05 → T-06. Далі: /implement pos-name-search T-01.

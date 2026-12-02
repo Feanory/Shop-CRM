@@ -273,6 +273,73 @@ describe('PosPage name search', () => {
     expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
   });
 
+  it('AC-3: brand "kallos" and SKU "kl-205" in another case go to getProducts as typed, only the returned product is shown', async () => {
+    const shampoo = makeProduct({ id: 8, name: 'Шампунь Kallos', brand: 'Kallos', sku: 'KL-205', stock: 3 });
+    vi.mocked(getProducts).mockResolvedValueOnce(pageOf([mousse, shampoo])).mockResolvedValueOnce(pageOf([shampoo]));
+    render(<PosPage />);
+
+    await search('kallos');
+    expect(await screen.findByText('Мус для волосся Kallos')).toBeInTheDocument();
+    expect(screen.getByText('Шампунь Kallos')).toBeInTheDocument();
+    expect(getProducts).toHaveBeenLastCalledWith({ q: 'kallos', pageSize: 8 });
+
+    await userEvent.clear(searchBox());
+    await search('kl-205');
+    expect(await screen.findByText('Шампунь Kallos')).toBeInTheDocument();
+
+    expect(getProducts).toHaveBeenLastCalledWith({ q: 'kl-205', pageSize: 8 });
+    expect(screen.queryByText('Мус для волосся Kallos')).not.toBeInTheDocument();
+  });
+
+  it('AC-10: after a failed search the scanner still adds a product to the cart', async () => {
+    vi.mocked(getProducts).mockRejectedValue(new Error('500'));
+    render(<PosPage />);
+    await search('мус');
+    await waitFor(() => expect(notifyError).toHaveBeenCalledTimes(1));
+
+    await scan('111');
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(screen.getByText(/Разом:/)).toHaveTextContent(/50,00 грн/);
+  });
+
+  it('AC-10a: a response that arrives after the field was cleared does not show the list again', async () => {
+    let answer: (page: Page<Product>) => void = () => {};
+    vi.mocked(getProducts).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    render(<PosPage />);
+    await search('мус');
+    await waitFor(() => expect(getProducts).toHaveBeenCalledTimes(1));
+
+    await userEvent.clear(searchBox());
+    answer(pageOf([mousse]));
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    expect(screen.queryByText('Мус для волосся Kallos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+  });
+
+  it('AC-10a: a response that arrives after a result was clicked does not show the list again', async () => {
+    let answerLate: (page: Page<Product>) => void = () => {};
+    vi.mocked(getProducts)
+      .mockResolvedValueOnce(pageOf([mousse]))
+      .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)));
+    render(<PosPage />);
+    await search('мус');
+    await screen.findByText('Мус для волосся Kallos');
+    await search(' x');
+    await waitFor(() => expect(getProducts).toHaveBeenCalledTimes(2));
+    await userEvent.type(searchBox(), '{Backspace}{Backspace}');
+    const entry = await screen.findByText('Мус для волосся Kallos');
+
+    await userEvent.click(entry);
+    answerLate(pageOf([mousse]));
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    expect(searchBox()).toHaveValue('');
+    expect(screen.getAllByText('Мус для волосся Kallos')).toHaveLength(1);
+    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+  });
+
   it('AC-24: scanning an archived product reports the error, keeps the cart and the scanner focus', async () => {
     const archived = makeProduct({ id: 8, name: 'Мус Old', barcode: '4820000000011', isActive: false });
     vi.mocked(getProductByBarcode).mockResolvedValue(archived);
