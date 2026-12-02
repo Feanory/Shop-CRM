@@ -34,7 +34,7 @@ Definition of done:
 
 ---
 
-### [ ] T-02 Stocktake without the zero clamp; negative stock regression tests
+### [x] T-02 Stocktake without the zero clamp; negative stock regression tests
 Залежить від: — · Закриває: AC-19, AC-20, AC-21, AC-26 (і закріплює AC-17, AC-18, AC-22 на рівні API)
 Файли:
 - `apps/api/src/stocktakes/stocktake-math.ts`, `apps/api/src/stocktakes/stocktake-math.test.ts`

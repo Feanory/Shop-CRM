@@ -280,6 +280,39 @@ describe('StocktakesService', () => {
       expect(prisma.stocktake.update.mock.calls[0][0].data.shortageCost.toFixed(2)).toBe('70.00');
     });
 
+    it('AC-26: a sale after counting takes the stock below zero instead of clamping at 0', async () => {
+      // Stock was 3, counted 1 at 10:00, then 2 were sold: stock 1, expected 3, difference -2.
+      prisma.product.findMany.mockResolvedValue([{ id: 1, stock: 1, purchasePrice: money('30.00') }]);
+      const items = [{ ...stocktake.items[0], counted: 1 }];
+      prisma.stocktake.findUnique.mockReset();
+      prisma.stocktake.findUnique
+        .mockResolvedValueOnce({ ...stocktake, items })
+        .mockResolvedValueOnce({ ...stocktake, status: 'POSTED', items });
+
+      await service.post(1, 'KEEP');
+
+      expect(prisma.product.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { stock: { increment: -2 } } });
+      expect(prisma.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ productId: 1, type: 'ADJUSTMENT', quantity: -2 }),
+      });
+      expect(prisma.stocktake.update.mock.calls[0][0].data.shortageCost.toFixed(2)).toBe('60.00');
+    });
+
+    it('AC-20: counting 3 on stock -2 adds 5', async () => {
+      const items = [{ id: 101, productId: 1, counted: 3, countedAt: at('10:00') }];
+      prisma.stocktake.findUnique.mockReset();
+      prisma.stocktake.findUnique
+        .mockResolvedValueOnce({ ...stocktake, items })
+        .mockResolvedValueOnce({ ...stocktake, status: 'POSTED', items });
+      prisma.stockMovement.findMany.mockResolvedValue([]);
+      prisma.product.findMany.mockResolvedValue([{ id: 1, stock: -2, purchasePrice: money('30.00') }]);
+
+      await service.post(1, 'KEEP');
+
+      expect(prisma.product.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { stock: { increment: 5 } } });
+      expect(prisma.stocktake.update.mock.calls[0][0].data.surplusCost.toFixed(2)).toBe('150.00');
+    });
+
     it('refuses a stocktake that is already posted', async () => {
       prisma.stocktake.updateMany.mockResolvedValue({ count: 0 });
 

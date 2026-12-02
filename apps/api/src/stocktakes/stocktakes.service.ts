@@ -190,7 +190,7 @@ export class StocktakesService {
         throw new NotFoundException(`Товар ${item.productId} не знайдено`);
       }
       const expected = stockAtCount(product.stock, movementsAfter(movements, item.productId, countedAt));
-      const difference = adjustment(counted, expected, product.stock);
+      const difference = adjustment(counted, expected);
 
       await tx.stocktakeItem.update({
         where: { id: item.id },

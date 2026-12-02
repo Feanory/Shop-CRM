@@ -40,15 +40,10 @@ export function stockAtCount(currentStock: number, movementsAfterCount: number):
 
 /**
  * How much to add to the current stock so it matches the count.
- * Never takes stock below zero: that only happens when a sale went through
- * after the shelf was counted as empty, i.e. the count itself was wrong.
+ * Stock may go negative (sales are allowed without a stock check), so there is no clamp.
  */
-export function adjustment(counted: number, expected: number, currentStock: number): number {
-  const difference = counted - expected;
-  if (currentStock + difference < 0) {
-    return -currentStock;
-  }
-  return difference;
+export function adjustment(counted: number, expected: number): number {
+  return counted - expected;
 }
 
 /** Value of the missing and the extra goods at purchase price. Decimal math only. */

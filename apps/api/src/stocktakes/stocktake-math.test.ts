@@ -34,14 +34,24 @@ describe('stockAtCount', () => {
 
 describe('adjustment', () => {
   it('is the difference between the count and the expected stock', () => {
-    expect(adjustment(7, 10, 8)).toBe(-3);
-    expect(adjustment(12, 10, 8)).toBe(2);
-    expect(adjustment(10, 10, 8)).toBe(0);
+    expect(adjustment(7, 10)).toBe(-3);
+    expect(adjustment(12, 10)).toBe(2);
+    expect(adjustment(10, 10)).toBe(0);
   });
 
-  it('never takes stock below zero', () => {
-    // Counted 0 of 3, then one more was sold: only 2 are left to remove.
-    expect(adjustment(0, 3, 2)).toBe(-2);
+  it('AC-26: is not clamped, the stock may go below zero', () => {
+    // Counted 1 of 3, then 2 were sold: the removal is still -2, so stock 1 becomes -1.
+    expect(adjustment(1, 3)).toBe(-2);
+    expect(adjustment(0, 3)).toBe(-3);
+  });
+
+  it('AC-20: a negative expected stock gives a positive adjustment', () => {
+    // Stock was -2, the shelf has 3: add 5.
+    expect(adjustment(3, -2)).toBe(5);
+  });
+
+  it('takes only counted and expected: no current stock parameter', () => {
+    expect(adjustment.length).toBe(2);
   });
 });
 
