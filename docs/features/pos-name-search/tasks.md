@@ -114,7 +114,7 @@ Definition of done: `PosPage.test.tsx` (мок `api/products`, `api/sales`, `uti
 
 ---
 
-### [ ] T-06 E2E: sell a product found by name into minus
+### [x] T-06 E2E: sell a product found by name into minus
 Залежить від: T-01 … T-05 · Закриває: e2e для AC-8, AC-13, AC-17
 Файли: нове `e2e/pos-name-search.spec.ts`
 
