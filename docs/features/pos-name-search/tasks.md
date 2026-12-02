@@ -58,7 +58,7 @@ Definition of done:
 
 ---
 
-### [ ] T-03 ProductPicker: retail price, brand, answered
+### [x] T-03 ProductPicker: retail price, brand, answered
 Залежить від: — · Закриває: AC-4, AC-27 (і компонентну частину AC-10, AC-10a)
 Файли: `apps/web/src/components/ProductPicker.tsx`, `apps/web/src/components/ProductPicker.test.tsx`
 

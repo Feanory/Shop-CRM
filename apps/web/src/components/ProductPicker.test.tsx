@@ -70,4 +70,113 @@ describe('ProductPicker', () => {
     await userEvent.click(screen.getByText('Мило'));
     expect(onPick).toHaveBeenCalledWith(sellerProduct);
   });
+
+  describe('till mode (price="retail", showBrand)', () => {
+    const mousse = makeProduct({
+      id: 2,
+      name: 'Мус для волосся Kallos',
+      sku: 'KL-101',
+      brand: 'Kallos',
+      stock: 4,
+      purchasePrice: '77.00',
+      retailPrice: '189.00',
+    });
+
+    it('AC-4: shows brand, SKU and stock under the name and the retail price on the right', () => {
+      render(
+        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[mousse]} onPick={vi.fn()} price="retail" showBrand />,
+      );
+
+      expect(screen.getByText('Мус для волосся Kallos')).toBeInTheDocument();
+      expect(screen.getByText('Kallos · KL-101 · залишок 4')).toBeInTheDocument();
+      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+    });
+
+    it('AC-4: a product without a brand shows "KL-101 · залишок 4" with no stray separator', () => {
+      const noBrand = makeProduct({ ...mousse, brand: null });
+      render(
+        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[noBrand]} onPick={vi.fn()} price="retail" showBrand />,
+      );
+
+      expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
+    });
+
+    it('AC-4: an empty brand is skipped as well', () => {
+      const emptyBrand = makeProduct({ ...mousse, brand: '' });
+      render(
+        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[emptyBrand]} onPick={vi.fn()} price="retail" showBrand />,
+      );
+
+      expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
+    });
+
+    it('AC-4: never shows the purchase price with price="retail", even with showCost', () => {
+      render(
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[mousse]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+          showCost
+        />,
+      );
+
+      expect(screen.queryByText(/77,00/)).not.toBeInTheDocument();
+      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+    });
+
+    it('AC-4: shows the retail price when showCost is false (seller)', () => {
+      render(
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[mousse]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+          showCost={false}
+        />,
+      );
+
+      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+    });
+
+    it('hideStock hides both the stock and the retail price', () => {
+      render(
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[mousse]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+          hideStock
+        />,
+      );
+
+      expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+    });
+  });
+
+  it('AC-27: by default the brand is not shown and the purchase price stays on the right', () => {
+    const withBrand = makeProduct({ id: 3, sku: 'KL-101', brand: 'Kallos', stock: 4, purchasePrice: '77.00', retailPrice: '189.00' });
+    render(<ProductPicker search="мус" onSearchChange={vi.fn()} results={[withBrand]} onPick={vi.fn()} />);
+
+    expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
+    expect(screen.getByText(/77,00 грн/)).toBeInTheDocument();
+    expect(screen.queryByText(/189,00/)).not.toBeInTheDocument();
+  });
+
+  it('AC-10a: answered={false} hides "Нічого не знайдено" for the current text', () => {
+    const { rerender } = render(
+      <ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} answered={false} onPick={vi.fn()} />,
+    );
+    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+
+    rerender(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} answered onPick={vi.fn()} />);
+    expect(screen.getByText('Нічого не знайдено')).toBeInTheDocument();
+  });
 });
