@@ -96,7 +96,7 @@ Definition of done: `cart.test.ts` — `isShort` для 2/2, 3/2, 1/0, 1/−1; `
 
 ---
 
-### [ ] T-05 Till: name search, archived scan, focus
+### [x] T-05 Till: name search, archived scan, focus
 Залежить від: T-03, T-04 · Закриває: AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-10a, AC-24 (і сторінкову частину AC-11, AC-13)
 Файли: `apps/web/src/pages/PosPage.tsx`, `apps/web/src/pages/PosPage.test.tsx`
 
