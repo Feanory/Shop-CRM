@@ -1,6 +1,6 @@
 # ADR 0004: Negative stock
 
-- **Status:** proposed (awaiting owner approval of the contracts)
+- **Status:** accepted (contracts approved by the owner 2026-12-02)
 - **Date:** 2026-12-02
 - **Feature:** [docs/features/pos-name-search](../features/pos-name-search/spec.md)
 
