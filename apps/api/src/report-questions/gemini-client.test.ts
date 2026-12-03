@@ -1,0 +1,190 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createGeminiClient } from './gemini-client.js';
+import type { GeminiConfig } from './gemini-config.js';
+import { GeminiError, GEMINI_MESSAGES } from './gemini-errors.js';
+
+// Assumed API:
+//   createGeminiClient({ config: { apiKey, model, keyStatus }, fetch, logger: { error, warn } })
+//     => { createInteraction({ input, tools, systemInstruction, signal }): Promise<{ steps: unknown[] }> }
+//   Failures reject with GeminiError whose message is the owner text from contracts.md.
+const URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+const KEY = 'SECRET-KEY-123';
+const okConfig: GeminiConfig = { apiKey: KEY, model: 'gemini-3.8-flash', keyStatus: 'ok' };
+
+const tools = [{ type: 'function', name: 'order_list', description: 'd', parameters: { type: 'object', properties: {} } }];
+const input = [{ type: 'user_input', content: [{ type: 'text', text: 'SECRET-QUESTION' }] }];
+
+const jsonResponse = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const setup = (fetchImpl: ReturnType<typeof vi.fn>, config = okConfig) => {
+  const logger = { error: vi.fn(), warn: vi.fn() };
+  const client = createGeminiClient({ config, fetch: fetchImpl as unknown as typeof fetch, logger });
+  const call = (signal: AbortSignal = new AbortController().signal) =>
+    client.createInteraction({ input, tools, systemInstruction: 'SYSTEM', signal });
+  return { client, logger, call };
+};
+
+const loggedText = (logger: { error: ReturnType<typeof vi.fn>; warn: ReturnType<typeof vi.fn> }) =>
+  JSON.stringify([...logger.error.mock.calls, ...logger.warn.mock.calls]);
+
+describe('createGeminiClient request shape', () => {
+  it('posts once to the interactions endpoint with the key header and JSON body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { call } = setup(fetchMock);
+    await call();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(URL);
+    expect(init.method).toBe('POST');
+    expect(init.headers['x-goog-api-key']).toBe(KEY);
+    expect(init.headers['content-type'] ?? init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({
+      model: 'gemini-3.8-flash',
+      store: false,
+      system_instruction: 'SYSTEM',
+      tools,
+      input,
+      generation_config: { thinking_level: 'low' },
+    });
+  });
+
+  it('passes the given AbortSignal to fetch', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const controller = new AbortController();
+    const { call } = setup(fetchMock);
+    await call(controller.signal);
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
+  it('returns the steps of the response unchanged', async () => {
+    const steps = [
+      { type: 'thought', signature: 'sig' },
+      { type: 'function_call', id: 'c1', name: 'order_list', arguments: { days: 7 } },
+    ];
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(200, { steps })));
+    await expect(call()).resolves.toEqual({ steps });
+  });
+
+  it('uses the configured model', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { call } = setup(fetchMock, { ...okConfig, model: 'gemini-4.0-pro' });
+    await call();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('gemini-4.0-pro');
+  });
+
+  it('omits tools when none are given (explain mode)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { client } = setup(fetchMock);
+    await client.createInteraction({ input, tools: [], systemInstruction: 'S', signal: new AbortController().signal });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.tools === undefined || body.tools.length === 0).toBe(true);
+  });
+});
+
+describe('createGeminiClient errors', () => {
+  it('AC-23: an empty key rejects without calling fetch', async () => {
+    const fetchMock = vi.fn();
+    const { call } = setup(fetchMock, { apiKey: '', model: 'gemini-3.8-flash', keyStatus: 'missing' });
+    await expect(call()).rejects.toThrow(GeminiError);
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.notConfigured });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('AC-24: a malformed key rejects with the key message without calling fetch', async () => {
+    const fetchMock = vi.fn();
+    const { call } = setup(fetchMock, { apiKey: 'a b', model: 'gemini-3.8-flash', keyStatus: 'malformed' });
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.keyRejected });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])('AC-24: HTTP %i rejects with the key message', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: { message: 'no' } })));
+    await expect(call()).rejects.toBeInstanceOf(GeminiError);
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.keyRejected });
+  });
+
+  it('AC-24: the live wrong-key body (an array) with 400 rejects with the key message', async () => {
+    const body = [{ error: { code: 400, status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }];
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(400, body)));
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.keyRejected });
+  });
+
+  it('AC-25: HTTP 429 rejects with the rate-limit message', async () => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(429, { error: {} })));
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.rateLimited });
+  });
+
+  it.each([500, 503])('AC-26: HTTP %i rejects with the unavailable message', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.unavailable });
+  });
+
+  it('AC-26: a network failure rejects with the unavailable message', async () => {
+    const { call } = setup(vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    await expect(call()).rejects.toBeInstanceOf(GeminiError);
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.unavailable });
+  });
+
+  it('AC-26: an aborted signal (timeout) rejects with the unavailable message', async () => {
+    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+      }),
+    );
+    const controller = new AbortController();
+    const { call } = setup(fetchMock);
+    const pending = call(controller.signal);
+    controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+    await expect(pending).rejects.toMatchObject({ message: GEMINI_MESSAGES.unavailable });
+  });
+
+  it('AC-31: another 4xx rejects with the rejected-request message', async () => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(404, { error: { message: 'model not found' } })));
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.requestRejected });
+  });
+
+  it('AC-31: a non-JSON error body still maps by status', async () => {
+    const { call } = setup(vi.fn().mockResolvedValue(new Response('<html>nope</html>', { status: 404 })));
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.requestRejected });
+  });
+
+  it('never retries: one fetch call even after a 503', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(503, { error: {} }));
+    const { call } = setup(fetchMock);
+    await expect(call()).rejects.toBeInstanceOf(GeminiError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createGeminiClient logging', () => {
+  it('logs only the HTTP status and error code, never key, question, system text or body', async () => {
+    const body = [
+      { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'SECRET-BODY-TEXT', details: [] } },
+    ];
+    const { call, logger } = setup(vi.fn().mockResolvedValue(jsonResponse(429, body)));
+    await expect(call()).rejects.toBeInstanceOf(GeminiError);
+
+    const logged = loggedText(logger);
+    expect(logged).toContain('429');
+    expect(logged).not.toContain(KEY);
+    expect(logged).not.toContain('SECRET-QUESTION');
+    expect(logged).not.toContain('SYSTEM');
+    expect(logged).not.toContain('SECRET-BODY-TEXT');
+  });
+
+  it('does not log the key when the network fails', async () => {
+    const { call, logger } = setup(vi.fn().mockRejectedValue(new TypeError(`fetch failed for ${KEY}`)));
+    await expect(call()).rejects.toBeInstanceOf(GeminiError);
+    expect(loggedText(logger)).not.toContain(KEY);
+  });
+
+  it('does not log the answer on success', async () => {
+    const steps = [{ type: 'model_output', content: [{ type: 'text', text: 'SECRET-ANSWER' }] }];
+    const { call, logger } = setup(vi.fn().mockResolvedValue(jsonResponse(200, { steps })));
+    await call();
+    expect(loggedText(logger)).not.toContain('SECRET-ANSWER');
+    expect(loggedText(logger)).not.toContain(KEY);
+  });
+});

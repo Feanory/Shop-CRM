@@ -41,7 +41,7 @@ Definition of done: component `OrderListTable.test.tsx`, unit `orderList.test.ts
 
 ---
 
-### [ ] T-03 API: Gemini client, config and error messages
+### [x] T-03 API: Gemini client, config and error messages
 Залежить від: — · Закриває: AC-23…AC-26, AC-31 (на рівні клієнта)
 Файли: нові `apps/api/src/report-questions/gemini-config.ts`, `gemini-errors.ts`, `gemini-client.ts` з тестами; `.env.example`, `docker-compose.prod.yml`, `e2e/stand.ts` (`GEMINI_API_KEY: ''`)
 
