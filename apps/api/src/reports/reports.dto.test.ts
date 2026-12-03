@@ -1,7 +1,13 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { DeadStockQueryDto, GroupedPeriodQueryDto, GroupQueryDto, MovementsQueryDto } from './reports.dto.js';
+import {
+  DeadStockQueryDto,
+  GroupedPeriodQueryDto,
+  GroupQueryDto,
+  MovementsQueryDto,
+  OrderListQueryDto,
+} from './reports.dto.js';
 
 function invalidFields(dtoClass: new () => object, query: object): string[] {
   return validateSync(plainToInstance(dtoClass, query)).map((error) => error.property);
@@ -29,5 +35,25 @@ describe('report query DTOs', () => {
 
     expect(query.days).toBe(60);
     expect(invalidFields(DeadStockQueryDto, { days: '0' })).toEqual(['days']);
+  });
+});
+
+describe('OrderListQueryDto', () => {
+  it('accepts an empty query and parses days from a string', () => {
+    expect(invalidFields(OrderListQueryDto, {})).toEqual([]);
+    expect(plainToInstance(OrderListQueryDto, { days: '7' }).days).toBe(7);
+  });
+
+  it('AC-17: accepts 1 and 90', () => {
+    expect(invalidFields(OrderListQueryDto, { days: '1' })).toEqual([]);
+    expect(invalidFields(OrderListQueryDto, { days: '90' })).toEqual([]);
+  });
+
+  it.each(['0', '91', '-1', '7.5', 'abc'])('AC-17: rejects days=%s', (days) => {
+    expect(invalidFields(OrderListQueryDto, { days })).toEqual(['days']);
+  });
+
+  it('accepts a brand string', () => {
+    expect(invalidFields(OrderListQueryDto, { brand: 'Kallos' })).toEqual([]);
   });
 });

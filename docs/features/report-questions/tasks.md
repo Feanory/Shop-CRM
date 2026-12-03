@@ -6,7 +6,7 @@
 
 ---
 
-### [ ] T-01 API: order list computed by the CRM
+### [x] T-01 API: order list computed by the CRM
 Залежить від: — · Закриває: AC-3…AC-12 (і серверну частину AC-2, AC-14, AC-17, AC-19)
 Файли:
 - `packages/shared/src/index.ts` (`OrderListItem`, `OrderList`)

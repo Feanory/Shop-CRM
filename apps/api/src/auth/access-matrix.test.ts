@@ -60,6 +60,7 @@ const rows: Row[] = [
   { route: 'GET /reports/discounts', controller: ReportsController, handler: 'discounts', seller: 'owner' },
   { route: 'GET /reports/stock-value', controller: ReportsController, handler: 'stockValue', seller: 'owner' },
   { route: 'GET /reports/dead-stock', controller: ReportsController, handler: 'deadStock', seller: 'owner' },
+  { route: 'GET /reports/order-list', controller: ReportsController, handler: 'orderList', seller: 'owner' },
   { route: 'GET /reports/movements', controller: ReportsController, handler: 'movements', seller: 'owner' },
 
   { route: 'GET /sales', controller: SalesController, handler: 'list', seller: 'allowed' },

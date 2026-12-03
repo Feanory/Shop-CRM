@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, IsString, Max, Min } from 'class-validator';
 
 export const REPORT_GROUPS = ['brand', 'category'] as const;
 export type ReportGroup = (typeof REPORT_GROUPS)[number];
@@ -23,6 +23,12 @@ export class GroupedPeriodQueryDto extends PeriodQueryDto {
 
 export class MovementsQueryDto extends PeriodQueryDto {
   @IsOptional() @IsIn(MOVEMENT_TYPES) type?: MovementTypeFilter;
+}
+
+export class OrderListQueryDto {
+  /** How many days of sales the order should cover. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(90) days?: number;
+  @IsOptional() @IsString() brand?: string;
 }
 
 export class DeadStockQueryDto {
