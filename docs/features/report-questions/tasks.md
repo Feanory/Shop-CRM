@@ -150,5 +150,23 @@ Definition of done: page-тест `QuestionsReport.test.tsx` на кожен к�
 Чек-ліст: специфікації ділять одну БД, перевірки не залежать від порядку · дозвіл на буфер обміну задає сам тест.
 Definition of done: `npm run test:e2e` — усі специфікації зелені.
 
+---
+
+### [ ] T-10 (review 1.1) API: exact brand filter
+Залежить від: T-01 · Закриває: зауваження 1.1 (AC-19)
+Файли: `apps/api/src/reports/order-list.service.ts` і `order-list.int.test.ts`, `apps/api/src/report-questions/ai-sales.service.ts` (спільне екранування) з тестами
+
+Контекст: `equals` з `mode: 'insensitive'` у Prisma стає `ILIKE`, тож `%` і `_` у бренді працюють як шаблони. «100% pure» не має показувати «100 X Pure», а «a_b» — «AXB».
+Definition of done: integration-тест на Postgres з обома прикладами; екранування в одному місці.
+
+---
+
+### [ ] T-11 (review 1.2) Web: loader while the order list is loading
+Залежить від: T-08 · Закриває: зауваження 1.2 (AC-22)
+Файли: `apps/web/src/pages/reports/QuestionsReport.tsx` з тестом
+
+Контекст: після «Що замовити?» питання з індикатором має з'явитися одразу, ще до відповіді `getOrderList`. Якщо `getOrderList` впав, питання зникає і показується `notifyError`, як і зараз.
+Definition of done: page-тест з відповіддю `getOrderList`, яка ще чекає.
+
 ## Handoff
-Задач: 10. Далі: /implement report-questions T-01..T-05.
+Задач: 12. Далі: /implement report-questions T-01..T-05.

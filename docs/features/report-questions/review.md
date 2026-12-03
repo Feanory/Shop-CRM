@@ -48,7 +48,9 @@
 
 ## Нові зауваження
 1. [minor] apps/api/src/reports/order-list.service.ts:41 — `equals` з `mode: 'insensitive'` стає `ILIKE`, тож `%` і `_` у назві бренду працюють як шаблон. Перевірено на Postgres 16: для `100% pure` у список потрапляє і `100 X Pure`, для `a_b` — і `AXB`. Контракт вимагає точного збігу. Fix: екранувати `\`, `%` і `_` у `brand` перед запитом (як `likePattern` в `ai-sales.service.ts:38`) і додати integration-тест.
+  Власник: виправити → T-10
 2. [minor] apps/web/src/pages/reports/QuestionsReport.tsx:58 — після «Що замовити?», поки вантажиться `GET order-list`, кнопки неактивні, але ні питання, ні індикатора не видно (AC-22; ux-flow: «питання видно одразу з `Loader`»). Fix: додавати питання з `loading: true` до виклику `getOrderList`, а при помилці прибирати його.
+  Власник: виправити → T-11
 
 ## Перевірки
 npm run typecheck: ok · npm test: 926 + 15 + 613 passed · npm run test:int -w api: 160 passed · `npm run test:e2e` не запускався
