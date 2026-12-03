@@ -89,7 +89,7 @@
 | `sales_summary` | `from`, `to` | один рядок: revenue, returns, receipts |
 | `sales_by_day` | `from`, `to` | day, receipts, discount, revenue |
 | `sales_by_group` | `from`, `to`, `groupBy`: brand, category | group, quantity, discount, revenue |
-| `dead_stock` | `days?` (60) | name, sku, brand, stock, lastSaleAt (найбільший залишок першим) |
+| `dead_stock` | `days?` (60; 1–3650) | name, sku, brand, stock, lastSaleAt (найбільший залишок першим) |
 
 `product_sales` і `dead_stock` — нові запити: наявний `deadStock` обрізає список за собівартістю. Інструкція моделі: відповідати українською звичайним текстом без Markdown; числа брати лише з інструментів; сьогоднішня київська дата; про прибуток, націнку й собівартість казати, що цих даних немає, і радити вкладки «Продажі» та «Склад»; якщо `total` більший за кількість рядків, сказати, що бачить не все.
 

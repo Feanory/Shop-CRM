@@ -56,7 +56,7 @@ Definition of done: unit-тести на кожен рядок таблиці п
 
 ---
 
-### [ ] T-04 API: read-only data tools for the model
+### [x] T-04 API: read-only data tools for the model
 Залежить від: T-01 · Закриває: AC-32 (і дані для AC-17, AC-19, AC-28, AC-29)
 Файли: нові `apps/api/src/report-questions/ai-sales.service.ts`, `ai-tools.ts`, `ai-tool-args.ts` з тестами, `ai-tools.int.test.ts`; `apps/api/src/reports/reports.module.ts` (експорт)
 
