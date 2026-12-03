@@ -74,6 +74,10 @@ The `main` ruleset requires every one of these checks before a PR can merge (see
 
 Coolify watches the `production` branch. After a push to `main`, once every check is green, the `Promote to production` job moves `production` to that commit, and only then does Coolify deploy. A red `main` never reaches production. Do not push to `production` by hand.
 
+The push reaches Coolify through its GitHub App webhook (`https://<funnel-host>/webhooks/source/github/events`). Coolify itself (`:8000`) is tailnet-only; Tailscale Funnel exposes just that path, and Coolify rejects any request without a valid GitHub signature:
+`tailscale funnel --bg --https=443 --set-path=/webhooks/source/github/events http://127.0.0.1:8000/webhooks/source/github/events`.
+If a merge does not redeploy, check the App's "Recent Deliveries" on GitHub first.
+
 ## Features
 
 - **Products:** CRUD, archive, search by name, brand, SKU, barcode or scent note, filters, sortable paged list.
