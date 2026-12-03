@@ -18,6 +18,9 @@ export interface CreateInteractionParams {
   signal: AbortSignal;
 }
 
+/** Injection token: GeminiClient is an interface, so Nest needs a value to find it by. */
+export const GEMINI_CLIENT = Symbol('GEMINI_CLIENT');
+
 export interface GeminiClient {
   createInteraction(params: CreateInteractionParams): Promise<{ steps: unknown[] }>;
 }

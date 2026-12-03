@@ -391,3 +391,24 @@ export interface OrderList {
   /** Sum of the known item sums; null when every sum is null. */
   total: string | null;
 }
+
+/** One finished question and answer of the conversation kept in the browser. */
+export interface QuestionTurn {
+  question: string;
+  answer: string;
+}
+
+/** Body of POST /api/report-questions. */
+export interface AskQuestionRequest {
+  question: string;
+  history?: QuestionTurn[];
+  explainOrderList?: boolean;
+}
+
+/** Answer of POST /api/report-questions: exactly one of answer and error is not null. */
+export interface AskQuestionResponse {
+  answer: string | null;
+  /** The last order list the model asked for; null in explain mode. */
+  orderList: OrderList | null;
+  error: string | null;
+}

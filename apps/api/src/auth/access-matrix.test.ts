@@ -6,6 +6,7 @@ import { StocktakesController } from '../stocktakes/stocktakes.controller.js';
 import { SuppliersController } from '../suppliers/suppliers.controller.js';
 import { ReportsController } from '../reports/reports.controller.js';
 import { SalesController } from '../sales/sales.controller.js';
+import { ReportQuestionsController } from '../report-questions/report-questions.controller.js';
 import { UsersController } from './users.controller.js';
 import { AuthController } from './auth.controller.js';
 import { NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
@@ -63,6 +64,8 @@ const rows: Row[] = [
   { route: 'GET /reports/order-list', controller: ReportsController, handler: 'orderList', seller: 'owner' },
   { route: 'GET /reports/movements', controller: ReportsController, handler: 'movements', seller: 'owner' },
 
+  { route: 'POST /report-questions', controller: ReportQuestionsController, handler: 'ask', seller: 'owner' },
+
   { route: 'GET /sales', controller: SalesController, handler: 'list', seller: 'allowed' },
   { route: 'GET /sales/:id', controller: SalesController, handler: 'get', seller: 'allowed' },
   { route: 'POST /sales', controller: SalesController, handler: 'create', seller: 'allowed' },
@@ -102,6 +105,7 @@ describe('seller access matrix', () => {
       StocktakesController,
       SuppliersController,
       ReportsController,
+      ReportQuestionsController,
       SalesController,
       UsersController,
     ];
@@ -117,6 +121,7 @@ describe('MCP access', () => {
   it.each([
     ['UsersController', UsersController],
     ['AuthController', AuthController],
+    ['ReportQuestionsController', ReportQuestionsController],
   ])('AC-34: %s is marked @NoMcp()', (_name, controller) => {
     expect(reflector.get(NO_MCP_KEY, controller)).toBe(true);
   });

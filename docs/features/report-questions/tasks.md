@@ -71,7 +71,7 @@ Definition of done: unit `ai-tool-args.test.ts`, `ai-tools.test.ts` (поля р
 
 ---
 
-### [ ] T-05 API: POST /api/report-questions
+### [x] T-05 API: POST /api/report-questions
 Залежить від: T-03, T-04 · Закриває: AC-27, AC-28, AC-29, AC-34 (і серверну частину AC-2, AC-15, AC-16, AC-18, AC-19, AC-21, AC-33)
 Файли:
 - `packages/shared/src/index.ts` (`QuestionTurn`, `AskQuestionRequest`, `AskQuestionResponse`)
