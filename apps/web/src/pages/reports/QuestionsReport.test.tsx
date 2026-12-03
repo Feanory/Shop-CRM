@@ -92,6 +92,22 @@ describe('QuestionsReport', () => {
       expect(screen.getByText('Мус для волосся')).toBeInTheDocument();
     });
 
+    it('AC-22: shows the question and the loader while the order list is still loading', async () => {
+      const pending = deferred<OrderList>();
+      vi.mocked(getOrderList).mockReturnValue(pending.promise);
+      render(<QuestionsReport />);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
+
+      expect(screen.getByText('Що замовити?', { selector: 'p' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Чекаємо відповідь')).toBeInTheDocument();
+      expect(askQuestion).not.toHaveBeenCalled();
+
+      pending.resolve(list);
+
+      expect(await screen.findByText('Мус для волосся')).toBeInTheDocument();
+    });
+
     it('AC-14: an empty list says nothing to order and does not call the AI', async () => {
       vi.mocked(getOrderList).mockResolvedValue(emptyList);
       render(<QuestionsReport />);
@@ -99,6 +115,7 @@ describe('QuestionsReport', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
 
       expect(await screen.findByText('Замовляти нічого не треба')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Чекаємо відповідь')).not.toBeInTheDocument();
       expect(askQuestion).not.toHaveBeenCalled();
     });
 

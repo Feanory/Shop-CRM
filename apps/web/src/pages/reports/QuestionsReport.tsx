@@ -56,18 +56,20 @@ export const QuestionsReport = () => {
   };
 
   const askOrderList = async () => {
+    const history = buildHistory(items);
+    addItem({ question: ORDER_QUESTION, answer: null, orderList: null, error: null, loading: true });
     setBusy(true);
     let list: OrderList;
     try {
       list = await getOrderList(ORDER_DAYS);
     } catch (error) {
+      removeLast();
       notifyError(error);
       setBusy(false);
       return;
     }
-    const history = buildHistory(items);
     const empty = list.items.length === 0;
-    addItem({ question: ORDER_QUESTION, answer: null, orderList: list, error: null, loading: !empty });
+    changeLast({ orderList: list, loading: !empty });
     if (empty) {
       setBusy(false);
       return;

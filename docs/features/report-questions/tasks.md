@@ -161,7 +161,7 @@ Definition of done: integration-тест на Postgres з обома прикл�
 
 ---
 
-### [ ] T-11 (review 1.2) Web: loader while the order list is loading
+### [x] T-11 (review 1.2) Web: loader while the order list is loading
 Залежить від: T-08 · Закриває: зауваження 1.2 (AC-22)
 Файли: `apps/web/src/pages/reports/QuestionsReport.tsx` з тестом
 
