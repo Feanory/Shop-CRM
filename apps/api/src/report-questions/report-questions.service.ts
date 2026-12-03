@@ -3,9 +3,10 @@ import type { AskQuestionRequest, AskQuestionResponse, OrderList } from '@crm/sh
 import { AI_TOOL_DEFINITIONS, AiToolsService } from './ai-tools.js';
 import { GEMINI_CLIENT } from './gemini-client.js';
 import type { GeminiClient } from './gemini-client.js';
-import { GeminiError } from './gemini-errors.js';
 import { answerText, historyInput, textStep, toFunctionResult } from './interaction-steps.js';
 import type { Step } from './interaction-steps.js';
+import { failedAttempt, finishedAttempt, onEachModel } from './model-fallback.js';
+import type { AttemptResult } from './model-fallback.js';
 import { buildSystemInstruction } from './system-instruction.js';
 
 const MAX_TOOL_ROUNDS = 5;
@@ -13,14 +14,6 @@ const QUESTION_TIMEOUT_MS = 60_000;
 const EXPLAIN_DAYS = 14;
 const FAILED = 'AI не зміг відповісти. Спробуйте сформулювати питання інакше';
 const FAILED_EXPLAIN = 'AI не зміг пояснити список';
-
-/** Only a GeminiError becomes the `error` field; anything else is a bug and propagates. */
-const failedWith = (error: unknown, orderList: OrderList | null): AskQuestionResponse => {
-  if (error instanceof GeminiError) {
-    return { answer: null, orderList, error: error.message };
-  }
-  throw error;
-};
 
 @Injectable()
 export class ReportQuestionsService {
@@ -34,12 +27,22 @@ export class ReportQuestionsService {
     if (request.explainOrderList) {
       return this.explain(request, now, signal);
     }
+    return onEachModel(this.client.models, (model) => this.answer(model, request, now, signal));
+  }
+
+  private async answer(
+    model: string,
+    request: AskQuestionRequest,
+    now: Date,
+    signal: AbortSignal,
+  ): Promise<AttemptResult> {
     let orderList: OrderList | null = null;
     try {
       const input: Step[] = [...historyInput(request), textStep('user_input', request.question)];
       const systemInstruction = buildSystemInstruction(now);
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
         const { steps } = await this.client.createInteraction({
+          model,
           input,
           tools: AI_TOOL_DEFINITIONS,
           systemInstruction,
@@ -49,9 +52,9 @@ export class ReportQuestionsService {
         if (calls.length === 0) {
           const answer = answerText(steps as Step[]);
           if (answer === '') {
-            return { answer: null, orderList, error: FAILED };
+            return finishedAttempt({ answer: null, orderList, error: FAILED });
           }
-          return { answer, orderList, error: null };
+          return finishedAttempt({ answer, orderList, error: null });
         }
         if (round === MAX_TOOL_ROUNDS) {
           break;
@@ -65,9 +68,9 @@ export class ReportQuestionsService {
           input.push(toFunctionResult(call, outcome));
         }
       }
-      return { answer: null, orderList, error: FAILED };
+      return finishedAttempt({ answer: null, orderList, error: FAILED });
     } catch (error) {
-      return failedWith(error, orderList);
+      return failedAttempt(error, orderList);
     }
   }
 
@@ -83,20 +86,23 @@ export class ReportQuestionsService {
       'Поля: stock — залишок, sold — продано за останні 30 днів, order — скільки замовити.',
       JSON.stringify(outcome.result),
     ].join('\n\n');
-    try {
-      const { steps } = await this.client.createInteraction({
-        input: [...historyInput(request), textStep('user_input', prompt)],
-        tools: [],
-        systemInstruction: buildSystemInstruction(now),
-        signal,
-      });
-      const answer = answerText(steps as Step[]);
-      if (answer === '') {
-        return { answer: null, orderList: null, error: FAILED_EXPLAIN };
+    return onEachModel(this.client.models, async (model) => {
+      try {
+        const { steps } = await this.client.createInteraction({
+          model,
+          input: [...historyInput(request), textStep('user_input', prompt)],
+          tools: [],
+          systemInstruction: buildSystemInstruction(now),
+          signal,
+        });
+        const answer = answerText(steps as Step[]);
+        if (answer === '') {
+          return finishedAttempt({ answer: null, orderList: null, error: FAILED_EXPLAIN });
+        }
+        return finishedAttempt({ answer, orderList: null, error: null });
+      } catch (error) {
+        return failedAttempt(error, null);
       }
-      return { answer, orderList: null, error: null };
-    } catch (error) {
-      return failedWith(error, null);
-    }
+    });
   }
 }

@@ -29,7 +29,10 @@ const okOutcome = (rows: Record<string, unknown>[] = [{ name: 'Мус' }], order
 
 type Reply = { steps: unknown[] } | Error;
 
-const setup = (replies: Reply[], outcomes: ToolOutcome[] = []) => {
+const PRIMARY = 'gemini-3.8-flash';
+const FALLBACK = 'gemini-3.5-flash-lite';
+
+const setup = (replies: Reply[], outcomes: ToolOutcome[] = [], models: string[] = [PRIMARY, FALLBACK]) => {
   const requests: CreateInteractionParams[] = [];
   let next = 0;
   const createInteraction = vi.fn(async (params: CreateInteractionParams) => {
@@ -53,7 +56,7 @@ const setup = (replies: Reply[], outcomes: ToolOutcome[] = []) => {
   });
   const service = new ReportQuestionsService(
     { run } as unknown as AiToolsService,
-    { createInteraction } as GeminiClient,
+    { models, createInteraction } as GeminiClient,
   );
   return { service, requests, run, createInteraction };
 };
@@ -412,6 +415,209 @@ describe('ReportQuestionsService', () => {
 
       const input = requests[0].input as Record<string, unknown>[];
       expect(input.slice(0, 2)).toEqual([userInput('Привіт'), text('Вітаю')]);
+    });
+  });
+
+  describe('AC-35: fallback model', () => {
+    // Assumed: GeminiClient has `models: string[]` (tried in order) and createInteraction takes `model`;
+    // GeminiError(message, { fallbackMayHelp: true }) exposes `fallbackMayHelp`.
+    const overloaded = () => new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true });
+    const limited = () => new GeminiError(GEMINI_MESSAGES.rateLimited, { fallbackMayHelp: true });
+
+    it('AC-35: the first request goes to the primary model', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: 'q' }, NOW);
+
+      expect(requests).toHaveLength(1);
+      expect((requests[0] as { model?: string }).model).toBe(PRIMARY);
+    });
+
+    it.each([
+      ['5xx', overloaded],
+      ['429', limited],
+    ])('AC-35: a %s in the first round gives the fallback answer without an error', async (_name, makeError) => {
+      const { service, requests } = setup([makeError(), { steps: [text('Відповідь запасної')] }]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response).toEqual({ answer: 'Відповідь запасної', orderList: null, error: null });
+      expect(requests.map((r) => (r as { model?: string }).model)).toEqual([PRIMARY, FALLBACK]);
+    });
+
+    it('AC-35: a failure in a later round restarts on the fallback with no steps of the primary', async () => {
+      const { service, requests } = setup([
+        { steps: [THOUGHT, call('c1', 'products')] },
+        overloaded(),
+        { steps: [text('Готово')] },
+      ]);
+
+      const response = await service.ask({ question: 'Що є?' }, NOW);
+
+      expect(response).toEqual({ answer: 'Готово', orderList: null, error: null });
+      expect(requests).toHaveLength(3);
+      expect((requests[2] as { model?: string }).model).toBe(FALLBACK);
+      expect(requests[2].input).toEqual([userInput('Що є?')]);
+      expect(JSON.stringify(requests[2].input)).not.toContain('sig-1');
+      expect(JSON.stringify(requests[2].input)).not.toContain('function_call');
+    });
+
+    it('AC-35: the fallback request keeps history and carries tools and the system instruction', async () => {
+      const { service, requests } = setup([overloaded(), { steps: [text('ok')] }]);
+
+      await service.ask({ question: 'q2', history: [{ question: 'q1', answer: 'a1' }] }, NOW);
+
+      expect(requests[1].input).toEqual([userInput('q1'), text('a1'), userInput('q2')]);
+      expect(requests[1].tools).toEqual(AI_TOOL_DEFINITIONS);
+      expect(requests[1].systemInstruction).toBe(requests[0].systemInstruction);
+    });
+
+    it('AC-35: the fallback runs its own tool rounds', async () => {
+      const { service, requests, run } = setup([
+        overloaded(),
+        { steps: [call('c1', 'products')] },
+        { steps: [text('Є мус')] },
+      ]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response.answer).toBe('Є мус');
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(requests.map((r) => (r as { model?: string }).model)).toEqual([PRIMARY, FALLBACK, FALLBACK]);
+    });
+
+    it('AC-35: both models failing shows the error of the fallback', async () => {
+      const { service, createInteraction } = setup([
+        limited(),
+        new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true }),
+      ]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(createInteraction).toHaveBeenCalledTimes(2);
+    });
+
+    it('AC-35: a 4xx from the fallback after an overloaded primary shows the fallback message', async () => {
+      const { service } = setup([overloaded(), new GeminiError(GEMINI_MESSAGES.requestRejected)]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.requestRejected });
+    });
+
+    it('does not try the fallback after a timeout or network failure (flag not set)', async () => {
+      const { service, createInteraction } = setup([new GeminiError(GEMINI_MESSAGES.unavailable)]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response.error).toBe(GEMINI_MESSAGES.unavailable);
+      expect(createInteraction).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not try the fallback after another 4xx (flag not set)', async () => {
+      const { service, createInteraction } = setup([new GeminiError(GEMINI_MESSAGES.requestRejected)]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response.error).toBe(GEMINI_MESSAGES.requestRejected);
+      expect(createInteraction).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not try a second model when only one is configured', async () => {
+      const { service, createInteraction } = setup([overloaded()], [], [FALLBACK]);
+
+      const response = await service.ask({ question: 'q' }, NOW);
+
+      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(createInteraction).toHaveBeenCalledTimes(1);
+      expect((createInteraction.mock.calls[0][0] as { model?: string }).model).toBe(FALLBACK);
+    });
+
+    it('AC-35: both models use the same AbortSignal', async () => {
+      const { service, requests } = setup([overloaded(), { steps: [text('ok')] }]);
+
+      await service.ask({ question: 'q' }, NOW);
+
+      expect(requests[0].signal).toBeInstanceOf(AbortSignal);
+      expect(requests[1].signal).toBe(requests[0].signal);
+    });
+
+    describe('AC-33 with AC-35: orderList after a fallback', () => {
+      const LIST_B: OrderList = { ...LIST, days: 14, brand: 'Other', total: '720.00' };
+      const primaryAsksForList = () => ({ steps: [call('c1', 'order_list')] });
+
+      it('AC-33: the fallback fails without asking for a list: the primary list and the fallback error are returned', async () => {
+        const { service } = setup(
+          [primaryAsksForList(), overloaded(), new GeminiError(GEMINI_MESSAGES.rateLimited, { fallbackMayHelp: true })],
+          [okOutcome([{ name: 'Мус' }], LIST)],
+        );
+
+        const response = await service.ask({ question: 'q' }, NOW);
+
+        expect(response).toEqual({ answer: null, orderList: LIST, error: GEMINI_MESSAGES.rateLimited });
+      });
+
+      it('AC-33: the fallback answers without asking for a list: orderList is null', async () => {
+        const { service } = setup(
+          [primaryAsksForList(), overloaded(), { steps: [text('Відповідь без списку')] }],
+          [okOutcome([{ name: 'Мус' }], LIST)],
+        );
+
+        const response = await service.ask({ question: 'q' }, NOW);
+
+        expect(response).toEqual({ answer: 'Відповідь без списку', orderList: null, error: null });
+      });
+
+      it('AC-33: the fallback asks for its own list and then fails: its own list is returned', async () => {
+        const { service } = setup(
+          [primaryAsksForList(), overloaded(), { steps: [call('c2', 'order_list')] }, new GeminiError(GEMINI_MESSAGES.unavailable)],
+          [okOutcome([{ name: 'Мус' }], LIST), okOutcome([{ name: 'Мус' }], LIST_B)],
+        );
+
+        const response = await service.ask({ question: 'q' }, NOW);
+
+        expect(response).toEqual({ answer: null, orderList: LIST_B, error: GEMINI_MESSAGES.unavailable });
+      });
+    });
+
+    it('AC-35: explainOrderList falls back to the second model with the same request', async () => {
+      const { service, requests, run } = setup(
+        [overloaded(), { steps: [text('Замовте мус')] }],
+        [okOutcome([{ name: 'Мус', sku: 'KL-101', order: 10 }], LIST)],
+      );
+
+      const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
+
+      expect(response).toEqual({ answer: 'Замовте мус', orderList: null, error: null });
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(requests.map((r) => (r as { model?: string }).model)).toEqual([PRIMARY, FALLBACK]);
+      expect(requests[1].tools).toEqual([]);
+      expect(requests[1].input).toEqual(requests[0].input);
+      expect(requests[1].signal).toBe(requests[0].signal);
+    });
+
+    it('AC-35: explainOrderList with both models down shows the fallback error', async () => {
+      const { service, createInteraction } = setup(
+        [limited(), overloaded()],
+        [okOutcome([{ name: 'Мус' }], LIST)],
+      );
+
+      const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
+
+      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(createInteraction).toHaveBeenCalledTimes(2);
+    });
+
+    it('explainOrderList does not fall back after a timeout (flag not set)', async () => {
+      const { service, createInteraction } = setup(
+        [new GeminiError(GEMINI_MESSAGES.unavailable)],
+        [okOutcome([{ name: 'Мус' }], LIST)],
+      );
+
+      await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
+
+      expect(createInteraction).toHaveBeenCalledTimes(1);
     });
   });
 });

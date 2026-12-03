@@ -100,7 +100,7 @@ Definition of done: усі три питання отримали відпові
 
 ---
 
-### [ ] T-06a API: fallback model
+### [x] T-06a API: fallback model
 Залежить від: T-06 · Закриває: AC-35
 Файли: `apps/api/src/report-questions/gemini-client.ts`, `gemini-config.ts`, `gemini-errors.ts`, `report-questions.service.ts` з тестами
 

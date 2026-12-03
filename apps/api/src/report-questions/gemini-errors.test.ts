@@ -72,3 +72,13 @@ describe('errorCodeFromBody', () => {
     expect(errorCodeFromBody(body)).toBe(code);
   });
 });
+
+describe('GeminiError.fallbackMayHelp', () => {
+  it('AC-35: is false by default', () => {
+    expect(new GeminiError(GEMINI_MESSAGES.unavailable).fallbackMayHelp).toBe(false);
+  });
+
+  it('AC-35: is true when the constructor option says so', () => {
+    expect(new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true }).fallbackMayHelp).toBe(true);
+  });
+});

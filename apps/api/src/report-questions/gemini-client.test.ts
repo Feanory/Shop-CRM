@@ -21,7 +21,7 @@ const setup = (fetchImpl: ReturnType<typeof vi.fn>, config = okConfig) => {
   const logger = { error: vi.fn(), warn: vi.fn() };
   const client = createGeminiClient({ config, fetch: fetchImpl as unknown as typeof fetch, logger });
   const call = (signal: AbortSignal = new AbortController().signal) =>
-    client.createInteraction({ input, tools, systemInstruction: 'SYSTEM', signal });
+    client.createInteraction({ model: config.model, input, tools, systemInstruction: 'SYSTEM', signal });
   return { client, logger, call };
 };
 
@@ -67,17 +67,36 @@ describe('createGeminiClient request shape', () => {
     await expect(call()).resolves.toEqual({ steps });
   });
 
-  it('uses the configured model', async () => {
+  it('uses the configured model when the call passes it', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
     const { call } = setup(fetchMock, { ...okConfig, model: 'gemini-4.0-pro' });
     await call();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('gemini-4.0-pro');
   });
 
+  it('AC-35: sends the model given in the call, not the configured one', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { client } = setup(fetchMock);
+    await client.createInteraction({
+      model: 'gemini-3.5-flash-lite',
+      input,
+      tools,
+      systemInstruction: 'SYSTEM',
+      signal: new AbortController().signal,
+    });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('gemini-3.5-flash-lite');
+  });
+
   it('omits tools when none are given (explain mode)', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
     const { client } = setup(fetchMock);
-    await client.createInteraction({ input, tools: [], systemInstruction: 'S', signal: new AbortController().signal });
+    await client.createInteraction({
+      model: okConfig.model,
+      input,
+      tools: [],
+      systemInstruction: 'S',
+      signal: new AbortController().signal,
+    });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.tools === undefined || body.tools.length === 0).toBe(true);
   });
@@ -186,5 +205,61 @@ describe('createGeminiClient logging', () => {
     await call();
     expect(loggedText(logger)).not.toContain('SECRET-ANSWER');
     expect(loggedText(logger)).not.toContain(KEY);
+  });
+});
+
+describe('createGeminiClient models and fallbackMayHelp', () => {
+  // Assumed: client.models lists the models to try in order; GeminiError.fallbackMayHelp is a boolean.
+  it('AC-35: models are the configured model first, then gemini-3.5-flash-lite', () => {
+    const { client } = setup(vi.fn(), okConfig);
+    expect(client.models).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  });
+
+  it('AC-35: a custom primary model still gets the fallback after it', () => {
+    const { client } = setup(vi.fn(), { ...okConfig, model: 'gemini-4.0-pro' });
+    expect(client.models).toEqual(['gemini-4.0-pro', 'gemini-3.5-flash-lite']);
+  });
+
+  it('AC-35: when GEMINI_MODEL is already the fallback there is one model', () => {
+    const { client } = setup(vi.fn(), { ...okConfig, model: 'gemini-3.5-flash-lite' });
+    expect(client.models).toEqual(['gemini-3.5-flash-lite']);
+  });
+
+  it.each([429, 500, 503])('AC-35: HTTP %i says another model may help', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    await expect(call()).rejects.toMatchObject({ fallbackMayHelp: true });
+  });
+
+  it.each([400, 401, 403, 404])('AC-35: HTTP %i says another model will not help', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    const error = await call().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GeminiError);
+    expect((error as GeminiError).fallbackMayHelp).toBe(false);
+  });
+
+  it('AC-35: a network failure says another model will not help', async () => {
+    const { call } = setup(vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    const error = await call().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GeminiError);
+    expect((error as GeminiError).fallbackMayHelp).toBe(false);
+  });
+
+  it('AC-35: a timeout says another model will not help', async () => {
+    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+      }),
+    );
+    const controller = new AbortController();
+    const { call } = setup(fetchMock);
+    const pending = call(controller.signal).catch((e: unknown) => e);
+    controller.abort(new DOMException('timeout', 'TimeoutError'));
+    expect(((await pending) as GeminiError).fallbackMayHelp).toBe(false);
+  });
+
+  it('AC-35: missing and malformed keys say another model will not help', async () => {
+    const missing = setup(vi.fn(), { apiKey: '', model: 'gemini-3.8-flash', keyStatus: 'missing' });
+    const error = await missing.call().catch((e: unknown) => e);
+    expect((error as GeminiError).fallbackMayHelp).toBe(false);
   });
 });

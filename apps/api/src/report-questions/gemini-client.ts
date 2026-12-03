@@ -3,6 +3,8 @@ import { GeminiError, GEMINI_MESSAGES, errorCodeFromBody, messageForHttpError } 
 
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+
 type Logger = { error(message: string): void; warn(message: string): void };
 
 export interface GeminiClientOptions {
@@ -12,6 +14,7 @@ export interface GeminiClientOptions {
 }
 
 export interface CreateInteractionParams {
+  model: string;
   input: unknown[];
   tools: unknown[];
   systemInstruction: string;
@@ -22,6 +25,8 @@ export interface CreateInteractionParams {
 export const GEMINI_CLIENT = Symbol('GEMINI_CLIENT');
 
 export interface GeminiClient {
+  /** Models to try in order: the configured one, then the fallback. */
+  models: string[];
   createInteraction(params: CreateInteractionParams): Promise<{ steps: unknown[] }>;
 }
 
@@ -34,7 +39,7 @@ const assertKeyUsable = (config: GeminiConfig): void => {
   }
 };
 
-const buildRequestBody = (model: string, { input, tools, systemInstruction }: CreateInteractionParams) => {
+const buildRequestBody = ({ model, input, tools, systemInstruction }: CreateInteractionParams) => {
   const body: Record<string, unknown> = {
     model,
     store: false,
@@ -76,7 +81,8 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
     const errorBody = await readJsonOrUndefined(response);
     const code = errorCodeFromBody(errorBody) ?? 'unknown';
     logger.error(`Gemini request failed: HTTP ${response.status}, code ${code}`);
-    throw new GeminiError(messageForHttpError(response.status, errorBody));
+    const fallbackMayHelp = response.status === 429 || response.status >= 500;
+    throw new GeminiError(messageForHttpError(response.status, errorBody), { fallbackMayHelp });
   };
 
   const readSteps = async (response: Response): Promise<unknown[]> => {
@@ -96,12 +102,17 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
 
   const createInteraction = async (params: CreateInteractionParams) => {
     assertKeyUsable(config);
-    const response = await sendRequest(buildRequestBody(config.model, params), params.signal);
+    const response = await sendRequest(buildRequestBody(params), params.signal);
     if (!response.ok) {
       return throwHttpError(response);
     }
     return { steps: await readSteps(response) };
   };
 
-  return { createInteraction };
+  const models = [config.model];
+  if (config.model !== FALLBACK_MODEL) {
+    models.push(FALLBACK_MODEL);
+  }
+
+  return { models, createInteraction };
 };

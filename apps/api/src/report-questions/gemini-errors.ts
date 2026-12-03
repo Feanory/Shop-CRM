@@ -7,9 +7,13 @@ export const GEMINI_MESSAGES = {
 };
 
 export class GeminiError extends Error {
-  constructor(message: string) {
+  /** True when another model may answer the same question (HTTP 429 and 5xx only). */
+  readonly fallbackMayHelp: boolean;
+
+  constructor(message: string, options: { fallbackMayHelp?: boolean } = {}) {
     super(message);
     this.name = 'GeminiError';
+    this.fallbackMayHelp = options.fallbackMayHelp ?? false;
   }
 }
 
