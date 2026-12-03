@@ -142,7 +142,7 @@ Definition of done: page-тест `QuestionsReport.test.tsx` на кожен к�
 
 ---
 
-### [ ] T-09 E2E: order list without AI
+### [x] T-09 E2E: order list without AI
 Залежить від: T-08 · Закриває: головний потік (AC-1, AC-2, AC-3, AC-13, AC-16, AC-23)
 Файли: новий `e2e/report-questions.spec.ts`
 
