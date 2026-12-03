@@ -30,6 +30,10 @@ export const errorCodeFromBody = (body: unknown): string | undefined => {
   if (error && typeof error.status === 'string') {
     return error.status;
   }
+  // Errors of the model itself have a text code instead of a status.
+  if (error && typeof error.code === 'string') {
+    return error.code;
+  }
   return undefined;
 };
 

@@ -23,7 +23,8 @@ The owner wants to ask questions about sales and stock in plain language. This i
 ## Consequences
 - Sales, revenue, stock and retail prices leave the store. This is accepted by the owner.
 - Free limits are not published per model and can change. When they run out, questions stop, but the order list still works.
-- We maintain the request and response types ourselves. The shapes come from the SDK's type definitions; only the invalid-key error was checked live. The first task that calls Gemini must be tried with a real key before the UI is built on it.
+- We maintain the request and response types ourselves. The shapes come from the SDK's type definitions and were checked with a real key on 2026-12-03.
+- The free tier can be overloaded: `gemini-3.8-flash` answered `503` for the whole check, while `gemini-3.5-flash-lite` worked.
 - Moving to the paid tier needs only billing on the same key. Sending cost data afterwards would be a new decision.
 
 ## Rolling back

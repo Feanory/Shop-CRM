@@ -77,7 +77,12 @@ export class ReportQuestionsService {
     if (!outcome.ok) {
       return { answer: null, orderList: null, error: FAILED_EXPLAIN };
     }
-    const prompt = `${request.question}\n\nДані order_list за ${EXPLAIN_DAYS} днів (JSON): ${JSON.stringify(outcome.result)}`;
+    const prompt = [
+      request.question,
+      `CRM уже порахувала замовлення із запасом на ${EXPLAIN_DAYS} днів, і власник бачить його в таблиці. Коротко поясни, що замовити найперше і чому.`,
+      'Поля: stock — залишок, sold — продано за останні 30 днів, order — скільки замовити.',
+      JSON.stringify(outcome.result),
+    ].join('\n\n');
     try {
       const { steps } = await this.client.createInteraction({
         input: [...historyInput(request), textStep('user_input', prompt)],

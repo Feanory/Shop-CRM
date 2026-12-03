@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GeminiError, GEMINI_MESSAGES, messageForHttpError } from './gemini-errors.js';
+import { GEMINI_MESSAGES, GeminiError, errorCodeFromBody, messageForHttpError } from './gemini-errors.js';
 
 // Assumed API:
 //   GEMINI_MESSAGES: { notConfigured, keyRejected, rateLimited, unavailable, requestRejected } (owner texts)
@@ -60,5 +60,15 @@ describe('GeminiError', () => {
     const error = new GeminiError(GEMINI_MESSAGES.rateLimited);
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe('Вичерпано безкоштовний ліміт Gemini. Спробуйте пізніше');
+  });
+});
+
+describe('errorCodeFromBody', () => {
+  it.each([
+    ['the live overload body', { error: { message: 'high demand', code: 'service_unavailable' } }, 'service_unavailable'],
+    ['the live invalid key body', [{ error: { code: 400, status: 'INVALID_ARGUMENT' } }], 'INVALID_ARGUMENT'],
+    ['a body without an error', {}, undefined],
+  ])('reads the code from %s', (_name, body, code) => {
+    expect(errorCodeFromBody(body)).toBe(code);
   });
 });

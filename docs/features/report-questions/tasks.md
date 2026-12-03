@@ -90,7 +90,7 @@ Definition of done: unit-тести сервісу з підміненим кл�
 
 ---
 
-### [ ] T-06 Live check with the owner's key (manual)
+### [x] T-06 Live check with the owner's key (manual)
 Залежить від: T-05 · Закриває: —  (підтверджує контракт Gemini для AC-15…AC-19)
 Файли: `docs/features/report-questions/contracts.md`; за потреби `gemini-client.ts` і його тести
 

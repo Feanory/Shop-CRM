@@ -372,6 +372,8 @@ describe('ReportQuestionsService', () => {
       const sent = JSON.stringify(requests[0].input);
       expect(sent).toContain('KL-101');
       expect(sent).toContain('Мус для волосся');
+      // Without this the model reads `sold` as sales for the 14 days the order covers.
+      expect(sent).toContain('sold — продано за останні 30 днів');
       expect(response).toEqual({ answer: 'Замовте мус', orderList: null, error: null });
     });
 

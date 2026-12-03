@@ -42,4 +42,11 @@ describe('buildSystemInstruction', () => {
 
     expect(text).toContain('total');
   });
+
+  it('says profit data is not available, to be mentioned only when asked', () => {
+    const text = buildSystemInstruction(new Date('2026-12-03T10:00:00Z'));
+
+    expect(text).toContain('Прибуток, націнка і собівартість тут недоступні');
+    expect(text).toContain('згадуй, лише коли про них питають');
+  });
 });
