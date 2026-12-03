@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
 import { calculateSaleTotals, type PricedProduct } from './sale-totals.js';
 
-function product(id: number, price: string, stock = 10): PricedProduct {
-  return { id, name: `Product ${id}`, stock, retailPrice: new Prisma.Decimal(price) };
+function product(id: number, price: string, isActive = true): PricedProduct {
+  return { id, name: `Product ${id}`, isActive, retailPrice: new Prisma.Decimal(price) };
 }
 
 const products = new Map([
   [1, product(1, '199.90')],
-  [2, product(2, '0.10', 1)],
+  [2, product(2, '0.10')],
 ]);
 
 describe('calculateSaleTotals', () => {
@@ -120,7 +120,62 @@ describe('calculateSaleTotals', () => {
     expect(() => calculateSaleTotals([{ productId: 99, quantity: 1 }], products)).toThrow(NotFoundException);
   });
 
-  it('rejects a quantity above stock', () => {
-    expect(() => calculateSaleTotals([{ productId: 2, quantity: 2 }], products)).toThrow(BadRequestException);
+  it('AC-13: prices a line without any stock check (quantity is not compared with stock)', () => {
+    // The product has no stock field any more: a sale of 5 must not be rejected.
+    const totals = calculateSaleTotals([{ productId: 2, quantity: 5 }], products);
+
+    expect(totals.total.toFixed(2)).toBe('0.50');
+    expect(totals.lines[0].quantity).toBe(5);
+  });
+
+  it('AC-14: does not throw "Not enough stock" even if the product still carries a smaller stock', () => {
+    const withStock = { ...product(4, '10.00'), stock: 1 } as PricedProduct;
+
+    const totals = calculateSaleTotals([{ productId: 4, quantity: 3 }], new Map([[4, withStock]]));
+
+    expect(totals.total.toFixed(2)).toBe('30.00');
+  });
+
+  it('AC-25: rejects an archived product with 400 «Товар «<name>» в архіві»', () => {
+    const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
+
+    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1 }], archived)).toThrow(BadRequestException);
+    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1 }], archived)).toThrow('Товар «Мус Old» в архіві');
+  });
+
+  it('AC-25: an archived product in a receipt with an active one rejects the whole receipt', () => {
+    const mixed = new Map([...products, [7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
+
+    expect(() =>
+      calculateSaleTotals(
+        [
+          { productId: 1, quantity: 1 },
+          { productId: 7, quantity: 1 },
+        ],
+        mixed,
+      ),
+    ).toThrow('Товар «Мус Old» в архіві');
+  });
+
+  it('AC-23: an unknown product is 404 before an archived one is reported', () => {
+    const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
+
+    expect(() =>
+      calculateSaleTotals(
+        [
+          { productId: 99, quantity: 1 },
+          { productId: 7, quantity: 1 },
+        ],
+        archived,
+      ),
+    ).toThrow(NotFoundException);
+  });
+
+  it('checks archived before discounts: archived product with a too big discount gives the archive error', () => {
+    const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
+
+    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1, discount: 999 }], archived)).toThrow(
+      'Товар «Мус Old» в архіві',
+    );
   });
 });

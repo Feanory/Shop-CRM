@@ -46,6 +46,9 @@ export const lineTotal = (line: CartLine): number => lineSubtotal(line) - lineDi
 /** Sum of all lines after their discounts, before the receipt discount. */
 export const cartTotal = (cart: CartLine[]): number => cart.reduce((sum, line) => sum + lineTotal(line), 0);
 
+/** True when the cart asks for more pieces than the product has in stock. */
+export const isShort = (line: CartLine): boolean => line.quantity > line.product.stock;
+
 export const hasInvalidLineDiscount = (cart: CartLine[]): boolean => cart.some((line) => !isLineDiscountValid(line));
 
 /** Converts the cart into the `items` of a sale request. */

@@ -14,7 +14,7 @@ export interface SaleLine {
 export interface PricedProduct {
   id: number;
   name: string;
-  stock: number;
+  isActive: boolean;
   retailPrice: Prisma.Decimal;
 }
 
@@ -41,7 +41,7 @@ export interface SaleTotals {
 }
 
 /**
- * Checks stock for every line and calculates the totals.
+ * Rejects archived products and calculates the totals. Stock is not checked: it may go negative.
  * 1. Each line gets its own discount, from price × quantity.
  * 2. The receipt discount applies to what is left, and is spread over the lines by their sum after step 1.
  * A percent discount is rounded to kopecks (half up).
@@ -61,8 +61,8 @@ export function calculateSaleTotals(
     if (!product) {
       throw new NotFoundException(`Product ${line.productId} not found`);
     }
-    if (product.stock < line.quantity) {
-      throw new BadRequestException(`Not enough stock for "${product.name}": ${product.stock} left`);
+    if (!product.isActive) {
+      throw new BadRequestException(`Товар «${product.name}» в архіві`);
     }
 
     const lineSum = product.retailPrice.mul(line.quantity);

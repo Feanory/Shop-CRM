@@ -1,7 +1,7 @@
-import { ActionIcon, Group, Stack, Table, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Stack, Table, Text } from '@mantine/core';
 import { IconMinus, IconPlus } from '@tabler/icons-react';
 import type { CartDiscount, CartLine } from '../types/cart';
-import { lineDiscount, lineSubtotal, lineTotal } from '../utils/cart';
+import { isShort, lineDiscount, lineSubtotal, lineTotal } from '../utils/cart';
 import { formatMoney } from '../utils/money';
 import { LineDiscountButton } from './LineDiscountButton';
 
@@ -15,7 +15,7 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
   if (cart.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Кошик порожній. Відскануйте товар.
+        Кошик порожній. Відскануйте або знайдіть товар.
       </Text>
     );
   }
@@ -34,7 +34,14 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
       <Table.Tbody>
         {cart.map((line) => (
           <Table.Tr key={line.product.id}>
-            <Table.Td>{line.product.name}</Table.Td>
+            <Table.Td>
+              <Text>{line.product.name}</Text>
+              {isShort(line) && (
+                <Badge color="yellow" variant="light">
+                  {`на складі ${line.product.stock}`}
+                </Badge>
+              )}
+            </Table.Td>
             <Table.Td>{formatMoney(line.product.retailPrice)}</Table.Td>
             <Table.Td>
               <Group gap="xs" wrap="nowrap">

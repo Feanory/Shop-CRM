@@ -60,4 +60,51 @@ describe('CartTable', () => {
     expect(screen.getByText(/Кошик порожній/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
+
+  it('new empty cart text mentions finding a product', () => {
+    renderTable([]);
+
+    expect(screen.getByText('Кошик порожній. Відскануйте або знайдіть товар.')).toBeInTheDocument();
+  });
+
+  describe('shortage badge', () => {
+    const lineWith = (stock: number, quantity: number): CartLine[] => [
+      { product: makeProduct({ id: 8, name: 'Мус', retailPrice: '50.00', stock }), quantity },
+    ];
+
+    it('AC-11: shows "на складі 0" for a product with no stock', () => {
+      renderTable(lineWith(0, 1));
+
+      expect(screen.getByText('на складі 0')).toBeInTheDocument();
+    });
+
+    it('AC-12: shows no badge when the quantity equals the stock', () => {
+      renderTable(lineWith(2, 2));
+
+      expect(screen.queryByText(/на складі/)).not.toBeInTheDocument();
+    });
+
+    it('AC-12: shows "на складі 2" when the quantity is 3', () => {
+      renderTable(lineWith(2, 3));
+
+      expect(screen.getByText('на складі 2')).toBeInTheDocument();
+    });
+
+    it('AC-12: the badge disappears when the quantity goes back to the stock', () => {
+      const onChangeQuantity = vi.fn();
+      const props = { onChangeQuantity, onChangeDiscount: vi.fn() };
+      const { rerender } = render(<CartTable cart={lineWith(2, 3)} {...props} />);
+      expect(screen.getByText('на складі 2')).toBeInTheDocument();
+
+      rerender(<CartTable cart={lineWith(2, 2)} {...props} />);
+
+      expect(screen.queryByText(/на складі/)).not.toBeInTheDocument();
+    });
+
+    it('AC-12a: shows "на складі -1" with a plain minus for negative stock', () => {
+      renderTable(lineWith(-1, 1));
+
+      expect(screen.getByText('на складі -1')).toBeInTheDocument();
+    });
+  });
 });

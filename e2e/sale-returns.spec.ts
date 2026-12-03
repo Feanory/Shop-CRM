@@ -35,6 +35,21 @@ const createSale = async (request: APIRequestContext, productId: number, quantit
   return (await response.json()) as CreatedSale;
 };
 
+/** Reads a money card on the reports page ("Виручка413,33 грн" -> 413.33). */
+const readReportMoney = async (page: Page, label: string): Promise<number> => {
+  const text = (await page.getByLabel(label, { exact: true }).textContent()) ?? '';
+  const amount = text.replace(label, '').replace(/[^\d,-]/g, '').replace(',', '.');
+  return Number(amount);
+};
+
+/** Opens today's report and returns its revenue and returns, so other specs' sales today do not matter. */
+const readTodayReport = async (page: Page): Promise<{ revenue: number; returns: number }> => {
+  await openFromMenu(page, 'Звіти');
+  await page.getByLabel('Період').getByText('Сьогодні', { exact: true }).click();
+  await expect(page.getByLabel('Виручка', { exact: true })).toContainText('грн');
+  return { revenue: await readReportMoney(page, 'Виручка'), returns: await readReportMoney(page, 'Повернення') };
+};
+
 /** Opens a page from the side menu. */
 const openFromMenu = async (page: Page, label: string) => {
   await page.getByRole('navigation').getByText(label, { exact: true }).click();
@@ -44,6 +59,8 @@ test('sale, partial return, stock and report', async ({ page, context, playwrigh
   const request = await apiContext(playwright);
   await loginBrowser(context, request);
   const productName = `E2E Парфум ${Date.now()}`;
+  await page.goto('/');
+  const before = await readTodayReport(page);
 
   // Arrange: product 150.00 with stock 5, sale of 3 with a line discount of 10 -> 3 * 150 - 10 = 440.00
   const product = await createProductWithStock(request, productName, 5);
@@ -85,9 +102,12 @@ test('sale, partial return, stock and report', async ({ page, context, playwrigh
   await expect(productRow).toHaveCount(1);
   await expect(productRow.getByRole('cell').last()).toHaveText('3');
 
-  // Report for today: revenue 440.00 - 146.67 = 293.33, returns 146.67
-  await openFromMenu(page, 'Звіти');
-  await page.getByLabel('Період').getByText('Сьогодні', { exact: true }).click();
-  await expect(page.getByLabel('Виручка', { exact: true })).toContainText(/293,33\s*грн/);
-  await expect(page.getByLabel('Повернення', { exact: true })).toContainText(/146,67\s*грн/);
+  // Report for today grows by revenue 440.00 - 146.67 = 293.33 and returns 146.67
+  // (other specs may have sold something today on the same stand).
+  await expect
+    .poll(async () => {
+      const after = await readTodayReport(page);
+      return [Math.round((after.revenue - before.revenue) * 100), Math.round((after.returns - before.returns) * 100)];
+    })
+    .toEqual([29333, 14667]);
 });

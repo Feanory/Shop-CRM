@@ -9,6 +9,7 @@ const soap = {
   id: 1,
   name: 'Soap',
   stock: 5,
+  isActive: true,
   retailPrice: new Prisma.Decimal('50.00'),
   purchasePrice: new Prisma.Decimal('30.00'),
 };
@@ -87,11 +88,11 @@ describe('SalesService', () => {
       expect(data.total.toFixed(2)).toBe('85.00');
     });
 
-    it('decreases stock only if enough is left, and writes a SALE movement', async () => {
+    it('AC-13, AC-14: decreases stock atomically for active products without a stock condition, and writes a SALE movement', async () => {
       await service.create(dto, 4);
 
       expect(prisma.product.updateMany).toHaveBeenCalledWith({
-        where: { id: 1, stock: { gte: 2 } },
+        where: { id: 1, isActive: true },
         data: { stock: { decrement: 2 } },
       });
       expect(prisma.stockMovement.create).toHaveBeenCalledWith({
@@ -123,10 +124,33 @@ describe('SalesService', () => {
       expect(prisma.sale.create).not.toHaveBeenCalled();
     });
 
-    it('fails when stock changed during checkout (another sale took it)', async () => {
+    it('AC-14: sells more than is in stock (3 of 1) and writes SALE -3', async () => {
+      prisma.product.findMany.mockResolvedValue([{ ...soap, stock: 1 }]);
+
+      await service.create({ items: [{ productId: 1, quantity: 3 }], paymentMethod: 'CASH' }, 4);
+
+      expect(prisma.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, isActive: true },
+        data: { stock: { decrement: 3 } },
+      });
+      expect(prisma.stockMovement.create).toHaveBeenCalledWith({
+        data: { productId: 1, type: 'SALE', quantity: -3, saleId: 100 },
+      });
+    });
+
+    it('AC-25: rejects an archived product before writing anything', async () => {
+      prisma.product.findMany.mockResolvedValue([{ ...soap, name: 'Мус Old', isActive: false }]);
+
+      await expect(service.create(dto, 4)).rejects.toThrow('Товар «Мус Old» в архіві');
+      expect(prisma.sale.create).not.toHaveBeenCalled();
+      expect(prisma.product.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('AC-25: updateMany count 0 (archived between read and write) gives 400 «Товар «Soap» в архіві»', async () => {
       prisma.product.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(service.create(dto, 4)).rejects.toThrow(BadRequestException);
+      await expect(service.create(dto, 4)).rejects.toThrow('Товар «Soap» в архіві');
       expect(fiscal.fiscalize).not.toHaveBeenCalled();
     });
 

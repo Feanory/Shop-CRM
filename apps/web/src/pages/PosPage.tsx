@@ -1,11 +1,14 @@
-import type { PaymentMethod } from '@crm/shared';
+import type { PaymentMethod, Product } from '@crm/shared';
 import { Paper, Stack, Title } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
 import { useRef, useState } from 'react';
-import { getProductByBarcode } from '../api/products';
+import { getProductByBarcode, getProducts } from '../api/products';
 import { createSale } from '../api/sales';
 import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
+import { ProductPicker } from '../components/ProductPicker';
+import { useLoad } from '../hooks/useLoad';
 import type { CartDiscount, CartLine } from '../types/cart';
 import {
   addToCart,
@@ -21,6 +24,8 @@ import { formatMoney } from '../utils/money';
 import { notifyError, notifySuccess } from '../utils/notify';
 
 const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
+const SEARCH_DELAY_MS = 300;
+const SEARCH_RESULTS = 8;
 
 /** Checkout: scan products into the cart, optionally give a discount, then pay by cash or card. */
 export const PosPage = () => {
@@ -28,15 +33,42 @@ export const PosPage = () => {
   const [phone, setPhone] = useState('');
   const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT);
   const [paying, setPaying] = useState(false);
+  const [search, setSearch] = useState('');
   const barcodeInput = useRef<HTMLInputElement>(null);
+
+  const [debouncedSearch] = useDebouncedValue(search, SEARCH_DELAY_MS);
+  const text = search.trim();
+  const debouncedText = debouncedSearch.trim();
+  const found = useLoad(() => {
+    if (debouncedText === '') {
+      return Promise.resolve(null);
+    }
+    return getProducts({ q: debouncedText, pageSize: SEARCH_RESULTS }).then((page) => ({
+      query: debouncedText,
+      items: page.items,
+    }));
+  }, [debouncedText]);
+  const answered = text !== '' && found.data?.query === text;
+  const results = answered && found.data ? found.data.items : [];
+  const searching = text !== '' && !answered && (text !== debouncedText || found.loading);
 
   const handleScan = async (barcode: string) => {
     try {
       const product = await getProductByBarcode(barcode);
+      if (product.isActive === false) {
+        notifyError(new Error(`Товар «${product.name}» в архіві`));
+        return;
+      }
       setCart((current) => addToCart(current, product));
     } catch (error) {
       notifyError(error);
     }
+  };
+
+  const handlePick = (product: Product) => {
+    setCart((current) => addToCart(current, product));
+    setSearch('');
+    barcodeInput.current?.focus();
   };
 
   const handleChangeQuantity = (productId: number, delta: number) => {
@@ -72,6 +104,16 @@ export const PosPage = () => {
     <Stack>
       <Title order={2}>Каса</Title>
       <BarcodeForm ref={barcodeInput} onScan={handleScan} />
+      <ProductPicker
+        search={search}
+        onSearchChange={setSearch}
+        results={results}
+        loading={searching}
+        answered={answered}
+        onPick={handlePick}
+        price="retail"
+        showBrand
+      />
       <Paper withBorder p="md" radius="md">
         <Stack>
           <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} onChangeDiscount={handleChangeDiscount} />

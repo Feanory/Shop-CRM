@@ -14,13 +14,34 @@ interface ProductPickerProps {
   hideStock?: boolean;
   /** Show the purchase price (owners only). */
   showCost?: boolean;
+  /** Which price to show on the right: purchase price (receipts) or retail price (till). */
+  price?: 'cost' | 'retail';
+  /** Show the brand before the SKU. */
+  showBrand?: boolean;
+  /** False while the results on screen belong to an older search text. */
+  answered?: boolean;
 }
 
-const productDetails = (product: Product, hideStock: boolean): string => {
-  if (hideStock) {
-    return product.sku;
+const productDetails = (product: Product, hideStock: boolean, showBrand: boolean): string => {
+  const parts: string[] = [];
+  if (showBrand && product.brand) {
+    parts.push(product.brand);
   }
-  return `${product.sku} · залишок ${product.stock}`;
+  parts.push(product.sku);
+  if (!hideStock) {
+    parts.push(`залишок ${product.stock}`);
+  }
+  return parts.join(' · ');
+};
+
+const productPrice = (product: Product, price: 'cost' | 'retail', showCost: boolean): string | undefined => {
+  if (price === 'retail') {
+    return product.retailPrice;
+  }
+  if (showCost) {
+    return product.purchasePrice;
+  }
+  return undefined;
 };
 
 /** Finds a product by name or article for when there is no barcode to scan. */
@@ -32,9 +53,11 @@ export const ProductPicker = ({
   onPick,
   hideStock = false,
   showCost = true,
+  price = 'cost',
+  showBrand = false,
+  answered = true,
 }: ProductPickerProps) => {
-  const showPrice = showCost && !hideStock;
-  const nothingFound = search.trim() !== '' && !loading && results.length === 0;
+  const nothingFound = answered && search.trim() !== '' && !loading && results.length === 0;
 
   return (
     <Stack gap="xs">
@@ -48,19 +71,18 @@ export const ProductPicker = ({
       />
       {results.length > 0 && (
         <Paper withBorder radius="md">
-          {results.map((product) => (
-            <NavLink
-              key={product.id}
-              label={product.name}
-              description={productDetails(product, hideStock)}
-              rightSection={
-                showPrice && product.purchasePrice !== undefined ? (
-                  <Text size="sm">{formatMoney(product.purchasePrice)}</Text>
-                ) : null
-              }
-              onClick={() => onPick(product)}
-            />
-          ))}
+          {results.map((product) => {
+            const shownPrice = hideStock ? undefined : productPrice(product, price, showCost);
+            return (
+              <NavLink
+                key={product.id}
+                label={product.name}
+                description={productDetails(product, hideStock, showBrand)}
+                rightSection={shownPrice !== undefined ? <Text size="sm">{formatMoney(shownPrice)}</Text> : null}
+                onClick={() => onPick(product)}
+              />
+            );
+          })}
         </Paper>
       )}
       {nothingFound && (
