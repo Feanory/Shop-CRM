@@ -1,6 +1,6 @@
 # ADR 0005: AI provider for report questions
 
-- **Status:** draft (waiting for the owner to approve the contracts)
+- **Status:** accepted (contracts approved by the owner 2026-12-03)
 - **Date:** 2026-12-03
 - **Feature:** [docs/features/report-questions](../features/report-questions/spec.md)
 
