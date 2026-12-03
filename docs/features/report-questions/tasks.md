@@ -113,7 +113,7 @@ Definition of done: unit-тести сервісу: збій у першому �
 
 ---
 
-### [ ] T-07 Web: question form, conversation, history
+### [x] T-07 Web: question form, conversation, history
 Залежить від: T-02, T-05 · Закриває: AC-18 (і веб-частину AC-19, AC-21, AC-22)
 Файли: нові `apps/web/src/components/QuestionForm.tsx`, `QuestionTurns.tsx`, `apps/web/src/utils/questionHistory.ts`, `apps/web/src/types/questions.ts`, `apps/web/src/api/reportQuestions.ts` з тестами
 

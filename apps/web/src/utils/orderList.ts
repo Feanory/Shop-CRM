@@ -6,7 +6,7 @@ export const orderListText = (items: OrderListItem[]): string =>
 
 const dayForms = new Intl.PluralRules('uk-UA');
 
-const daysText = (days: number): string => {
+export const daysText =(days: number): string => {
   const form = dayForms.select(days);
   if (form === 'one') {
     return `${days} день`;
