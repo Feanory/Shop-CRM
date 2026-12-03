@@ -11,6 +11,7 @@ vi.mock('./reports/DiscountsReport', () => ({ DiscountsReport: () => <div>discou
 vi.mock('./reports/StockReport', () => ({ StockReport: () => <div>stock tab</div> }));
 vi.mock('./reports/DeadStockReport', () => ({ DeadStockReport: () => <div>dead stock tab</div> }));
 vi.mock('./reports/MovementsReport', () => ({ MovementsReport: () => <div>movements tab</div> }));
+vi.mock('./reports/QuestionsReport', () => ({ QuestionsReport: () => <div>questions tab</div> }));
 
 const owner = { id: 1, name: 'Owner', login: 'owner', role: 'OWNER' as const };
 const seller = { id: 2, name: 'Seller', login: 'seller', role: 'SELLER' as const };
@@ -39,7 +40,7 @@ describe('ReportsPage', () => {
     expect(screen.getByText('discounts tab')).toBeInTheDocument();
   });
 
-  it('AC-15: owner sees all five tabs', () => {
+  it('AC-15: owner sees all six tabs', () => {
     renderAs(owner);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -48,7 +49,24 @@ describe('ReportsPage', () => {
       'Склад',
       'Неліквід',
       'Рух товару',
+      'Питання',
     ]);
+  });
+
+  it('AC-1: the owner opens the Питання tab and gets its content', async () => {
+    renderAs(owner);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Питання' }));
+
+    expect(screen.getByText('questions tab')).toBeInTheDocument();
+    expect(screen.queryByText('sales tab')).not.toBeInTheDocument();
+  });
+
+  it('AC-2: the seller has no Питання tab', () => {
+    renderAs(seller);
+
+    expect(screen.queryByRole('tab', { name: 'Питання' })).not.toBeInTheDocument();
+    expect(screen.queryByText('questions tab')).not.toBeInTheDocument();
   });
 
   it('AC-15: seller sees only the Sales tab and its report', () => {

@@ -127,7 +127,7 @@ Definition of done: component-тести форми й розмови, unit `que
 
 ---
 
-### [ ] T-08 Web: «Питання» tab
+### [x] T-08 Web: «Питання» tab
 Залежить від: T-06, T-07 · Закриває: AC-1, AC-2, AC-14, AC-15, AC-16, AC-20, AC-22, AC-30, AC-33
 Файли: новий `apps/web/src/pages/reports/QuestionsReport.tsx` з тестом; `apps/web/src/pages/ReportsPage.tsx` з тестом
 
