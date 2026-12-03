@@ -56,6 +56,8 @@ export const startStand = async () => {
     OWNER_LOGIN: E2E_OWNER.login,
     OWNER_PASSWORD: E2E_OWNER.password,
     MCP_API_TOKEN: '',
+    // Empty on purpose: otherwise the API would pick up a real key from the local .env.
+    GEMINI_API_KEY: '',
   };
   startServer('node', ['dist/main.js'], API_DIR, apiEnv);
   startServer('npx', ['vite', '--port', String(WEB_PORT), '--strictPort'], `${ROOT_DIR}apps/web`, {

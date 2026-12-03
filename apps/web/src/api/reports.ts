@@ -1,4 +1,4 @@
-import type { MovementType } from '@crm/shared';
+import type { MovementType, OrderList } from '@crm/shared';
 import type { Period } from '../utils/period';
 import type {
   DailySales,
@@ -42,6 +42,15 @@ export const getStockValue = (groupBy: ReportGroup): Promise<StockValueRow[]> =>
   request(`/reports/stock-value?groupBy=${groupBy}`);
 
 export const getDeadStock = (days: number): Promise<DeadStockRow[]> => request(`/reports/dead-stock?days=${days}`);
+
+/** Order list for the supplier: stock for `days` days of sales, optionally one brand. */
+export const getOrderList = (days: number, brand?: string): Promise<OrderList> => {
+  const params = new URLSearchParams({ days: String(days) });
+  if (brand) {
+    params.set('brand', brand);
+  }
+  return request(`/reports/order-list?${params}`);
+};
 
 export const getMovementsJournal = (period: Period, type: MovementType | null): Promise<MovementWithProduct[]> => {
   const params = periodParams(period);

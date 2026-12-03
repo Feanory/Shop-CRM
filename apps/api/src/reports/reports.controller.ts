@@ -5,14 +5,26 @@ import {
   GroupedPeriodQueryDto,
   GroupQueryDto,
   MovementsQueryDto,
+  OrderListQueryDto,
   PeriodQueryDto,
 } from './reports.dto.js';
+import { OrderListService } from './order-list.service.js';
 import { ReportsService } from './reports.service.js';
 
 /** All period reports take ?from=&to= ISO dates and default to today. */
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly orderListService: OrderListService,
+  ) {}
+
+  /** What to reorder; ?days=14&brand=Kallos */
+  @Roles('OWNER')
+  @Get('order-list')
+  orderList(@Query() query: OrderListQueryDto) {
+    return this.orderListService.orderList(query.days, query.brand);
+  }
 
   /** Products at or below their minStock. */
   @Roles('OWNER')

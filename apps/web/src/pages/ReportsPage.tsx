@@ -1,9 +1,10 @@
 import { Stack, Tabs, Title } from '@mantine/core';
-import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconDiscount, IconZzz } from '@tabler/icons-react';
+import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconDiscount, IconMessageQuestion, IconZzz } from '@tabler/icons-react';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { DeadStockReport } from './reports/DeadStockReport';
 import { DiscountsReport } from './reports/DiscountsReport';
 import { MovementsReport } from './reports/MovementsReport';
+import { QuestionsReport } from './reports/QuestionsReport';
 import { SalesReport } from './reports/SalesReport';
 import { StockReport } from './reports/StockReport';
 
@@ -39,6 +40,11 @@ export const ReportsPage = () => {
               Рух товару
             </Tabs.Tab>
           )}
+          {isOwner && (
+            <Tabs.Tab value="questions" leftSection={<IconMessageQuestion size={18} />}>
+              Питання
+            </Tabs.Tab>
+          )}
         </Tabs.List>
         <Tabs.Panel value="sales">
           <SalesReport />
@@ -61,6 +67,11 @@ export const ReportsPage = () => {
         {isOwner && (
           <Tabs.Panel value="movements">
             <MovementsReport />
+          </Tabs.Panel>
+        )}
+        {isOwner && (
+          <Tabs.Panel value="questions">
+            <QuestionsReport />
           </Tabs.Panel>
         )}
       </Tabs>

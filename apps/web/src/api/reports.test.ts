@@ -4,6 +4,7 @@ import {
   getDiscountedLines,
   getLowStock,
   getMovementsJournal,
+  getOrderList,
   getSalesByDay,
   getSalesByGroup,
   getStockValue,
@@ -63,5 +64,19 @@ describe('reports api', () => {
 
     expect(request).toHaveBeenCalledWith(`/reports/movements?${periodQuery}&type=WRITE_OFF`);
     expect(request).toHaveBeenCalledWith(`/reports/movements?${periodQuery}`);
+  });
+
+  it('getOrderList sends days and, when given, the brand', () => {
+    getOrderList(7);
+    getOrderList(14, 'Kallos');
+
+    expect(request).toHaveBeenCalledWith('/reports/order-list?days=7');
+    expect(request).toHaveBeenCalledWith('/reports/order-list?days=14&brand=Kallos');
+  });
+
+  it('getOrderList encodes the brand', () => {
+    getOrderList(14, 'Black & White');
+
+    expect(request).toHaveBeenCalledWith('/reports/order-list?days=14&brand=Black+%26+White');
   });
 });
