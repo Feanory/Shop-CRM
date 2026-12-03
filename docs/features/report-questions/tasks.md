@@ -26,7 +26,7 @@ Definition of done: unit `order-quantity.test.ts` — усі шість прик
 
 ---
 
-### [ ] T-02 Web: order list table and copying
+### [x] T-02 Web: order list table and copying
 Залежить від: T-01 · Закриває: AC-13 (і веб-частину AC-12, AC-17, AC-19)
 Файли: нові `apps/web/src/components/OrderListTable.tsx`, `apps/web/src/utils/orderList.ts`, `apps/web/src/utils/clipboard.ts` з тестами; `apps/web/src/api/reports.ts` (`getOrderList`) з тестом
 

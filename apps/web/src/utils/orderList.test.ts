@@ -1,0 +1,50 @@
+import type { OrderListItem } from '@crm/shared';
+import { describe, expect, it } from 'vitest';
+import { orderListText, orderListTitle } from './orderList';
+
+const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
+  productId: 1,
+  sku: 'KL-101',
+  name: 'Мус для волосся',
+  brand: 'Kallos',
+  stock: 4,
+  sold: 30,
+  order: 10,
+  sum: '1200.00',
+  ...overrides,
+});
+
+describe('orderListText', () => {
+  it('AC-13: writes "name (sku) — qty шт" without brand and prices', () => {
+    expect(orderListText([item({})])).toBe('Мус для волосся (KL-101) — 10 шт');
+  });
+
+  it('AC-13: puts one product per line, in the given order', () => {
+    const text = orderListText([item({}), item({ productId: 2, sku: 'AB-1', name: 'Шампунь', brand: null, order: 3, sum: null })]);
+
+    expect(text).toBe('Мус для волосся (KL-101) — 10 шт\nШампунь (AB-1) — 3 шт');
+  });
+
+  it('returns an empty string for an empty list', () => {
+    expect(orderListText([])).toBe('');
+  });
+});
+
+describe('orderListTitle', () => {
+  it('AC-17: names the number of days', () => {
+    expect(orderListTitle({ days: 7, brand: null })).toBe('Запас на 7 днів');
+  });
+
+  it.each([
+    [1, 'Запас на 1 день'],
+    [3, 'Запас на 3 дні'],
+    [21, 'Запас на 21 день'],
+    [90, 'Запас на 90 днів'],
+  ])('uses the right word form for %i', (days, title) => {
+    expect(orderListTitle({ days, brand: null })).toBe(title);
+  });
+
+  it('AC-19: adds the brand after a middle dot', () => {
+    expect(orderListTitle({ days: 14, brand: 'Kallos' })).toBe('Запас на 14 днів · Kallos');
+  });
+});

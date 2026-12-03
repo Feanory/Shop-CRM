@@ -1,0 +1,99 @@
+import type { OrderList, OrderListItem } from '@crm/shared';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from '../test/render';
+import { OrderListTable } from './OrderListTable';
+
+const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
+  productId: 1,
+  sku: 'KL-101',
+  name: 'Мус для волосся',
+  brand: 'Kallos',
+  stock: 4,
+  sold: 30,
+  order: 10,
+  sum: '1200.00',
+  ...overrides,
+});
+
+const list = (overrides: Partial<OrderList>): OrderList => ({
+  days: 14,
+  brand: null,
+  items: [item({})],
+  total: '1200.00',
+  ...overrides,
+});
+
+describe('OrderListTable', () => {
+  it('AC-12: has the columns Товар, Залишок, Продано за 30 днів, Замовити, Сума', () => {
+    render(<OrderListTable list={list({})} onCopy={vi.fn()} />);
+
+    for (const label of ['Товар', 'Залишок', 'Продано за 30 днів', 'Замовити', 'Сума']) {
+      expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('AC-12: shows name with sku, stock, sold, order and the sum as money', () => {
+    render(<OrderListTable list={list({})} onCopy={vi.fn()} />);
+
+    const row = screen.getByRole('row', { name: /Мус для волосся/ });
+    expect(row).toHaveTextContent('Мус для волосся');
+    expect(row).toHaveTextContent('KL-101');
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('4');
+    expect(cells[2]).toHaveTextContent('30');
+    expect(cells[3]).toHaveTextContent('10');
+    expect(cells[4]).toHaveTextContent('1 200,00 грн');
+  });
+
+  it('AC-12: shows the "Разом" row with the total', () => {
+    render(<OrderListTable list={list({})} onCopy={vi.fn()} />);
+
+    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('1 200,00 грн');
+  });
+
+  it('AC-12: shows "—" instead of a sum when the purchase price is 0', () => {
+    const items = [item({}), item({ productId: 2, sku: 'AB-1', name: 'Шампунь', sum: null })];
+    render(<OrderListTable list={list({ items })} onCopy={vi.fn()} />);
+
+    const row = screen.getByRole('row', { name: /Шампунь/ });
+    expect(within(row).getAllByRole('cell')[4]).toHaveTextContent('—');
+  });
+
+  it('AC-12: shows "—" in "Разом" when the total is null', () => {
+    render(<OrderListTable list={list({ items: [item({ sum: null })], total: null })} onCopy={vi.fn()} />);
+
+    const total = screen.getByRole('row', { name: 'Разом' });
+    expect(total).toHaveTextContent('—');
+    expect(total).not.toHaveTextContent('грн');
+  });
+
+  it('AC-17: titles the table with the number of days', () => {
+    render(<OrderListTable list={list({ days: 7 })} onCopy={vi.fn()} />);
+
+    expect(screen.getByText('Запас на 7 днів')).toBeInTheDocument();
+  });
+
+  it('AC-19: adds the brand to the title', () => {
+    render(<OrderListTable list={list({ brand: 'Kallos' })} onCopy={vi.fn()} />);
+
+    expect(screen.getByText('Запас на 14 днів · Kallos')).toBeInTheDocument();
+  });
+
+  it('AC-13: calls onCopy when "Скопіювати" is pressed', async () => {
+    const onCopy = vi.fn();
+    render(<OrderListTable list={list({})} onCopy={onCopy} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Скопіювати' }));
+
+    expect(onCopy).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot copy an empty list', () => {
+    render(<OrderListTable list={list({ items: [], total: null })} onCopy={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Скопіювати' })).toBeDisabled();
+    expect(screen.getByText('Замовляти нічого не треба')).toBeInTheDocument();
+  });
+});
