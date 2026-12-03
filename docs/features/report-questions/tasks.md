@@ -100,6 +100,19 @@ Definition of done: усі три питання отримали відпові
 
 ---
 
+### [ ] T-06a API: fallback model
+Залежить від: T-06 · Закриває: AC-35
+Файли: `apps/api/src/report-questions/gemini-client.ts`, `gemini-config.ts`, `gemini-errors.ts`, `report-questions.service.ts` з тестами
+
+Контекст (скопійовано, з джерелом):
+- [spec.md#AC-35] Основна модель відповіла `5xx` або `429`, запасна відповіла → власник бачить відповідь без помилки. Не відповіли обидві → помилка запасної.
+- [contracts.md#Запасна модель] Питання починається спочатку на `gemini-3.5-flash-lite`, у межах тих самих 60 с; збій мережі, тайм-аут та інші `4xx` запасну не викликають; якщо основна і є запасною, другої спроби немає.
+
+Чек-ліст: той самий `AbortSignal` для обох моделей · нової змінної оточення немає · обидва режими (`explainOrderList` теж).
+Definition of done: unit-тести сервісу: збій у першому і в другому раунді, обидві не відповіли, тайм-аут; у запиті запасної моделі немає кроків основної.
+
+---
+
 ### [ ] T-07 Web: question form, conversation, history
 Залежить від: T-02, T-05 · Закриває: AC-18 (і веб-частину AC-19, AC-21, AC-22)
 Файли: нові `apps/web/src/components/QuestionForm.tsx`, `QuestionTurns.tsx`, `apps/web/src/utils/questionHistory.ts`, `apps/web/src/types/questions.ts`, `apps/web/src/api/reportQuestions.ts` з тестами
@@ -138,4 +151,4 @@ Definition of done: page-тест `QuestionsReport.test.tsx` на кожен к�
 Definition of done: `npm run test:e2e` — усі специфікації зелені.
 
 ## Handoff
-Задач: 9. Далі: /implement report-questions T-01..T-05.
+Задач: 10. Далі: /implement report-questions T-01..T-05.

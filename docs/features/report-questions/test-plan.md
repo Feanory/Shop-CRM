@@ -26,9 +26,10 @@
 | AC-32 | integration | `ai-tools.int.test.ts` | 23:30 і 00:30 за Києвом |
 | AC-33 | unit + page | `report-questions.service.test.ts`, `QuestionsReport.test.tsx` | `orderList` і `error` разом |
 | AC-34 | unit | `system-instruction.test.ts` | київська дата о 00:30 |
+| AC-35 | unit | `report-questions.service.test.ts`, `gemini-client.test.ts` | збій у другому раунді; обидві моделі не відповіли; тайм-аут |
 
 Рівні: unit (Vitest, підмінені Prisma і `fetch`) · integration (Testcontainers, справжній Postgres) · component/page (Testing Library) · e2e (Playwright, без ключа Gemini).
 Якість відповідей справжньої моделі автотести не перевіряють: це ручна задача T-06 і перевірка власника в `/crm-ship`.
 
 ## Handoff
-Усі 34 критерії мають тест. Далі: /implement report-questions T-01..T-05.
+Усі 35 критеріїв мають тест. Далі: /implement report-questions T-01..T-05.
