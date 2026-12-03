@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
+import { escapeLike } from '../prisma/like-pattern.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { kyivDayRange, kyivToday } from '../sales/kyiv-day.js';
 
@@ -34,8 +35,8 @@ const totalOf = (rows: { total: number | bigint }[]): number => {
   return Number(rows[0].total);
 };
 
-/** Escapes LIKE wildcards so the model's text is matched literally. */
-const likePattern = (query: string): string => `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+/** Wraps the model's text in % after escaping it, so it is matched literally. */
+const likePattern = (query: string): string => `%${escapeLike(query)}%`;
 
 /**
  * Queries written for the AI tools. They never read purchase prices or unit costs,

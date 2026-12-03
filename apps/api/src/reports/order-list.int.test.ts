@@ -256,4 +256,30 @@ describe('OrderListService (PostgreSQL)', () => {
     expect(names(list)).toEqual(['Мус']);
     expect(list.total).toBe('1680.00');
   });
+
+  describe('brand filter treats LIKE characters literally', () => {
+    const stockedBrands = async (brands: string[], filter: string) => {
+      for (const brand of brands) {
+        const product = await createProduct({ name: `P ${brand}`, brand, stock: 0 });
+        await createSale(daysAgo(1), product.id, 30);
+      }
+      return names(await service.orderList(14, filter, NOW));
+    };
+
+    it('AC-19: "100% pure" does not match "100 X Pure"', async () => {
+      expect(await stockedBrands(['100% pure', '100 X Pure'], '100% pure')).toEqual(['P 100% pure']);
+    });
+
+    it('AC-19: "a_b" does not match "AXB"', async () => {
+      expect(await stockedBrands(['a_b', 'AXB'], 'a_b')).toEqual(['P a_b']);
+    });
+
+    it('AC-19: a brand with a backslash matches only itself', async () => {
+      expect(await stockedBrands(['Back\\slash', 'BackXslash', 'Back\\\\slash'], 'Back\\slash')).toEqual(['P Back\\slash']);
+    });
+
+    it('AC-19: wildcard brands are still case-insensitive', async () => {
+      expect(await stockedBrands(['100% Pure', 'a_B'], '100% PURE')).toEqual(['P 100% Pure']);
+    });
+  });
 });

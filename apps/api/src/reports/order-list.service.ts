@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { OrderList, OrderListItem } from '@crm/shared';
 import type { Prisma } from '../generated/prisma/client.js';
+import { escapeLike } from '../prisma/like-pattern.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { calculateOrderQuantity } from './order-quantity.js';
 import { orderSum, orderTotal, sortOrderItems } from './order-list-rows.js';
@@ -38,7 +39,8 @@ export class OrderListService {
 
     const where: Prisma.ProductWhereInput = { isActive: true };
     if (brand) {
-      where.brand = { equals: brand, mode: 'insensitive' };
+      // Prisma turns equals + insensitive into ILIKE, so the value is escaped to stay an exact match.
+      where.brand = { equals: escapeLike(brand), mode: 'insensitive' };
     }
 
     const products = await this.prisma.product.findMany({

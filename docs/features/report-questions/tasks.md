@@ -152,7 +152,7 @@ Definition of done: `npm run test:e2e` — усі специфікації зе�
 
 ---
 
-### [ ] T-10 (review 1.1) API: exact brand filter
+### [x] T-10 (review 1.1) API: exact brand filter
 Залежить від: T-01 · Закриває: зауваження 1.1 (AC-19)
 Файли: `apps/api/src/reports/order-list.service.ts` і `order-list.int.test.ts`, `apps/api/src/report-questions/ai-sales.service.ts` (спільне екранування) з тестами
 
