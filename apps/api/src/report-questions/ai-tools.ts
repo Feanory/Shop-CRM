@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OrderList } from '@crm/shared';
 import { Prisma } from '../generated/prisma/client.js';
+import { ErrorReporter } from '../error-tracking/error-reporter.js';
 import { OrderListService } from '../reports/order-list.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { ProductsService } from '../products/products.service.js';
@@ -52,6 +53,7 @@ export class AiToolsService {
     private readonly reports: ReportsService,
     private readonly products: ProductsService,
     private readonly aiSales: AiSalesService,
+    private readonly reporter: ErrorReporter,
   ) {}
 
   /** Runs one tool. Never throws: a problem becomes `ok: false` for the model. */
@@ -66,6 +68,7 @@ export class AiToolsService {
       // Tool name and error only: the arguments came from the model and may hold user text.
       const message = error instanceof Error ? error.message : String(error);
       this.logger.error(`AI tool ${name} failed: ${message}`);
+      this.reporter.report(error, { tool: name });
       return { ok: false, error: 'The data is temporarily unavailable' };
     }
   }

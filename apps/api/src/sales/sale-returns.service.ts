@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { SaleReturn } from '@crm/shared';
 import { Prisma } from '../generated/prisma/client.js';
+import { ErrorReporter } from '../error-tracking/error-reporter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FiscalService } from './fiscal.service.js';
 import { lineAmount, refundAmount } from './return-amount.js';
@@ -64,6 +65,7 @@ export class SaleReturnsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fiscal: FiscalService,
+    private readonly reporter: ErrorReporter,
   ) {}
 
   /**
@@ -216,6 +218,7 @@ export class SaleReturnsService {
         `Fiscalization of return ${returnId} failed`,
         error instanceof Error ? error.stack : String(error),
       );
+      this.reporter.warn('Fiscalization failed', error, { kind: 'return', number: String(returnId) });
     }
     const updated = await this.prisma.saleReturn.update({
       where: { id: returnId },

@@ -1,4 +1,6 @@
 import { Global, Logger, Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { ReportExceptionsFilter } from './report-exceptions.filter.js';
 import { readErrorTrackingConfig } from './error-tracking-config.js';
 import { ENVELOPE_CLOCK, ENVELOPE_CONFIG, ENVELOPE_FETCH, EnvelopeController } from './envelope.controller.js';
 import { ErrorReporter } from './error-reporter.js';
@@ -9,6 +11,7 @@ const logger = new Logger('ErrorTracking');
 @Module({
   controllers: [EnvelopeController],
   providers: [
+    { provide: APP_FILTER, useClass: ReportExceptionsFilter },
     {
       provide: ErrorReporter,
       // A factory so the env is read after ConfigModule has loaded .env.

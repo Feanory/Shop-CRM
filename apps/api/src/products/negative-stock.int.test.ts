@@ -9,6 +9,7 @@ import { SaleReturnsService } from '../sales/sale-returns.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { StocktakesService } from '../stocktakes/stocktakes.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { ProductsService } from './products.service.js';
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,8 +41,8 @@ describe('Negative stock (PostgreSQL)', () => {
     prisma = createTestPrisma();
     await prisma.$connect();
     const fiscal = new FiscalService({ get: () => undefined } as unknown as ConfigService);
-    sales = new SalesService(prisma, fiscal);
-    returns = new SaleReturnsService(prisma, fiscal);
+    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
+    returns = new SaleReturnsService(prisma, fiscal, asReporter(createFakeReporter()));
     receipts = new ReceiptsService(prisma);
     products = new ProductsService(prisma, receipts);
     stocktakes = new StocktakesService(prisma);

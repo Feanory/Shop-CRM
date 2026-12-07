@@ -9,6 +9,7 @@ import { SaleReturnsService } from '../sales/sale-returns.service.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { COST_KEYS, redactCost } from './cost-redaction.js';
 
 /** Every key at any depth (plain objects and arrays; Decimal/Date are leaves). */
@@ -41,7 +42,7 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
     await prisma.$connect();
     const fiscal = new FiscalService({ get: () => undefined } as unknown as ConfigService);
     products = new ProductsService(prisma, new ReceiptsService(prisma));
-    sales = new SalesService(prisma, fiscal);
+    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
   });
 
   afterAll(async () => {
@@ -103,7 +104,7 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
       const sale = await sales.create({ items: [{ productId, quantity: 3 }], paymentMethod: 'CASH' }, null);
       const saleItem = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.id } });
       const fiscalizeReturn = vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
-      const returns = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService);
+      const returns = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService, asReporter(createFakeReporter()));
       await returns.create(sale.id, { items: [{ saleItemId: saleItem.id, quantity: 1 }] }, null);
       return sale;
     };

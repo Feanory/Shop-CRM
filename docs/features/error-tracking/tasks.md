@@ -37,7 +37,7 @@ Definition of done: unit-тести конфігурації (кожен ряд�
 
 ---
 
-### [ ] T-03 API: what gets reported
+### [x] T-03 API: what gets reported
 Залежить від: T-02 · Закриває: AC-1, AC-2, AC-3, AC-3a, AC-4, AC-5, AC-6, AC-7, AC-7a
 Файли: новий `apps/api/src/error-tracking/report-exceptions.filter.ts` з тестом; `apps/api/src/main.ts`; `apps/api/src/sales/sales.service.ts`, `sale-returns.service.ts`, `apps/api/src/report-questions/ai-tools.ts` з тестами; `apps/api/src/error-tracking/error-tracking.int.test.ts`
 

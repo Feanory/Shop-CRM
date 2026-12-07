@@ -6,6 +6,7 @@ import type { ReportsService } from '../reports/reports.service.js';
 import type { ProductsService } from '../products/products.service.js';
 import { AI_TOOL_DEFINITIONS, AiToolsService } from './ai-tools.js';
 import type { AiSalesService } from './ai-sales.service.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 
 const NOW = new Date('2026-12-03T12:00:00.000Z');
 
@@ -54,6 +55,7 @@ describe('AiToolsService', () => {
   const reports = { summary: vi.fn(), salesByDay: vi.fn(), salesByGroup: vi.fn() };
   const products = { list: vi.fn() };
   const aiSales = { productSales: vi.fn(), deadStock: vi.fn() };
+  const reporter = createFakeReporter();
   let service: AiToolsService;
 
   beforeEach(() => {
@@ -63,6 +65,7 @@ describe('AiToolsService', () => {
       reports as unknown as ReportsService,
       products as unknown as ProductsService,
       aiSales as unknown as AiSalesService,
+      asReporter(reporter),
     );
   });
 
@@ -94,6 +97,25 @@ describe('AiToolsService', () => {
       orderListService.orderList.mockRejectedValue(new Error('db down'));
       const outcome = await service.run('order_list', {}, NOW);
       expect(outcome.ok).toBe(false);
+    });
+
+    it('AC-6: a CRM failure is reported with the tool name only, never the arguments from the model', async () => {
+      const failure = new Error('db down');
+      orderListService.orderList.mockRejectedValue(failure);
+
+      const outcome = await service.run('order_list', { days: 7, brand: 'СЕКРЕТНИЙ-БРЕНД' }, NOW);
+
+      expect(outcome.ok).toBe(false);
+      expect(reporter.report).toHaveBeenCalledTimes(1);
+      expect(reporter.report).toHaveBeenCalledWith(failure, { tool: 'order_list' });
+      expect(JSON.stringify(reporter.report.mock.calls)).not.toContain('СЕКРЕТНИЙ-БРЕНД');
+    });
+
+    it('AC-6: wrong arguments from the model are not a CRM failure and send no event', async () => {
+      await service.run('sales_summary', { from: 'вчора', to: '2026-12-02' }, NOW);
+      await service.run('delete_everything', {}, NOW);
+
+      expect(reporter.report).not.toHaveBeenCalled();
     });
   });
 

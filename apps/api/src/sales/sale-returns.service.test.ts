@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
+import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
 
 /**
  * Seam: the DB transaction lives in a method `saveReturn(saleId, request): Promise<{ id: number }>`
@@ -17,6 +18,7 @@ describe('SaleReturnsService fiscalization', () => {
   let fiscalizeReturn: ReturnType<typeof vi.fn>;
   let service: SaleReturnsService;
   let saveReturn: ReturnType<typeof vi.fn>;
+  let reporter: FakeReporter;
 
   beforeEach(() => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
@@ -35,7 +37,8 @@ describe('SaleReturnsService fiscalization', () => {
     );
     fiscalizeReturn = vi.fn();
     const prisma = { saleReturn: { update } } as unknown as PrismaService;
-    service = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService);
+    reporter = createFakeReporter();
+    service = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService, asReporter(reporter));
     saveReturn = vi.fn().mockResolvedValue({ id: RETURN_ID });
     (service as unknown as { saveReturn: unknown }).saveReturn = saveReturn;
   });
@@ -82,6 +85,39 @@ describe('SaleReturnsService fiscalization', () => {
     );
     expect(result.fiscalStatus).toBe('FAILED');
     expect(result.id).toBe(RETURN_ID);
+  });
+
+  it('AC-3: a failed return fiscalization sends one warning with the error, kind return and the return number', async () => {
+    const failure = new Error('PRRO down');
+    fiscalizeReturn.mockRejectedValue(failure);
+
+    const result = await service.create(5, body, 4);
+
+    expect(result.fiscalStatus).toBe('FAILED');
+    expect(reporter.warn).toHaveBeenCalledTimes(1);
+    expect(reporter.warn).toHaveBeenCalledWith('Fiscalization failed', failure, {
+      kind: 'return',
+      number: String(RETURN_ID),
+    });
+    expect(reporter.report).not.toHaveBeenCalled();
+  });
+
+  it('AC-3a: sale and return warnings share the same message, so they group into one problem', async () => {
+    fiscalizeReturn.mockRejectedValue(new Error('PRRO down'));
+
+    await service.create(5, body, 4);
+
+    expect(reporter.warn.mock.calls[0][0]).toBe('Fiscalization failed');
+  });
+
+  it('AC-4: SKIPPED and success send no event', async () => {
+    fiscalizeReturn.mockResolvedValueOnce({ status: 'SKIPPED', fiscalId: null });
+    await service.create(5, body, 4);
+    fiscalizeReturn.mockResolvedValueOnce({ status: 'FISCALIZED', fiscalId: 'abc-1' });
+    await service.create(5, body, 4);
+
+    expect(reporter.warn).not.toHaveBeenCalled();
+    expect(reporter.report).not.toHaveBeenCalled();
   });
 
   it('does not fiscalize when the transaction fails', async () => {

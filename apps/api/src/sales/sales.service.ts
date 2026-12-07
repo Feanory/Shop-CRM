@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
+import { ErrorReporter } from '../error-tracking/error-reporter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FiscalService } from './fiscal.service.js';
 import { kyivDayRange, kyivToday } from './kyiv-day.js';
@@ -17,6 +18,7 @@ export class SalesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fiscal: FiscalService,
+    private readonly reporter: ErrorReporter,
   ) {}
 
   /**
@@ -133,6 +135,7 @@ export class SalesService {
       });
     } catch (error) {
       this.logger.error(`Fiscalization failed for sale ${saleId}`, error as Error);
+      this.reporter.warn('Fiscalization failed', error, { kind: 'sale', number: String(saleId) });
       return this.prisma.sale.update({
         where: { id: saleId },
         data: { fiscalStatus: 'FAILED' },
