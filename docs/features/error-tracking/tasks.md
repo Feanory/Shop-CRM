@@ -50,7 +50,7 @@ Definition of done: unit-тести фільтра й сервісів; integrat
 
 ---
 
-### [ ] T-04 API: POST /api/errors/envelope
+### [x] T-04 API: POST /api/errors/envelope
 Залежить від: T-02 · Закриває: AC-12, AC-13, AC-14, AC-15, AC-15a (і серверну частину AC-19, AC-24)
 Файли: нові `apps/api/src/error-tracking/envelope.controller.ts`, `envelope-intake.ts`, `rate-limit.ts` з тестами; `apps/api/src/main.ts` (розбір тексту лише на цьому маршруті); `apps/api/src/auth/access-matrix.test.ts`
 

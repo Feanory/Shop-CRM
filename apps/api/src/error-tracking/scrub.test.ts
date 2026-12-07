@@ -39,4 +39,20 @@ describe('scrubText', () => {
   it('returns an empty string unchanged', () => {
     expect(scrubText('')).toBe('');
   });
+
+  it('handles a 200 KB run of "a" without an @ in under 500 ms', () => {
+    const text = 'a'.repeat(200 * 1024);
+    const start = performance.now();
+    const result = scrubText(text);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(result).toBe(text);
+  });
+
+  it('handles a 200 KB run of "a." pairs without an @ in under 500 ms', () => {
+    const text = 'a.'.repeat(100 * 1024);
+    const start = performance.now();
+    const result = scrubText(text);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(result).toBe(text);
+  });
 });

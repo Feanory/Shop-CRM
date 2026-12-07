@@ -31,4 +31,20 @@ describe('scrub', () => {
   it('leaves text without personal data untouched', () => {
     expect(scrub('Cannot read properties of undefined')).toBe('Cannot read properties of undefined');
   });
+
+  it('handles a 200 KB run of "a" without an @ in under 500 ms', () => {
+    const text = 'a'.repeat(200 * 1024);
+    const start = performance.now();
+    const result = scrub(text);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(result).toBe(text);
+  });
+
+  it('handles a 200 KB run of "a." pairs without an @ in under 500 ms', () => {
+    const text = 'a.'.repeat(100 * 1024);
+    const start = performance.now();
+    const result = scrub(text);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(result).toBe(text);
+  });
 });

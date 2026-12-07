@@ -9,7 +9,8 @@ import { SalesController } from '../sales/sales.controller.js';
 import { ReportQuestionsController } from '../report-questions/report-questions.controller.js';
 import { UsersController } from './users.controller.js';
 import { AuthController } from './auth.controller.js';
-import { NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
+import { EnvelopeController } from '../error-tracking/envelope.controller.js';
+import { IS_PUBLIC_KEY, NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
 
 // Copy of contracts.md "Матриця доступу продавця до наявних роутів".
 // seller: 'allowed' = no Roles; 'owner' = Roles('OWNER') on handler or class.
@@ -132,5 +133,11 @@ describe('MCP access', () => {
     ['ReportsController', ReportsController],
   ])('%s stays readable for MCP (no @NoMcp())', (_name, controller) => {
     expect(reflector.get(NO_MCP_KEY, controller)).toBeUndefined();
+  });
+});
+
+describe('public routes', () => {
+  it('POST /errors/envelope (receive) is @Public()', () => {
+    expect(reflector.get(IS_PUBLIC_KEY, EnvelopeController.prototype.receive)).toBe(true);
   });
 });

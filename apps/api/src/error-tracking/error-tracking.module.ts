@@ -1,11 +1,13 @@
 import { Global, Logger, Module } from '@nestjs/common';
 import { readErrorTrackingConfig } from './error-tracking-config.js';
+import { ENVELOPE_CLOCK, ENVELOPE_CONFIG, ENVELOPE_FETCH, EnvelopeController } from './envelope.controller.js';
 import { ErrorReporter } from './error-reporter.js';
 
 const logger = new Logger('ErrorTracking');
 
 @Global()
 @Module({
+  controllers: [EnvelopeController],
   providers: [
     {
       provide: ErrorReporter,
@@ -15,6 +17,13 @@ const logger = new Logger('ErrorTracking');
         return new ErrorReporter(config, { fetch: globalThis.fetch });
       },
     },
+    {
+      provide: ENVELOPE_CONFIG,
+      // Same variables as the reporter; the line is already logged there.
+      useFactory: () => readErrorTrackingConfig(process.env, () => undefined),
+    },
+    { provide: ENVELOPE_FETCH, useValue: globalThis.fetch },
+    { provide: ENVELOPE_CLOCK, useValue: () => Date.now() },
   ],
   exports: [ErrorReporter],
 })
