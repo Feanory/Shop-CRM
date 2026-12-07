@@ -1,6 +1,6 @@
 # ADR 0006: Error tracking
 
-- **Status:** draft (waiting for the owner to approve the contracts)
+- **Status:** accepted (contracts approved by the owner 2026-12-07)
 - **Date:** 2026-12-07
 - **Feature:** [docs/features/error-tracking](../features/error-tracking/spec.md)
 
