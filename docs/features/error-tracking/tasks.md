@@ -23,7 +23,7 @@ Definition of done: unit-тести на кожен шаблон, на штри�
 
 ---
 
-### [ ] T-02 API: config and reporter
+### [x] T-02 API: config and reporter
 Залежить від: T-01 · Закриває: AC-17, AC-18, AC-24, AC-25
 Файли: нові `apps/api/src/error-tracking/error-tracking-config.ts`, `error-reporter.ts` з тестами, `error-tracking.module.ts`; `apps/api/src/app.module.ts`; `apps/api/package.json` і `package-lock.json` (`@sentry/core` 11)
 
