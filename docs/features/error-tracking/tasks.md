@@ -77,7 +77,7 @@ Definition of done: unit-тести конфігурації, тексту по�
 
 ---
 
-### [ ] T-06 Web: browser errors
+### [x] T-06 Web: browser errors
 Залежить від: — · Закриває: AC-9, AC-10, AC-11, AC-19 (і браузерну частину AC-16)
 Файли: нові `apps/web/src/errors/errorTracking.ts`, `apps/web/src/utils/scrub.ts` з тестами; `apps/web/src/api/request.ts` (`ApiError`) з тестом; `apps/web/src/main.tsx`; `apps/web/package.json` і `package-lock.json` (`@sentry/browser` 11)
 

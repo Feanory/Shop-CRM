@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { request, setUnauthorizedHandler } from './request';
+import { ApiError, request, setUnauthorizedHandler } from './request';
 
 const fetchMock = vi.fn();
 
@@ -104,3 +104,37 @@ describe('request 401 handling', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 });
+
+describe('request: ApiError', () => {
+  it('AC-10: throws an ApiError with the status and the server message', async () => {
+    fetchMock.mockResolvedValue(Response.json({ message: 'Not enough stock' }, { status: 409 }));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.status).toBe(409);
+    expect(error.message).toBe('Not enough stock');
+  });
+
+  it('AC-10: keeps the HTTP <status> text when the body has no message', async () => {
+    fetchMock.mockResolvedValue(new Response('oops', { status: 502 }));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(502);
+    expect(error.message).toBe('HTTP 502');
+  });
+
+  it('AC-10: throws an ApiError with status 0 and the original message when fetch rejects', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.message).toBe('Failed to fetch');
+  });
+});
+
