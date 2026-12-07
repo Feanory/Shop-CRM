@@ -9,7 +9,7 @@
 
 ---
 
-### [ ] T-01 API: cleaning, Prisma messages, Node stack parser
+### [x] T-01 API: cleaning, Prisma messages, Node stack parser
 Залежить від: — · Закриває: AC-16 (на рівні функцій)
 Файли: нові `apps/api/src/error-tracking/scrub.ts`, `prisma-message.ts`, `node-stack-parser.ts` з тестами
 
