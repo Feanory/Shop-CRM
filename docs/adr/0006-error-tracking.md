@@ -31,4 +31,4 @@ Errors are only visible in container logs that disappear on every deploy, and br
 - The owner installs and backs up GlitchTip, creates the network, and keeps GlitchTip up to date.
 
 ## Rolling back
-Clear `ERROR_TRACKING_DSN`: nothing is sent, the intake route answers `204`, and the CRM works as before. Remove the `crm-errors` network from the compose file if GlitchTip is removed.
+Clear `ERROR_TRACKING_DSN`: nothing is sent, the intake route answers `204`, and the CRM works as before. The `crm-errors` network is external: while the compose file lists it, it must exist on the server (`docker network create crm-errors`), or the deploy fails even with tracking off. Remove the `crm-errors` network from the compose file if GlitchTip is removed.

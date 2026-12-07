@@ -42,8 +42,11 @@
 
 ## Нові зауваження
 1. [minor] apps/api/src/auth/auth.decorators.ts:28: у T-05 (0905872) випадково змінено форматування рядка, не пов'язаного з фічею: `export const SellerForbids =(options` замість `= (options`. Fix: повернути пробіл після `=`.
+   - Виправлено: пробіл повернуто, рядок збігається з `main`.
 2. [minor] apps/api/src/error-tracking/error-tracking.int.test.ts: Definition of done у T-03 вимагає integration-тест, де `500` від справжнього маршруту дає подію з `route` `POST /api/sales`. Такого тесту немає. AC-1 покриває лише HTTP-тест через Nest із тестовим контролером (report-exceptions.filter.http.test.ts:48), тому сам критерій перевірено, а T-03 позначено виконаним без цього пункту DoD. Fix: додати int-тест із підміненим збоєм Prisma на справжньому `SalesController` або чесно звузити DoD у tasks.md.
+   - Won't fix (власник, 2026-12-07): AC-1 перевірено HTTP-тестом через Nest і наживо в T-09 (500 від `GET /api/receipts/:id` дійшла в GlitchTip з тегом `route`).
 3. [minor] docker-compose.prod.yml:43, :69: мережа `crm-errors` має `external: true`. Якщо її немає на сервері, деплой падає повністю, навіть із порожнім `ERROR_TRACKING_DSN`, тож відкат через ADR 0006 («Clear `ERROR_TRACKING_DSN`… the CRM works as before») працює, лише поки мережа існує. Крім того, T-09 лишає неперевіреною доставку вебхука GlitchTip → `crm-api`. Fix: перед мержем переконатися, що на проді виконано `docker network create crm-errors`, а після деплою — «Send test notification»; у розділі Rolling back ADR згадати, що мережа потрібна, поки вона є в compose.
+   - Мережу `crm-errors` створено на сервері 2026-12-07; GlitchTip у ній з alias `glitchtip`. У розділ Rolling back ADR 0006 додано, що мережа потрібна, поки вона є в compose. «Send test notification» після деплою — у чек-листі PR.
 
 ## Перевірки
 npm run typecheck: ok · npm test: 1821 passed (92 + 2 + 103 файли; 1151 + 15 + 655 тестів) · npm run test:int -w api: 166 passed (14 файлів) · npm run test:e2e: не запускався в цьому рев'ю

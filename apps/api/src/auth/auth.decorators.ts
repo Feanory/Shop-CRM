@@ -25,7 +25,7 @@ export const NoMcp = () => SetMetadata(NO_MCP_KEY, true);
 /** Skips the CSRF header check on this handler or controller (for webhooks that cannot add headers). */
 export const SkipCsrf = () => SetMetadata(SKIP_CSRF_KEY, true);
 
-export const SellerForbids =(options: SellerForbidsOptions) => SetMetadata(SELLER_FORBIDS_KEY, options);
+export const SellerForbids = (options: SellerForbidsOptions) => SetMetadata(SELLER_FORBIDS_KEY, options);
 
 export const CurrentPrincipal = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   const request = context.switchToHttp().getRequest<{ principal?: Principal }>();
