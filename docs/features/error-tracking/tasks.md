@@ -90,7 +90,7 @@ Definition of done: unit-тести `beforeSend` (ApiError, мережа, зви
 
 ---
 
-### [ ] T-07 Web: error screens, section and user
+### [x] T-07 Web: error screens, section and user
 Залежить від: T-06 · Закриває: AC-8, AC-8a (і `section`, `user` для AC-19)
 Файли: новий `apps/web/src/components/ErrorFallback.tsx` з тестом; `apps/web/src/App.tsx`, `apps/web/src/main.tsx` з тестами; `apps/web/package.json` і `package-lock.json` (`react-error-boundary` 6)
 

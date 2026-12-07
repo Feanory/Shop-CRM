@@ -13,12 +13,15 @@ import {
 } from '@tabler/icons-react';
 import type { CurrentUser } from '@crm/shared';
 import { useEffect, useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { changeOwnPassword, getMe, logout } from './api/auth';
 import { setUnauthorizedHandler } from './api/request';
 import { CurrentUserProvider } from './auth/CurrentUserContext';
 import { AppNav, type NavItem } from './components/AppNav';
 import { ChangePasswordForm } from './components/ChangePasswordForm';
+import { ErrorFallback } from './components/ErrorFallback';
 import { UserMenu } from './components/UserMenu';
+import { captureRenderError, setTrackedUser } from './errors/errorTracking';
 import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -106,14 +109,22 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
       </AppShell.Navbar>
 
       <AppShell.Main>
-        {page === 'pos' && <PosPage />}
-        {page === 'sales' && <SalesPage />}
-        {page === 'products' && <ProductsPage />}
-        {page === 'receipts' && <ReceiptsPage />}
-        {page === 'stocktakes' && <StocktakesPage />}
-        {page === 'suppliers' && <SuppliersPage />}
-        {page === 'reports' && <ReportsPage />}
-        {page === 'users' && <UsersPage />}
+        <ErrorBoundary
+          key={page}
+          onError={(error) => captureRenderError(error, page)}
+          fallbackRender={({ resetErrorBoundary }) => (
+            <ErrorFallback actionLabel="Відкрити знову" onAction={resetErrorBoundary} />
+          )}
+        >
+          {page === 'pos' && <PosPage />}
+          {page === 'sales' && <SalesPage />}
+          {page === 'products' && <ProductsPage />}
+          {page === 'receipts' && <ReceiptsPage />}
+          {page === 'stocktakes' && <StocktakesPage />}
+          {page === 'suppliers' && <SuppliersPage />}
+          {page === 'reports' && <ReportsPage />}
+          {page === 'users' && <UsersPage />}
+        </ErrorBoundary>
       </AppShell.Main>
 
       <Modal opened={passwordOpened} onClose={passwordModal.close} title="Змінити пароль">
@@ -124,17 +135,21 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
 };
 
 /** Loads the current user: shows the shell when logged in, the login page otherwise. */
-export const App = () => {
+const AppContent = () => {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     getMe()
-      .then((me) => setUser(me))
+      .then((me) => {
+        setTrackedUser(me);
+        setUser(me);
+      })
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
     setUnauthorizedHandler(() => {
+      setTrackedUser(null);
       setUser(null);
       setExpired(true);
     });
@@ -142,11 +157,13 @@ export const App = () => {
 
   const handleLoggedIn = (loggedIn: CurrentUser) => {
     setExpired(false);
+    setTrackedUser(loggedIn);
     setUser(loggedIn);
   };
 
   const handleLoggedOut = () => {
     setExpired(false);
+    setTrackedUser(null);
     setUser(null);
   };
 
@@ -164,3 +181,13 @@ export const App = () => {
     </CurrentUserProvider>
   );
 };
+
+/** Root boundary: a crash outside the page content (shell, login) offers a full reload. */
+export const App = () => (
+  <ErrorBoundary
+    onError={(error) => captureRenderError(error, 'app')}
+    fallbackRender={() => <ErrorFallback actionLabel="Оновити сторінку" onAction={() => window.location.reload()} />}
+  >
+    <AppContent />
+  </ErrorBoundary>
+);

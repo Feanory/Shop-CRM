@@ -1,8 +1,9 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CurrentUser } from '@crm/shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { captureRenderError, setTrackedUser } from './errors/errorTracking';
 import { changeOwnPassword, getMe, login, logout } from './api/auth';
 import { setUnauthorizedHandler } from './api/request';
 import { render } from './test/render';
@@ -16,6 +17,10 @@ vi.mock('./api/auth', () => ({
 }));
 vi.mock('./api/request', () => ({ setUnauthorizedHandler: vi.fn(), request: vi.fn() }));
 vi.mock('./utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock('./errors/errorTracking', () => ({ captureRenderError: vi.fn(), setTrackedUser: vi.fn() }));
+
+// Which mocked modules throw while rendering; reset before each test.
+const broken = vi.hoisted(() => ({ products: false, reports: false, nav: false, login: false }));
 
 const owner: CurrentUser = { id: 1, name: 'Олена Власниця', login: 'olena', role: 'OWNER' };
 const EXPIRED = 'Сесія закінчилась, увійдіть знову';
@@ -33,12 +38,54 @@ beforeEach(() => {
   vi.mocked(changeOwnPassword).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
+  vi.mocked(captureRenderError).mockReset();
+  vi.mocked(setTrackedUser).mockReset();
+  broken.products = false;
+  broken.reports = false;
+  broken.nav = false;
+  broken.login = false;
 });
 
 // Pages are tested on their own; here we only check that the menu switches them.
 vi.mock('./pages/PosPage', () => ({ PosPage: () => <p>pos page</p> }));
-vi.mock('./pages/ProductsPage', () => ({ ProductsPage: () => <p>products page</p> }));
-vi.mock('./pages/ReportsPage', () => ({ ReportsPage: () => <p>reports page</p> }));
+vi.mock('./pages/ProductsPage', () => ({
+  ProductsPage: () => {
+    if (broken.products) {
+      throw new Error('products crashed');
+    }
+    return <p>products page</p>;
+  },
+}));
+vi.mock('./pages/ReportsPage', () => ({
+  ReportsPage: () => {
+    if (broken.reports) {
+      throw new Error('reports crashed');
+    }
+    return <p>reports page</p>;
+  },
+}));
+vi.mock('./components/AppNav', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./components/AppNav')>();
+  return {
+    AppNav: (props: Parameters<typeof actual.AppNav>[0]) => {
+      if (broken.nav) {
+        throw new Error('shell crashed');
+      }
+      return actual.AppNav(props);
+    },
+  };
+});
+vi.mock('./pages/LoginPage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./pages/LoginPage')>();
+  return {
+    LoginPage: (props: Parameters<typeof actual.LoginPage>[0]) => {
+      if (broken.login) {
+        throw new Error('login crashed');
+      }
+      return actual.LoginPage(props);
+    },
+  };
+});
 vi.mock('./pages/SalesPage', () => ({ SalesPage: () => <p>sales page</p> }));
 vi.mock('./pages/ReceiptsPage', () => ({ ReceiptsPage: () => <p>receipts page</p> }));
 vi.mock('./pages/StocktakesPage', () => ({ StocktakesPage: () => <p>stocktakes page</p> }));
@@ -295,5 +342,134 @@ describe('App', () => {
       'Звіти',
       'Користувачі',
     ]);
+  });
+  describe('error screens', () => {
+    beforeEach(() => {
+      // React logs every error caught by a boundary.
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    const openBrokenProducts = async () => {
+      broken.products = true;
+      render(<App />);
+      await screen.findByText('pos page');
+      await userEvent.click(screen.getByText('Товари'));
+    };
+
+    it('AC-8: a section that throws shows the fallback while the menu still works', async () => {
+      await openBrokenProducts();
+
+      expect(await screen.findByText('Щось пішло не так')).toBeInTheDocument();
+      expect(screen.getByText('Ми вже знаємо про це.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Відкрити знову' })).toBeInTheDocument();
+      expect(screen.getByText('Каса')).toBeInTheDocument();
+      expect(screen.getByText('Олена Власниця')).toBeInTheDocument();
+      expect(notifyError).not.toHaveBeenCalled();
+    });
+
+    it('AC-8: the error reaches error tracking with the section tag', async () => {
+      await openBrokenProducts();
+      await screen.findByText('Щось пішло не так');
+
+      expect(captureRenderError).toHaveBeenCalledTimes(1);
+      const [error, section] = vi.mocked(captureRenderError).mock.calls[0];
+      expect((error as Error).message).toBe('products crashed');
+      expect(section).toBe('products');
+    });
+
+    it('AC-8: «Відкрити знову» renders the section again', async () => {
+      await openBrokenProducts();
+      await screen.findByText('Щось пішло не так');
+
+      broken.products = false;
+      await userEvent.click(screen.getByRole('button', { name: 'Відкрити знову' }));
+
+      expect(await screen.findByText('products page')).toBeInTheDocument();
+      expect(screen.queryByText('Щось пішло не так')).not.toBeInTheDocument();
+    });
+
+    it('AC-8: switching the section clears the fallback', async () => {
+      await openBrokenProducts();
+      await screen.findByText('Щось пішло не так');
+
+      await userEvent.click(screen.getByText('Каса'));
+
+      expect(await screen.findByText('pos page')).toBeInTheDocument();
+      expect(screen.queryByText('Щось пішло не так')).not.toBeInTheDocument();
+    });
+
+    it('AC-8: a different section reports its own tag', async () => {
+      broken.reports = true;
+      render(<App />);
+      await screen.findByText('pos page');
+
+      await userEvent.click(screen.getByText('Звіти'));
+      await screen.findByText('Щось пішло не так');
+
+      expect(vi.mocked(captureRenderError).mock.calls[0][1]).toBe('reports');
+    });
+
+    it('AC-8a: an error in the shell shows the root fallback with «Оновити сторінку» that reloads the page', async () => {
+      const reload = vi.fn();
+      vi.stubGlobal('location', { ...window.location, reload });
+      broken.nav = true;
+      render(<App />);
+
+      expect(await screen.findByText('Щось пішло не так')).toBeInTheDocument();
+      expect(screen.getByText('Ми вже знаємо про це.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Відкрити знову' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Оновити сторінку' }));
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(notifyError).not.toHaveBeenCalled();
+    });
+
+    it('AC-8a: an error on the login screen shows the root fallback', async () => {
+      vi.mocked(getMe).mockRejectedValue(new Error('Потрібен вхід'));
+      broken.login = true;
+      render(<App />);
+
+      expect(await screen.findByText('Щось пішло не так')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Оновити сторінку' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Відкрити знову' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('tracked user', () => {
+    it('AC-19: sets the user (id and role) when the page opens already logged in', async () => {
+      render(<App />);
+      await screen.findByText('pos page');
+
+      expect(setTrackedUser).toHaveBeenLastCalledWith(expect.objectContaining({ id: 1, role: 'OWNER' }));
+    });
+
+    it('AC-19: sets the user after login', async () => {
+      vi.mocked(getMe).mockRejectedValue(new Error('Потрібен вхід'));
+      render(<App />);
+
+      await userEvent.type(await screen.findByLabelText('Логін'), 'olena');
+      await userEvent.type(screen.getByLabelText('Пароль'), 'secret-123');
+      await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
+      await screen.findByText('pos page');
+
+      expect(setTrackedUser).toHaveBeenLastCalledWith(expect.objectContaining({ id: 1, role: 'OWNER' }));
+    });
+
+    it('AC-19: clears the user after logout', async () => {
+      render(<App />);
+      await screen.findByText('pos page');
+
+      await userEvent.click(screen.getByText('Олена Власниця'));
+      await userEvent.click(await screen.findByRole('menuitem', { name: /Вийти/ }));
+      await screen.findByLabelText('Логін');
+
+      expect(setTrackedUser).toHaveBeenLastCalledWith(null);
+    });
   });
 });

@@ -43,3 +43,17 @@ export const buildSentryOptions = (dsn: string) => ({
 export const startErrorTracking = () => {
   Sentry.init(buildSentryOptions(BROWSER_DSN));
 };
+
+/** Reports an error caught by a render error boundary; `section` is the screen it came from. */
+export const captureRenderError = (error: unknown, section: string) => {
+  Sentry.captureException(error, { tags: { section } });
+};
+
+/** Marks events with the logged-in user (id and role only), or clears it on logout. */
+export const setTrackedUser = (user: { id: number; role: string } | null) => {
+  if (!user) {
+    Sentry.setUser(null);
+    return;
+  }
+  Sentry.setUser({ id: user.id, role: user.role });
+};

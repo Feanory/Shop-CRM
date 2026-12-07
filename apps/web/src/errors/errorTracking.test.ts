@@ -1,9 +1,16 @@
 import * as Sentry from '@sentry/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/request';
-import { BROWSER_DSN, beforeSend, buildSentryOptions, startErrorTracking } from './errorTracking';
+import {
+  BROWSER_DSN,
+  beforeSend,
+  buildSentryOptions,
+  captureRenderError,
+  setTrackedUser,
+  startErrorTracking,
+} from './errorTracking';
 
-vi.mock('@sentry/browser', () => ({ init: vi.fn() }));
+vi.mock('@sentry/browser', () => ({ init: vi.fn(), captureException: vi.fn(), setUser: vi.fn() }));
 
 const integration = (name: string) => ({ name });
 const defaultIntegrations = [
@@ -99,5 +106,37 @@ describe('startErrorTracking', () => {
     expect(options?.dsn).toBe(expected.dsn);
     expect(options?.tunnel).toBe(expected.tunnel);
     expect(options?.beforeSend).toBe(beforeSend);
+  });
+});
+
+describe('captureRenderError', () => {
+  beforeEach(() => {
+    vi.mocked(Sentry.captureException).mockReset();
+  });
+
+  it('AC-8: sends the error to Sentry with the section tag', () => {
+    const error = new Error('boom');
+
+    captureRenderError(error, 'products');
+
+    expect(Sentry.captureException).toHaveBeenCalledWith(error, { tags: { section: 'products' } });
+  });
+});
+
+describe('setTrackedUser', () => {
+  beforeEach(() => {
+    vi.mocked(Sentry.setUser).mockReset();
+  });
+
+  it('AC-19: passes only id and role, not name or login', () => {
+    setTrackedUser({ id: 1, role: 'OWNER', name: 'Олена Власниця', login: 'olena' } as { id: number; role: string });
+
+    expect(Sentry.setUser).toHaveBeenCalledWith({ id: 1, role: 'OWNER' });
+  });
+
+  it('AC-19: clears the user with null', () => {
+    setTrackedUser(null);
+
+    expect(Sentry.setUser).toHaveBeenCalledWith(null);
   });
 });
