@@ -63,7 +63,7 @@ Definition of done: unit-тести розбору, перевірок і лім
 
 ---
 
-### [ ] T-05 API: alerts webhook to Telegram
+### [x] T-05 API: alerts webhook to Telegram
 Залежить від: T-02 · Закриває: AC-20, AC-21, AC-22, AC-23
 Файли: нові `apps/api/src/error-tracking/alerts.controller.ts`, `telegram-alerts.ts`, `alerts-config.ts` з тестами; `apps/api/src/auth/auth.decorators.ts`, `csrf.guard.ts` (`@SkipCsrf()`) з тестами; `apps/api/src/auth/access-matrix.test.ts`; `.env.example`, `docker-compose.prod.yml` (мережа `crm-errors`, змінні), `e2e/stand.ts`
 

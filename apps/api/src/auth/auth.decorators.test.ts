@@ -11,7 +11,9 @@ import {
   ROLES_KEY,
   Roles,
   SELLER_FORBIDS_KEY,
+  SKIP_CSRF_KEY,
   SellerForbids,
+  SkipCsrf,
 } from './auth.decorators.js';
 
 const reflector = new Reflector();
@@ -143,5 +145,32 @@ describe('@NoMcp', () => {
     }
     expect(reflector.get(NO_MCP_KEY, Mixed.prototype.blocked)).toBe(true);
     expect(reflector.get(NO_MCP_KEY, Mixed.prototype.open)).toBeUndefined();
+  });
+});
+
+describe('@SkipCsrf', () => {
+  it('marks a handler and leaves others unmarked', () => {
+    class Mixed {
+      @SkipCsrf()
+      hook() {}
+
+      other() {}
+    }
+    expect(reflector.get(SKIP_CSRF_KEY, Mixed.prototype.hook)).toBe(true);
+    expect(reflector.get(SKIP_CSRF_KEY, Mixed.prototype.other)).toBeUndefined();
+  });
+
+  it('marks a class', () => {
+    @SkipCsrf()
+    class Hooks {}
+    expect(reflector.get(SKIP_CSRF_KEY, Hooks)).toBe(true);
+  });
+
+  it('is independent of @Public', () => {
+    class Mixed {
+      @Public()
+      open() {}
+    }
+    expect(reflector.get(SKIP_CSRF_KEY, Mixed.prototype.open)).toBeUndefined();
   });
 });

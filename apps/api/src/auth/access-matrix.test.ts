@@ -10,6 +10,7 @@ import { ReportQuestionsController } from '../report-questions/report-questions.
 import { UsersController } from './users.controller.js';
 import { AuthController } from './auth.controller.js';
 import { EnvelopeController } from '../error-tracking/envelope.controller.js';
+import { AlertsController } from '../error-tracking/alerts.controller.js';
 import { IS_PUBLIC_KEY, NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
 
 // Copy of contracts.md "Матриця доступу продавця до наявних роутів".
@@ -139,5 +140,9 @@ describe('MCP access', () => {
 describe('public routes', () => {
   it('POST /errors/envelope (receive) is @Public()', () => {
     expect(reflector.get(IS_PUBLIC_KEY, EnvelopeController.prototype.receive)).toBe(true);
+  });
+
+  it('POST /errors/alerts/:secret (receive) is @Public()', () => {
+    expect(reflector.get(IS_PUBLIC_KEY, AlertsController.prototype.receive)).toBe(true);
   });
 });

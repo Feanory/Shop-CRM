@@ -32,6 +32,16 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
+      ERROR_TRACKING_DSN: ${ERROR_TRACKING_DSN:-}
+      ERROR_TRACKING_URL: ${ERROR_TRACKING_URL:-}
+      ERROR_ALERT_SECRET: ${ERROR_ALERT_SECRET:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    networks:
+      default:
+      crm-errors:
+        aliases: [crm-api]
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +65,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+networks:
+  # Created once on the server: docker network create crm-errors (shared with GlitchTip).
+  crm-errors:
+    external: true
 
 volumes:
   pgdata:

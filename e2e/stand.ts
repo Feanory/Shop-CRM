@@ -58,6 +58,12 @@ export const startStand = async () => {
     MCP_API_TOKEN: '',
     // Empty on purpose: otherwise the API would pick up a real key from the local .env.
     GEMINI_API_KEY: '',
+    // Empty on purpose: the stand must never reach a real GlitchTip or Telegram from the local .env.
+    ERROR_TRACKING_DSN: '',
+    ERROR_TRACKING_URL: '',
+    ERROR_ALERT_SECRET: '',
+    TELEGRAM_BOT_TOKEN: '',
+    TELEGRAM_CHAT_ID: '',
   };
   startServer('node', ['dist/main.js'], API_DIR, apiEnv);
   startServer('npx', ['vite', '--port', String(WEB_PORT), '--strictPort'], `${ROOT_DIR}apps/web`, {

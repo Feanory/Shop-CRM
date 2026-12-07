@@ -4,12 +4,14 @@ import { ReportExceptionsFilter } from './report-exceptions.filter.js';
 import { readErrorTrackingConfig } from './error-tracking-config.js';
 import { ENVELOPE_CLOCK, ENVELOPE_CONFIG, ENVELOPE_FETCH, EnvelopeController } from './envelope.controller.js';
 import { ErrorReporter } from './error-reporter.js';
+import { readAlertsConfig } from './alerts-config.js';
+import { ALERTS_CONFIG, ALERTS_FETCH, ALERTS_LOG, AlertsController } from './alerts.controller.js';
 
 const logger = new Logger('ErrorTracking');
 
 @Global()
 @Module({
-  controllers: [EnvelopeController],
+  controllers: [EnvelopeController, AlertsController],
   providers: [
     { provide: APP_FILTER, useClass: ReportExceptionsFilter },
     {
@@ -27,6 +29,12 @@ const logger = new Logger('ErrorTracking');
     },
     { provide: ENVELOPE_FETCH, useValue: globalThis.fetch },
     { provide: ENVELOPE_CLOCK, useValue: () => Date.now() },
+    {
+      provide: ALERTS_CONFIG,
+      useFactory: () => readAlertsConfig(process.env, (message) => logger.log(message)),
+    },
+    { provide: ALERTS_FETCH, useValue: globalThis.fetch },
+    { provide: ALERTS_LOG, useValue: (message: string) => logger.log(message) },
   ],
   exports: [ErrorReporter],
 })
