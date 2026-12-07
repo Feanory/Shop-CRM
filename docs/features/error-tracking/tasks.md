@@ -103,7 +103,7 @@ Definition of done: тест компонента; page-тести `App`: роз
 
 ---
 
-### [ ] T-08 E2E: intake and webhook without GlitchTip
+### [x] T-08 E2E: intake and webhook without GlitchTip
 Залежить від: T-04, T-05, T-07 · Закриває: головний потік (AC-13, AC-15, AC-15a, AC-21, AC-24)
 Файли: новий `e2e/error-tracking.spec.ts`
 
