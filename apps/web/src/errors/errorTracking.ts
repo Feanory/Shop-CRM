@@ -53,7 +53,10 @@ export const captureRenderError = (error: unknown, section: string) => {
 export const setTrackedUser = (user: { id: number; role: string } | null) => {
   if (!user) {
     Sentry.setUser(null);
+    Sentry.setTag('role', undefined);
     return;
   }
   Sentry.setUser({ id: user.id, role: user.role });
+  // GlitchTip keeps only the standard user fields (id, username, email), so the role goes into a tag too.
+  Sentry.setTag('role', user.role);
 };

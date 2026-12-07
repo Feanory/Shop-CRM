@@ -118,12 +118,19 @@ Definition of done: `npm run test:e2e` — усі специфікації зе�
 
 ---
 
-### [ ] T-09 Live check with GlitchTip and Telegram (manual)
+### [x] T-09 Live check with GlitchTip and Telegram (manual)
 Залежить від: T-01…T-08 і налаштувань власника · Закриває: — (підтверджує контракт для AC-1, AC-3a, AC-12, AC-20)
 Файли: за потреби код і тести, `contracts.md`
 
 Контекст: формат envelope, який приймає GlitchTip 7, і вебхук перевірено лише за кодом GlitchTip. Власник створює мережу `crm-errors`, встановлює GlitchTip, бота і змінні. Тоді з dev-стенду (або прод-стенду до мержу) надсилаються: помилка API, помилка браузера, тестове сповіщення GlitchTip.
 Definition of done: усі три видно в GlitchTip і в Telegram; розбіжності виправлено в коді, тестах і `contracts.md`.
+
+Результат (2026-12-07, dev-стенд → GlitchTip 7.0 на сервері через tailnet):
+- Помилка браузера: `throw` на сторінці → `/api/errors/envelope` 204 → issue «Error: T-09 browser check», `mechanism: onerror`, `environment: production`, без користувача (вхід не виконано).
+- Помилка API: `GET /api/receipts/99999999999` → 500 → issue `PrismaClientKnownRequestError`; текст скорочено до першого й останнього рядка та `(P2020)`; тег `route: GET /api/receipts/:id`; `user: { id: "1" }`; `extra` порожній; ні тіла, ні cookie, ні IP.
+- Сповіщення: вебхук у форматі GlitchTip на `/api/errors/alerts/<секрет>` → 200 → повідомлення «Нова помилка в CRM / Error: T-09 Telegram check / T-09 / посилання» у Telegram.
+- Розбіжність: GlitchTip відкидає `user.role`. Виправлено: роль ще й у тезі `role` (API `buildTags`, веб `setTrackedUser`), тести додано, `contracts.md` оновлено.
+- Лишається перевірити після мержу: доставку вебхука GlitchTip → `http://crm-api:3000` у мережі `crm-errors` («Send test notification»).
 
 ## Handoff
 Задач: 9. Далі: /implement error-tracking T-01..T-08.

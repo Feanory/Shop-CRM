@@ -57,7 +57,7 @@ GlitchTip ──вебхук──мережа crm-errors──> API /api/errors
 ## Звітувальник API (`error-reporter`)
 Власний клас на `@sentry/core` 11 (`makeDsn`, `createEventEnvelope`, `serializeEnvelope`, `exceptionFromError`, `createStackParser`) і власному парсері рядків стека Node. `@sentry/node` і OpenTelemetry не використовуються.
 - `report(error, context)` і `warn(message, error, context)` не чекають відправки й ніколи не кидають. Тайм-аут 5 с, не більше 20 подій у черзі. GlitchTip вимкнений → нічого не робить.
-- **Подія містить:** `exception` (тип, текст після очищення, кадри стека), `level`, `environment: "production"`, `release` (з `SOURCE_COMMIT`, якщо є), теги `route` (`POST /api/sales`, шаблон з `request.route.path`) і `section` чи `tool` за потреби, `user: { id, role }` або `{ id: "mcp" }`.
+- **Подія містить:** `exception` (тип, текст після очищення, кадри стека), `level`, `environment: "production"`, `release` (з `SOURCE_COMMIT`, якщо є), теги `route` (`POST /api/sales`, шаблон з `request.route.path`) і `section` чи `tool` за потреби, `user: { id, role }` або `{ id: "mcp" }`. GlitchTip 7 зберігає в `user` лише стандартні поля (`id`, `username`, `email`, `ip_address`) і відкидає `role`, тому роль ще й у тезі `role` (перевірено в T-09).
 - **Подія ніколи не містить** (AC-17): тіла, рядка запиту, заголовків, cookie, IP.
 - **Очищення (AC-16):**
   - у кожному рядку події `\+?380\d{9}`, окремі `0\d{9}` і email замінюються на «[прибрано]» (та сама функція є у вебі);
@@ -76,7 +76,7 @@ GlitchTip ──вебхук──мережа crm-errors──> API /api/errors
 - Лише інтеграції `globalHandlers`, `linkedErrors`, `dedupe`: без хлібних крихт, трасування й запису сесій. `sendDefaultPii: false`.
 - `beforeSend`: відкидає `ApiError` (AC-10) і очищує рядки (AC-16).
 - `request.ts` кидає `ApiError` з полем `status` (`0` — сервер недоступний), щоб помилки API відрізнялися від інших. Текст повідомлення той самий.
-- `setUser({ id, role })` після входу, `setUser(null)` після виходу (AC-19). Тег `section` — поточний розділ (AC-8).
+- `setUser({ id, role })` і `setTag('role', role)` після входу, `setUser(null)` і `setTag('role', undefined)` після виходу (AC-18, AC-19). Тег `section` — поточний розділ (AC-8).
 - Межі помилок — `react-error-boundary` 6: класів у нашому коді немає. Деталі в [ux-flow.md](ux-flow.md).
 
 ## Спільні типи

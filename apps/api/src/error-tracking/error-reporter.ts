@@ -68,6 +68,10 @@ const buildTags = (context: ErrorContext): Record<string, string> => {
   if (context.tool !== undefined) {
     tags.tool = context.tool;
   }
+  // GlitchTip keeps only the standard user fields (id, username, email), so the role goes into a tag too.
+  if (context.user?.role !== undefined) {
+    tags.role = context.user.role;
+  }
   return tags;
 };
 

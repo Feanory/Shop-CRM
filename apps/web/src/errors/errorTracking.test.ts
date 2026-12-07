@@ -10,7 +10,7 @@ import {
   startErrorTracking,
 } from './errorTracking';
 
-vi.mock('@sentry/browser', () => ({ init: vi.fn(), captureException: vi.fn(), setUser: vi.fn() }));
+vi.mock('@sentry/browser', () => ({ init: vi.fn(), captureException: vi.fn(), setUser: vi.fn(), setTag: vi.fn() }));
 
 const integration = (name: string) => ({ name });
 const defaultIntegrations = [
@@ -132,6 +132,18 @@ describe('setTrackedUser', () => {
     setTrackedUser({ id: 1, role: 'OWNER', name: 'Олена Власниця', login: 'olena' } as { id: number; role: string });
 
     expect(Sentry.setUser).toHaveBeenCalledWith({ id: 1, role: 'OWNER' });
+  });
+
+  it('AC-18: also tags the role, because GlitchTip keeps only the standard user fields', () => {
+    setTrackedUser({ id: 1, role: 'SELLER' });
+
+    expect(Sentry.setTag).toHaveBeenCalledWith('role', 'SELLER');
+  });
+
+  it('AC-18: clears the role tag on logout', () => {
+    setTrackedUser(null);
+
+    expect(Sentry.setTag).toHaveBeenCalledWith('role', undefined);
   });
 
   it('AC-19: clears the user with null', () => {

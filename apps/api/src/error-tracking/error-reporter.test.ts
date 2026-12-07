@@ -231,6 +231,22 @@ describe('ErrorReporter', () => {
       expect(posted(fetchFn).event.user).toEqual({ id: 'user-1', role: 'SELLER' });
     });
 
+    it('also tags the role, because GlitchTip keeps only the standard user fields', async () => {
+      const fetchFn = okFetch();
+      const reporter = makeReporter(fetchFn);
+      reporter.report(new Error('x'), { user: { id: 'user-1', role: 'SELLER' } });
+      await reporter.flush(1000);
+      expect(posted(fetchFn).event.tags.role).toBe('SELLER');
+    });
+
+    it('adds no role tag when there is no user', async () => {
+      const fetchFn = okFetch();
+      const reporter = makeReporter(fetchFn);
+      reporter.report(new Error('x'), {});
+      await reporter.flush(1000);
+      expect(posted(fetchFn).event.tags.role).toBeUndefined();
+    });
+
     it('sends { id: "mcp" } for an MCP request', async () => {
       const fetchFn = okFetch();
       const reporter = makeReporter(fetchFn);
