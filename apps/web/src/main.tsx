@@ -7,7 +7,10 @@ import { Notifications } from '@mantine/notifications';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { startErrorTracking } from './errors/errorTracking';
 import { theme } from './theme';
+
+startErrorTracking();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

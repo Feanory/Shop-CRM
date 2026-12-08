@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
 
@@ -92,7 +93,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   beforeEach(async () => {
     await truncateAllTables(prisma);
     fiscalizeReturn = vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
-    service = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService);
+    service = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService, asReporter(createFakeReporter()));
   });
 
   it('AC-4: full return refunds 300.00 by card, stock 5 -> 7, RETURN movement +2 with sale link', async () => {

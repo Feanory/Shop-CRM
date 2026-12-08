@@ -1,16 +1,20 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { SKIP_CSRF_KEY } from './auth.decorators.js';
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
-  // Applies to @Public routes too (login CSRF), so the reflector is not consulted.
+  // Applies to @Public routes too (login CSRF); only an explicit @SkipCsrf() opts out.
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<{ method: string; headers: Record<string, unknown> }>();
     if (SAFE_METHODS.includes(request.method)) {
+      return true;
+    }
+    if (this.reflector.getAllAndOverride<boolean | undefined>(SKIP_CSRF_KEY, [context.getHandler(), context.getClass()]) === true) {
       return true;
     }
     if (request.headers['x-api-token'] !== undefined) {

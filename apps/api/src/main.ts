@@ -1,11 +1,16 @@
 import 'reflect-metadata';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { ErrorReporter } from './error-tracking/error-reporter.js';
+import { registerCrashHandlers } from './error-tracking/process-handlers.js';
+import { envelopeTextParser } from './error-tracking/envelope.controller.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  registerCrashHandlers(process, app.get(ErrorReporter), new Logger('Crash'));
   app.setGlobalPrefix('api');
+  app.use('/api/errors/envelope', envelopeTextParser);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);

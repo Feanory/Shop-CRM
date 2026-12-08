@@ -4,6 +4,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SalesService } from './sales.service.js';
+import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
 
 const soap = {
   id: 1,
@@ -37,12 +38,18 @@ describe('SalesService', () => {
   let prisma: ReturnType<typeof createPrismaMock>;
   let fiscal: { fiscalize: ReturnType<typeof vi.fn> };
   let service: SalesService;
+  let reporter: FakeReporter;
 
   beforeEach(() => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
     prisma = createPrismaMock();
     fiscal = { fiscalize: vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null }) };
-    service = new SalesService(prisma as unknown as PrismaService, fiscal as unknown as FiscalService);
+    reporter = createFakeReporter();
+    service = new SalesService(
+      prisma as unknown as PrismaService,
+      fiscal as unknown as FiscalService,
+      asReporter(reporter),
+    );
   });
 
   describe('create', () => {
@@ -169,6 +176,36 @@ describe('SalesService', () => {
       const sale = await service.create(dto, 4);
 
       expect(sale).toMatchObject({ id: 100, fiscalStatus: 'FAILED' });
+    });
+
+    it('AC-3: a failed fiscalization sends one warning with the error, kind sale and the receipt number', async () => {
+      const failure = new Error('PRRO timeout');
+      fiscal.fiscalize.mockRejectedValue(failure);
+
+      const sale = await service.create(dto, 4);
+
+      expect(sale).toMatchObject({ id: 100, fiscalStatus: 'FAILED' });
+      expect(reporter.warn).toHaveBeenCalledTimes(1);
+      expect(reporter.warn).toHaveBeenCalledWith('Fiscalization failed', failure, { kind: 'sale', number: '100' });
+      expect(reporter.report).not.toHaveBeenCalled();
+    });
+
+    it('AC-4: SKIPPED (Checkbox not configured) sends no event', async () => {
+      fiscal.fiscalize.mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
+
+      await service.create(dto, 4);
+
+      expect(reporter.warn).not.toHaveBeenCalled();
+      expect(reporter.report).not.toHaveBeenCalled();
+    });
+
+    it('a successful fiscalization sends no event', async () => {
+      fiscal.fiscalize.mockResolvedValue({ status: 'FISCALIZED', fiscalId: 'FN-1' });
+
+      await service.create(dto, 4);
+
+      expect(reporter.warn).not.toHaveBeenCalled();
+      expect(reporter.report).not.toHaveBeenCalled();
     });
   });
 

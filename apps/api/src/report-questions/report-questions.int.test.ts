@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { OrderListService } from '../reports/order-list.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { ProductsService } from '../products/products.service.js';
@@ -157,6 +158,7 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
       new ReportsService(prisma),
       new ProductsService(prisma, {} as ReceiptsService),
       new AiSalesService(prisma),
+      asReporter(createFakeReporter()),
     );
     const client = createGeminiClient({
       config: { apiKey: 'test-key', model: 'gemini-3.8-flash', keyStatus: 'ok' },

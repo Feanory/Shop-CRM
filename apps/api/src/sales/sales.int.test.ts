@@ -3,6 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
 import { SalesService } from './sales.service.js';
@@ -23,8 +24,8 @@ describe('SalesService (PostgreSQL)', () => {
     // No Checkbox key: every sale is saved with fiscal status SKIPPED.
     const config = { get: () => undefined } as unknown as ConfigService;
     const fiscal = new FiscalService(config);
-    service = new SalesService(prisma, fiscal);
-    returnsService = new SaleReturnsService(prisma, fiscal);
+    service = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
+    returnsService = new SaleReturnsService(prisma, fiscal, asReporter(createFakeReporter()));
   });
 
   afterAll(async () => {

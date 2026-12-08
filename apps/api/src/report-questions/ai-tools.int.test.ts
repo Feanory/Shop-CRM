@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
+import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { OrderListService } from '../reports/order-list.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { ProductsService } from '../products/products.service.js';
@@ -108,6 +109,7 @@ describe('AiToolsService (PostgreSQL)', () => {
       new ReportsService(prisma),
       new ProductsService(prisma, {} as ReceiptsService),
       new AiSalesService(prisma),
+      asReporter(createFakeReporter()),
     );
   });
 
