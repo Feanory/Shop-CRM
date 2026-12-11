@@ -17,6 +17,8 @@ Turn the approved spec into a design the tasks can be cut from. Do not write pro
    - Shared types that go into `packages/shared`.
    - Production path: how each client (browser, MCP server, CI, scripts) reaches the API in production, through nginx basic auth and Tailscale Funnel, and what each layer needs from it.
    - Every new env var: format rules and what happens when it is missing or invalid. Each invalid case gets its own startup error message, so a misconfigured deploy says what is wrong.
+   - External services (GlitchTip, Telegram, Checkbox, Horoshop, Claude API): list every assumption the design makes about them (which fields they keep, which formats they accept, what they send back) and how each was checked: docs, their source code, or a running instance. Anything not checked on a running instance becomes an early live-check task in `/tasks`.
+   - A new service on the server (a container in Coolify, a Docker network, a bot): a ready-to-paste compose block or config for it and a step-by-step checklist for the owner, not just a description.
    - Link each item to the AC ids it serves.
 3. Write `docs/features/$ARGUMENTS/ux-flow.md` from the template if the feature has UI: screens, which Mantine components from the design-system inventory, states (loading, empty, error), and where `notifySuccess` / `notifyError` fire. A Mermaid flowchart is enough; no mockups.
 4. If the feature makes a decision that is hard to reverse or has real alternatives (data model, sync strategy, auth scheme), write the next ADR in `docs/adr/` (`000N-<topic>.md`, same format as `0001-stack.md`): context, options, decision, consequences and how to roll back.
