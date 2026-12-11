@@ -1,31 +1,31 @@
-# Ретро: Збір помилок у GlitchTip
+# Retro: Error tracking with GlitchTip
 
-Шлях hard: нова зовнішня інтеграція (GlitchTip, Telegram). Перша фіча, де частина роботи — новий сервіс на сервері, а не лише код CRM.
+Hard path: a new external integration (GlitchTip, Telegram). The first feature where part of the work is a new service on the server, not only CRM code.
 
-## Цифри
-- Документи: spec (25 AC), contracts, ux-flow, ADR 0006, tasks, test-plan, одна ітерація review.
-- 9 задач (8 автоматичних + ручна T-09), 15 комітів у PR #24, 76 файлів, +4781 / −63 рядки.
-- Тести: 229 нових (юніт, інтеграційні на Postgres, сторінки, e2e без GlitchTip).
-- Від triage до мержу менше доби (2026-12-07 18:51 → 2026-12-08 09:42).
+## Numbers
+- Documents: spec (25 AC), contracts, ux-flow, ADR 0006, tasks, test-plan, one review iteration.
+- 9 tasks (8 automated + manual T-09), 15 commits in PR #24, 76 files, +4781 / −63 lines.
+- Tests: 229 new (unit, integration on Postgres, pages, e2e without GlitchTip).
+- Less than a day from triage to merge (2026-12-07 18:51 → 2026-12-08 09:42).
 
-## Що спрацювало
-- **Паралельні задачі.** T-06 (веб) ішла паралельно з API (T-02…T-05), як і планував `tasks.md`. Кожна задача все одно отримала окремий коміт.
-- **Рев'ю з першого разу.** Рев'юер дав approve з трьома дрібними зауваженнями. Серед них — випадково видалений пробіл в `auth.decorators.ts`, який не помітили ні тести, ні typecheck.
-- **Ручна перевірка T-09 була окремою задачею.** Вона знайшла розбіжність, яку не міг зловити жоден мок: GlitchTip 7 відкидає `user.role`. Виправили через TDD ще до рев'ю: роль тепер іде ще й тегом `role`.
-- **Секрети не проходили через агента.** Агент не читав `.env` і не знав секретів. Для перевірки вебхука власник запустив команду, яку агент підготував, у своєму терміналі. Секрет у проді агент порівнював лише за хешем.
-- **Перевірка після мержу.** Агент сам перевірив CI на `main`, гілку `production`, контейнери і зв'язок API → GlitchTip, а не повірив, що «Coolify задеплоїв».
+## What worked
+- **Parallel tasks.** T-06 (web) ran in parallel with the API tasks (T-02…T-05), as `tasks.md` planned. Each task still got its own commit.
+- **Review passed first time.** The reviewer approved with three minor findings. One was a space accidentally removed in `auth.decorators.ts`, which neither the tests nor typecheck noticed.
+- **The live check T-09 was a task of its own.** It found a mismatch no mock could catch: GlitchTip 7 drops `user.role`. Fixed with TDD before the review: the role now also goes as the `role` tag.
+- **Secrets never passed through the agent.** The agent did not read `.env` and did not know the secrets. To check the webhook, the owner ran a command the agent prepared in their own terminal. In production the agent compared the secret by hash only.
+- **Checking after the merge.** The agent itself checked CI on `main`, the `production` branch, the containers and the API → GlitchTip connection, instead of assuming "Coolify deployed".
 
-## Що заважало
+## What got in the way
 
-| # | Проблема | Наслідок | Зміна |
+| # | Problem | Effect | Change |
 |---|---|---|---|
-| 1 | Контракти описували мережу `crm-errors` словами, але не давали готового compose для GlitchTip у Coolify | Три кола: «Database Name is required», `GLITCHTIP_DOMAIN` «Derived in Compose», перший деплой без портів і мережі | `/design`: якщо фіча додає сервіс на сервері, contracts містять готовий до вставки compose і покроковий чекліст для власника |
-| 2 | Припущення про GlitchTip (які поля він зберігає) перевірили лише за кодом GlitchTip | Розбіжність з `user.role` знайшлася аж у T-09, після всіх інших задач | `/design`: окремий список припущень про зовнішній сервіс і чим кожне перевірено; неперевірені — у ранню задачу живої перевірки. `/tasks`: таку задачу ставити якомога раніше |
-| 3 | Секрет для вебхука: спершу згенерований не того формату, потім скопійований із `%`, який zsh дописує до рядка без переносу | Перше «Send test notification» після мержу не дійшло; причину знайшли, порівнявши збережену адресу з `ERROR_ALERT_SECRET` за хешем | `/crm-ship`: у «Before deploying» точна команда генерації з переносом рядка в кінці, повний шаблон адреси для вставки і попередження про `%` |
-| 4 | В адресі вебхука в GlitchTip стояло `https://crm-api:3000` замість `http://` | Те саме перше сповіщення; помилку видно лише в налаштуваннях GlitchTip | `/crm-ship`, крок 6: якщо налаштування інтеграції зберігаються в іншому сервісі, прочитати їх на сервері (секрети — лише хешем), звірити з контрактом і попросити власника надіслати тестове повідомлення |
-| 5 | Перший прогін e2e упав по таймауту на 9,7 хв: Mac заснув | Зайвий прогін і пояснення в PR | `/crm-ship`, крок 1: довгі набори на macOS запускати під `caffeinate -i` |
+| 1 | The contracts described the `crm-errors` network in words but gave no ready compose for GlitchTip in Coolify | Three rounds: "Database Name is required", `GLITCHTIP_DOMAIN` "Derived in Compose", the first deploy without ports and network | `/design`: when a feature adds a service on the server, contracts carry a ready-to-paste compose and a step-by-step checklist for the owner |
+| 2 | Assumptions about GlitchTip (which fields it keeps) were checked only against GlitchTip's source code | The `user.role` mismatch surfaced only in T-09, after every other task | `/design`: a list of assumptions about the external service and how each was checked; unchecked ones go to an early live-check task. `/tasks`: put that task as early as possible |
+| 3 | The webhook secret: first generated in the wrong format, then copied with the `%` zsh prints after a line without a newline | The first "Send test notification" after the merge did not arrive; the cause was found by comparing the stored URL with `ERROR_ALERT_SECRET` by hash | `/crm-ship`: the "Before deploying" block gives the exact generation command ending with a newline, the full URL template to paste, and a warning about `%` |
+| 4 | The webhook URL in GlitchTip said `https://crm-api:3000` instead of `http://` | The same first notification; the error was visible only in GlitchTip's settings | `/crm-ship`, step 6: when an integration's settings are stored in another service, read them on the server (secrets by hash only), compare with the contract and ask the owner to send a test message |
+| 5 | The first e2e run timed out after 9.7 min: the Mac went to sleep | An extra run and an explanation in the PR | `/crm-ship`, step 1: on macOS run the long suites under `caffeinate -i` |
 
-## Без змін
-- **Видалений пробіл в `auth.decorators.ts`.** Правило «не чіпати рядків поза задачею» в `implementer` уже є (ретро `owner-seller-auth`, п. 3), і рев'юер це зловив. Форматер (Prettier) у CI — окреме рішення, записати в беклог.
-- **API нічого не пише в лог про вебхук сповіщень:** ні про успішну відправку, ні про неправильний секрет. Через це п. 3–4 діагностували через базу GlitchTip, а не через лог API. Це зміна коду, а не пайплайну: окрема маленька задача (fast).
-- **Ручний Redeploy о 09:57 стер лог API** посеред перевірки. Логи Coolify живуть до наступного деплою; саме це і вирішує ця фіча для помилок.
+## No change
+- **The removed space in `auth.decorators.ts`.** The rule "do not touch lines outside the task" is already in `implementer` (`owner-seller-auth` retro, item 3), and the reviewer caught it. A formatter (Prettier) in CI is a separate decision; add it to the backlog.
+- **The API logs nothing about the alerts webhook:** neither a successful send nor a wrong secret. Because of that, items 3–4 were diagnosed through GlitchTip's database, not the API log. This is a code change, not a pipeline one: a separate small task (fast).
+- **A manual Redeploy at 09:57 wiped the API log** in the middle of the check. Coolify logs live until the next deploy; for errors, that is exactly what this feature solves.
