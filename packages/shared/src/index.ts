@@ -240,6 +240,55 @@ export interface SaveReceiptRequest {
   invoiceNumber: string | null;
   note: string | null;
   items: SaveReceiptItem[];
+  /** Item No -> product pairs from an invoice, remembered per supplier. */
+  itemMatches?: ItemMatch[];
+}
+
+/** "Item No at this supplier is this product". */
+export interface ItemMatch {
+  itemNo: string;
+  productId: number;
+}
+
+/** One invoice file: a base64 body without the `data:` prefix. */
+export interface RecognizeInvoiceFile {
+  mimeType: string;
+  data: string;
+}
+
+/** Body of POST /api/receipts/recognize. rate and delivery are strings the owner typed. */
+export interface RecognizeInvoiceRequest {
+  supplierId: number;
+  rate: string;
+  delivery?: string;
+  files: RecognizeInvoiceFile[];
+}
+
+/** memory = known Item No; check = the owner confirms a match; notFound = no product found. */
+export type RecognizedLineStatus = 'memory' | 'check' | 'notFound';
+
+export interface RecognizedLine {
+  itemNo: string | null;
+  scent: string | null;
+  type: string | null;
+  typeUk: string | null;
+  quantity: number | null;
+  /** Two decimals, or null when quantity or sum is unknown. */
+  unitCost: string | null;
+  status: RecognizedLineStatus;
+  product: Product | null;
+  candidates: Product[];
+}
+
+/** Answer of POST /api/receipts/recognize. */
+export interface RecognizeInvoiceResponse {
+  invoiceNumber: string | null;
+  note: string;
+  brand: string | null;
+  linesSubtotal: string;
+  expectedTotal: string;
+  warnings: string[];
+  lines: RecognizedLine[];
 }
 
 export interface ReceiptListQuery {

@@ -10,6 +10,8 @@ export interface NewProduct {
   retailPrice: number;
   minStock: number;
   scentNotes: string[];
+  /** Invoice line this product was made from; the API remembers the type translation. */
+  invoiceLine?: { type: string; scent: string };
 }
 
 /** Stock operations available in the product card. */

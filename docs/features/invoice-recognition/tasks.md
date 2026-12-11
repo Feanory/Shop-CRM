@@ -10,7 +10,7 @@
 
 ---
 
-### [ ] T-01 Schema, migration and shared types
+### [x] T-01 Schema, migration and shared types
 Залежить від: — · Закриває: — (основа для AC-20, AC-24, AC-26, AC-28)
 Файли: `apps/api/prisma/schema.prisma`, нова міграція `apps/api/prisma/migrations/<timestamp>_invoice_recognition/migration.sql`, `packages/shared/src/index.ts`
 
