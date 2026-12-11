@@ -25,5 +25,6 @@ import { ReportQuestionsService } from './report-questions.service.js';
       },
     },
   ],
+  exports: [GEMINI_CLIENT],
 })
 export class ReportQuestionsModule {}

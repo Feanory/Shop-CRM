@@ -82,3 +82,21 @@ describe('GeminiError.fallbackMayHelp', () => {
     expect(new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true }).fallbackMayHelp).toBe(true);
   });
 });
+
+describe('GeminiError.kind', () => {
+  it.each(['notConfigured', 'keyRejected', 'overloaded', 'badResponse', 'rejected'] as const)(
+    'AC-30, AC-31: keeps kind %s given in the constructor options',
+    (kind) => {
+      const error = new GeminiError(GEMINI_MESSAGES.unavailable, { kind });
+      expect(error.kind).toBe(kind);
+      expect(error.message).toBe(GEMINI_MESSAGES.unavailable);
+      expect(error.fallbackMayHelp).toBe(false);
+    },
+  );
+
+  it('AC-31: kind and fallbackMayHelp can be given together', () => {
+    const error = new GeminiError(GEMINI_MESSAGES.rateLimited, { kind: 'overloaded', fallbackMayHelp: true });
+    expect(error.kind).toBe('overloaded');
+    expect(error.fallbackMayHelp).toBe(true);
+  });
+});

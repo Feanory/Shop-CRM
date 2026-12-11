@@ -6,13 +6,17 @@ export const GEMINI_MESSAGES = {
   requestRejected: 'Gemini відхилив запит. Перевірте налаштування моделі на сервері',
 };
 
+export type GeminiErrorKind = 'notConfigured' | 'keyRejected' | 'overloaded' | 'badResponse' | 'rejected';
+
 export class GeminiError extends Error {
   /** True when another model may answer the same question (HTTP 429 and 5xx only). */
   readonly fallbackMayHelp: boolean;
+  readonly kind: GeminiErrorKind;
 
-  constructor(message: string, options: { fallbackMayHelp?: boolean } = {}) {
+  constructor(message: string, options: { kind?: GeminiErrorKind; fallbackMayHelp?: boolean } = {}) {
     super(message);
     this.name = 'GeminiError';
+    this.kind = options.kind ?? 'rejected';
     this.fallbackMayHelp = options.fallbackMayHelp ?? false;
   }
 }
@@ -47,6 +51,19 @@ const hasInvalidKeyReason = (body: unknown): boolean => {
     return false;
   }
   return error.details.some((detail) => isRecord(detail) && detail.reason === 'API_KEY_INVALID');
+};
+
+export const kindForHttpError = (status: number, body: unknown): GeminiErrorKind => {
+  if (status === 401 || status === 403) {
+    return 'keyRejected';
+  }
+  if (status === 400 && hasInvalidKeyReason(body)) {
+    return 'keyRejected';
+  }
+  if (status === 429 || status >= 500) {
+    return 'overloaded';
+  }
+  return 'rejected';
 };
 
 export const messageForHttpError = (status: number, body: unknown): string => {

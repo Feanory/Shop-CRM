@@ -23,7 +23,7 @@ Definition of done: `npm run db:migrate` застосовує міграцію �
 
 ---
 
-### [ ] T-02 Gemini client: error kind and response format
+### [x] T-02 Gemini client: error kind and response format
 Залежить від: — · Закриває: AC-30, AC-31 (на рівні клієнта)
 Файли: `apps/api/src/report-questions/gemini-errors.ts`, `gemini-client.ts`, `report-questions.module.ts` з тестами
 
