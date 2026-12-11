@@ -36,7 +36,7 @@ Definition of done: unit-тести: кожен `kind` для кожного в�
 
 ---
 
-### [ ] T-03 Gemini request and response parsing for invoices
+### [x] T-03 Gemini request and response parsing for invoices
 Залежить від: T-01, T-02 · Закриває: AC-33 (білий список), AC-13 (нормалізація)
 Файли: нові `apps/api/src/receipts/invoice-recognition/system-instruction.ts`, `recognition-request.ts`, `recognition-response.ts` з тестами
 
