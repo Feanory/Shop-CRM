@@ -173,7 +173,7 @@ Definition of done: unit-тести кожного правила форми й 
 
 ---
 
-### [ ] T-12 Draft logic for recognized lines (kopecks)
+### [x] T-12 Draft logic for recognized lines (kopecks)
 Залежить від: T-11 · Закриває: AC-17, AC-18, AC-19, AC-20, AC-28 (веб)
 Файли: `apps/web/src/types/receipt.ts`, новий `apps/web/src/utils/invoiceLines.ts` з тестом; `apps/web/src/utils/receiptDraft.ts` з тестом (`emptyReceiptDraft`, `toSaveRequest` з `itemMatches`)
 

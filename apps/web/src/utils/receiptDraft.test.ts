@@ -16,6 +16,7 @@ import {
 
 const soap = makeProduct({ id: 1, name: 'Мило', purchasePrice: '30.00', retailPrice: '50.00' });
 const cream = makeProduct({ id: 2, name: 'Крем', purchasePrice: '0.00', retailPrice: '120.00' });
+const cart = makeProduct({ id: 3, name: 'Гель' });
 
 const line = (overrides: Partial<ReceiptLine> = {}): ReceiptLine => ({
   product: soap,
@@ -80,7 +81,14 @@ describe('receipt <-> draft', () => {
       invoiceNumber: 'РН-42',
       note: '',
       lines: [{ product: receipt.items[0].product, quantity: 5, unitCost: 30, retailPrice: '' }],
+      pendingLines: [],
+      recognition: null,
     });
+  });
+
+  it('emptyReceiptDraft has no pending lines and no recognition', () => {
+    expect(emptyReceiptDraft.pendingLines).toEqual([]);
+    expect(emptyReceiptDraft.recognition).toBeNull();
   });
 
   it('toSaveRequest sends empty fields as null', () => {
@@ -89,6 +97,8 @@ describe('receipt <-> draft', () => {
       invoiceNumber: ' РН-7 ',
       note: '',
       lines: [line({ retailPrice: 55 }), line({ product: cream })],
+      pendingLines: [],
+      recognition: null,
     };
 
     expect(toSaveRequest(draft)).toEqual({
@@ -100,5 +110,24 @@ describe('receipt <-> draft', () => {
         { productId: 2, quantity: 2, unitCost: 30, retailPrice: null },
       ],
     });
+  });
+
+  it('AC-28: toSaveRequest sends itemMatches for all Item Nos of all lines with a product', () => {
+    const draft = {
+      ...emptyReceiptDraft,
+      lines: [line({ itemNos: ['A', 'B'] }), line({ product: cream, itemNos: ['C'] }), line({ product: cart, itemNos: [] })],
+    };
+
+    expect(toSaveRequest(draft).itemMatches).toEqual([
+      { itemNo: 'A', productId: 1 },
+      { itemNo: 'B', productId: 1 },
+      { itemNo: 'C', productId: 2 },
+    ]);
+  });
+
+  it('AC-28: toSaveRequest has no itemMatches field when no line has an Item No', () => {
+    const draft = { ...emptyReceiptDraft, lines: [line(), line({ product: cream, itemNos: [] })] };
+
+    expect(toSaveRequest(draft)).not.toHaveProperty('itemMatches');
   });
 });
