@@ -144,7 +144,7 @@ Definition of done: unit-тести DTO і сервісу; integration: пари
 
 ---
 
-### [ ] T-10 Type translation memory on product create
+### [x] T-10 Type translation memory on product create
 Залежить від: T-01 · Закриває: AC-26, AC-35 (переклад лише при «Створити товар»)
 Файли: новий `apps/api/src/products/type-translation.ts` з тестом; `apps/api/src/products/products.dto.ts`, `products.service.ts`, `products.controller.ts` з тестами; `apps/api/src/products/products.int.test.ts` (або новий `type-translation.int.test.ts`)
 

@@ -10,6 +10,7 @@ import {
   UpdateProductDto,
   WriteOffDto,
 } from './products.dto.js';
+import { deriveTypeTranslation } from './type-translation.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_MOVEMENTS_IN_HISTORY = 300;
@@ -149,8 +150,20 @@ export class ProductsService {
   }
 
   create(dto: CreateProductDto) {
-    return this.prisma.product.create({
-      data: { ...dto, scentNotes: normalizeScentNotes(dto.scentNotes) },
+    const { invoiceLine, ...productData } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: { ...productData, scentNotes: normalizeScentNotes(productData.scentNotes) },
+      });
+      const translation = invoiceLine ? deriveTypeTranslation(productData.name, invoiceLine) : null;
+      if (translation) {
+        await tx.productTypeTranslation.upsert({
+          where: { source: translation.source },
+          create: translation,
+          update: { target: translation.target },
+        });
+      }
+      return product;
     });
   }
 

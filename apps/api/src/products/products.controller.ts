@@ -52,7 +52,7 @@ export class ProductsController {
     return this.products.get(id);
   }
 
-  @SellerForbids({ body: ['purchasePrice'] })
+  @SellerForbids({ body: ['purchasePrice', 'invoiceLine'] })
   @Post()
   create(@Body() dto: CreateProductDto) {
     return this.products.create(dto);

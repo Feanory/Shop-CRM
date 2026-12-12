@@ -29,7 +29,7 @@ const rows: Row[] = [
   { route: 'GET /products/:id', controller: ProductsController, handler: 'get', seller: 'allowed' },
   { route: 'GET /products/barcode/:code', controller: ProductsController, handler: 'byBarcode', seller: 'allowed' },
   { route: 'GET /products/:id/movements', controller: ProductsController, handler: 'movements', seller: 'allowed' },
-  { route: 'POST /products', controller: ProductsController, handler: 'create', seller: 'allowed', forbids: { body: ['purchasePrice'] } },
+  { route: 'POST /products', controller: ProductsController, handler: 'create', seller: 'allowed', forbids: { body: ['purchasePrice', 'invoiceLine'] } },
   { route: 'PATCH /products/:id', controller: ProductsController, handler: 'update', seller: 'allowed', forbids: { body: ['purchasePrice'] } },
   { route: 'POST /products/:id/write-off', controller: ProductsController, handler: 'writeOff', seller: 'allowed' },
   { route: 'POST /products/:id/inventory', controller: ProductsController, handler: 'inventory', seller: 'owner' },

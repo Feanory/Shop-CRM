@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -25,6 +26,12 @@ import {
 
 export const MAX_PAGE_SIZE = 200;
 
+/** Type and scent of the invoice line the product is created from; feeds the type translation memory. */
+export class InvoiceLineDto {
+  @IsString() @MinLength(1) @MaxLength(200) type: string;
+  @IsString() @MinLength(1) @MaxLength(200) scent: string;
+}
+
 export class CreateProductDto {
   @IsString() sku: string;
   @IsOptional() @IsString() barcode?: string | null;
@@ -35,9 +42,10 @@ export class CreateProductDto {
   @IsOptional() @IsNumber() @Min(0) purchasePrice?: number;
   @IsNumber() @Min(0) retailPrice: number;
   @IsOptional() @IsInt() @Min(0) minStock?: number;
+  @IsOptional() @ValidateNested() @Type(() => InvoiceLineDto) invoiceLine?: InvoiceLineDto;
 }
 
-export class UpdateProductDto extends PartialType(CreateProductDto) {
+export class UpdateProductDto extends PartialType(OmitType(CreateProductDto, ['invoiceLine'] as const)) {
   /** false archives the product: it disappears from lists and checkout but keeps its history. */
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
