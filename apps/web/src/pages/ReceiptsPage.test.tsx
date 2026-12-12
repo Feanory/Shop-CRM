@@ -371,11 +371,13 @@ describe('ReceiptsPage invoice recognition', () => {
     await submitRecognize();
 
     await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
-    const dialog = recognizeDialog();
-    expect(within(dialog).getByLabelText(/Курс/)).toHaveValue('41,5');
-    expect(within(dialog).getByLabelText(/Доставка/)).toHaveValue('12,5');
-    expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Аромат ТОВ');
-    expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeEnabled();
+    await vi.waitFor(() => {
+      const dialog = recognizeDialog();
+      expect(within(dialog).getByLabelText(/Курс/)).toHaveValue('41,5');
+      expect(within(dialog).getByLabelText(/Доставка/)).toHaveValue('12,5');
+      expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Аромат ТОВ');
+      expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeEnabled();
+    });
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.queryByText(/Item No/)).not.toBeInTheDocument();
   });

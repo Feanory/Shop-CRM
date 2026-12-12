@@ -267,7 +267,7 @@ Definition of done: результат записано тут; розбіжно
 Контекст: [review.md, ітерація 1, зауваження 1] Порожнє поле «Доставка, $» йде як `delivery: ""`; DTO підставляє `'0'` лише коли ключа немає, і `""` дає 400 «Доставка має бути числом…». Порожня доставка = ключ не надсилається.
 Definition of done: тест сторінки: розпізнавання з порожньою доставкою викликає `recognizeInvoice` без `delivery` (або з `'0'`); int-тест API: тіло без `delivery` → 200 вже є, перевірити.
 
-### [ ] T-20 (review 1.2) Flaky AC-12/30/31 page test
+### [x] T-20 (review 1.2) Flaky AC-12/30/31 page test
 Залежить від: T-15 · Закриває: —
 Файли: `apps/web/src/pages/ReceiptsPage.test.tsx`
 Контекст: [review.md, ітерація 1, зауваження 2] У `it.each` (рядок ~378) перевірка `toBeEnabled()` іде поза `waitFor`; `setRecognizing(false)` виконується після `notifyError`, тож кнопка іноді ще в `loading`.
