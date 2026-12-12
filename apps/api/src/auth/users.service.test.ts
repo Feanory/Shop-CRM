@@ -98,7 +98,9 @@ describe('UsersService', () => {
     });
 
     it('rejects an unknown role', async () => {
-      await expect(service.create({ ...body, role: 'ADMIN' })).rejects.toThrow(new BadRequestException('Невідома роль'));
+      await expect(service.create({ ...body, role: 'ADMIN' })).rejects.toThrow(
+        new BadRequestException('Невідома роль'),
+      );
     });
 
     it('AC-23: a P2002 on login (race) becomes 409 "Логін уже зайнятий"', async () => {
@@ -106,7 +108,7 @@ describe('UsersService', () => {
       await expect(service.create(body)).rejects.toThrow(new ConflictException('Логін уже зайнятий'));
     });
 
-    it("AC-23a: a P2002 on nameKey (race) becomes 409 \"Ім'я вже зайняте\"", async () => {
+    it('AC-23a: a P2002 on nameKey (race) becomes 409 "Ім\'я вже зайняте"', async () => {
       prisma.user.create.mockRejectedValue(uniqueError('nameKey'));
       await expect(service.create(body)).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
     });
@@ -158,7 +160,9 @@ describe('UsersService', () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.update.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
 
-      await expect(service.update(1, 99, { name: 'X' })).rejects.toThrow(new NotFoundException('Користувача не знайдено'));
+      await expect(service.update(1, 99, { name: 'X' })).rejects.toThrow(
+        new NotFoundException('Користувача не знайдено'),
+      );
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
 

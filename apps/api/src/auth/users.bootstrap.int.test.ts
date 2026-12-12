@@ -27,7 +27,13 @@ describe('UsersBootstrap (PostgreSQL)', () => {
 
     const users = await prisma.user.findMany();
     expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ login: 'owner', name: 'Власник', nameKey: 'власник', role: 'OWNER', isActive: true });
+    expect(users[0]).toMatchObject({
+      login: 'owner',
+      name: 'Власник',
+      nameKey: 'власник',
+      role: 'OWNER',
+      isActive: true,
+    });
     expect(await verifyPassword('secret-pass', users[0].passwordHash)).toBe(true);
   });
 

@@ -11,7 +11,8 @@ const TEST_PATH = /(\.(test|spec)\.[cm]?[jt]sx?$)|(\/src\/test\/)/;
 const TEST_PATH_IN_COMMAND = /(\S*\.(test|spec)\.[cm]?[jt]sx?)|(\S*src\/test\/\S*)/;
 // Shell commands that can change a file. Reading a test (cat, grep, vitest run) stays allowed.
 // A bare `>` is a redirect; `=>` (arrow functions) and `->` are not.
-const WRITING_COMMAND = /((?<![=-])>|\btee\b|\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bgit\s+(checkout|restore|rm|mv)\b)/;
+const WRITING_COMMAND =
+  /((?<![=-])>|\btee\b|\bsed\s+-i|\bperl\s+-[a-z]*i|\bmv\b|\bcp\b|\brm\b|\btouch\b|\bgit\s+(checkout|restore|rm|mv)\b)/;
 const FILE_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 /** Returns a reason to block the tool call, or null to allow it. */

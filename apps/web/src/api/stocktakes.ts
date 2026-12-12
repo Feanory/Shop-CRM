@@ -37,7 +37,11 @@ export const scanStocktake = (id: number, barcode: string): Promise<StocktakeCou
   request(`/stocktakes/${id}/scan`, { method: 'POST', body: JSON.stringify({ barcode }) });
 
 /** Sets the exact counted amount; null marks the line as not counted. */
-export const setStocktakeCount = (id: number, productId: number, counted: number | null): Promise<StocktakeCountResult> =>
+export const setStocktakeCount = (
+  id: number,
+  productId: number,
+  counted: number | null,
+): Promise<StocktakeCountResult> =>
   request(`/stocktakes/${id}/items/${productId}`, { method: 'PUT', body: JSON.stringify({ counted }) });
 
 export const removeStocktakeLine = (id: number, productId: number): Promise<{ deleted: boolean }> =>

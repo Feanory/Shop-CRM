@@ -1,5 +1,12 @@
 import { Stack, Tabs, Title } from '@mantine/core';
-import { IconArrowsExchange, IconBuildingWarehouse, IconChartBar, IconDiscount, IconMessageQuestion, IconZzz } from '@tabler/icons-react';
+import {
+  IconArrowsExchange,
+  IconBuildingWarehouse,
+  IconChartBar,
+  IconDiscount,
+  IconMessageQuestion,
+  IconZzz,
+} from '@tabler/icons-react';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { DeadStockReport } from './reports/DeadStockReport';
 import { DiscountsReport } from './reports/DiscountsReport';

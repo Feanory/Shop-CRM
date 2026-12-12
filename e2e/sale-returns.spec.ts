@@ -12,7 +12,11 @@ interface CreatedSale {
 }
 
 /** Creates a product (retail 150.00) and puts `stock` units on the shelf through a quick receipt. */
-const createProductWithStock = async (request: APIRequestContext, name: string, stock: number): Promise<CreatedProduct> => {
+const createProductWithStock = async (
+  request: APIRequestContext,
+  name: string,
+  stock: number,
+): Promise<CreatedProduct> => {
   const created = await request.post('/api/products', {
     data: { sku: `E2E-${Date.now()}`, name, retailPrice: 150, purchasePrice: 80 },
   });
@@ -38,7 +42,10 @@ const createSale = async (request: APIRequestContext, productId: number, quantit
 /** Reads a money card on the reports page ("Виручка413,33 грн" -> 413.33). */
 const readReportMoney = async (page: Page, label: string): Promise<number> => {
   const text = (await page.getByLabel(label, { exact: true }).textContent()) ?? '';
-  const amount = text.replace(label, '').replace(/[^\d,-]/g, '').replace(',', '.');
+  const amount = text
+    .replace(label, '')
+    .replace(/[^\d,-]/g, '')
+    .replace(',', '.');
   return Number(amount);
 };
 

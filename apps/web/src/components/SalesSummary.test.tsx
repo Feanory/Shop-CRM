@@ -18,7 +18,9 @@ describe('SalesSummary', () => {
 
 describe('SalesSummary returns (T-14)', () => {
   it('AC-23: shows a Returns card with the returned sum', () => {
-    render(<SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />);
+    render(
+      <SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />,
+    );
 
     expect(screen.getByLabelText('Повернення')).toHaveTextContent(/150,00 грн/);
   });
@@ -30,7 +32,9 @@ describe('SalesSummary returns (T-14)', () => {
   });
 
   it('AC-23: average receipt is (revenue + returns) / receipts', () => {
-    render(<SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />);
+    render(
+      <SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />,
+    );
 
     expect(screen.getByLabelText('Середній чек')).toHaveTextContent(/300,00 грн/);
   });
@@ -59,7 +63,6 @@ describe('averageReceipt', () => {
   it('adds returns back to revenue before dividing', () => {
     expect(averageReceipt({ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 })).toBe(300);
   });
-
 
   it('is 0 without receipts', () => {
     expect(averageReceipt({ ...summary, revenue: '0', receipts: 0 })).toBe(0);

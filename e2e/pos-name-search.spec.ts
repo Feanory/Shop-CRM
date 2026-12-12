@@ -6,7 +6,11 @@ const openFromMenu = async (page: Page, label: string) => {
   await page.getByRole('navigation').getByText(label, { exact: true }).click();
 };
 
-test('till finds a product by name, sells it at stock 0 and stock goes to -1', async ({ page, context, playwright }) => {
+test('till finds a product by name, sells it at stock 0 and stock goes to -1', async ({
+  page,
+  context,
+  playwright,
+}) => {
   const request = await apiContext(playwright);
   await loginBrowser(context, request);
   const unique = Date.now();

@@ -21,7 +21,18 @@ const AI_DOWN = 'AI зараз не відповідає. Спробуйте щ�
 const list: OrderList = {
   days: 14,
   brand: null,
-  items: [{ productId: 1, sku: 'KL-101', name: 'Мус для волосся', brand: 'Kallos', stock: 4, sold: 30, order: 10, sum: '1200.00' }],
+  items: [
+    {
+      productId: 1,
+      sku: 'KL-101',
+      name: 'Мус для волосся',
+      brand: 'Kallos',
+      stock: 4,
+      sold: 30,
+      order: 10,
+      sum: '1200.00',
+    },
+  ],
   total: '1200.00',
 };
 const emptyList: OrderList = { days: 14, brand: null, items: [], total: null };
@@ -83,7 +94,9 @@ describe('QuestionsReport', () => {
 
       expect(await screen.findByText('Мус для волосся')).toBeInTheDocument();
       expect(getOrderList).toHaveBeenCalledWith(14);
-      expect(askQuestion).toHaveBeenCalledWith(expect.objectContaining({ question: 'Що замовити?', explainOrderList: true }));
+      expect(askQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({ question: 'Що замовити?', explainOrderList: true }),
+      );
       expect(screen.queryByText('Найперше замовте мус')).not.toBeInTheDocument();
 
       pending.resolve(answer('Найперше замовте мус'));

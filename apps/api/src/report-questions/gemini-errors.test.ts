@@ -65,7 +65,11 @@ describe('GeminiError', () => {
 
 describe('errorCodeFromBody', () => {
   it.each([
-    ['the live overload body', { error: { message: 'high demand', code: 'service_unavailable' } }, 'service_unavailable'],
+    [
+      'the live overload body',
+      { error: { message: 'high demand', code: 'service_unavailable' } },
+      'service_unavailable',
+    ],
     ['the live invalid key body', [{ error: { code: 400, status: 'INVALID_ARGUMENT' } }], 'INVALID_ARGUMENT'],
     ['a body without an error', {}, undefined],
   ])('reads the code from %s', (_name, body, code) => {

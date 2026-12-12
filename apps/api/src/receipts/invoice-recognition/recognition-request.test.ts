@@ -39,16 +39,18 @@ describe('RECOGNITION_RESPONSE_FORMAT', () => {
   });
 
   it('describes the header fields', () => {
-    expect(Object.keys(schema.properties.header.properties).sort()).toEqual(
-      ['brand', 'orderDiscount', 'orderNumber', 'subtotal', 'tax'],
-    );
+    expect(Object.keys(schema.properties.header.properties).sort()).toEqual([
+      'brand',
+      'orderDiscount',
+      'orderNumber',
+      'subtotal',
+      'tax',
+    ]);
   });
 
   it('describes the line fields and nothing about recipient or address', () => {
     const lineProps = schema.properties.lines.items.properties;
-    expect(Object.keys(lineProps).sort()).toEqual(
-      ['image', 'itemNo', 'quantity', 'scent', 'sum', 'type', 'typeUk'],
-    );
+    expect(Object.keys(lineProps).sort()).toEqual(['image', 'itemNo', 'quantity', 'scent', 'sum', 'type', 'typeUk']);
     expect(JSON.stringify(schema)).not.toMatch(/shipTo|billTo|address/i);
   });
 

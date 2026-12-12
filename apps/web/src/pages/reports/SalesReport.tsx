@@ -65,7 +65,11 @@ const dayColumnsCost: ReportColumn<DailySales>[] = [
     label: 'Накрутка',
     alignRight: true,
     render: (row) => formatMarkup(row.revenue, row.cost),
-    total: (rows) => formatMarkup(sumBy(rows, (row) => row.revenue), sumBy(rows, (row) => row.cost)),
+    total: (rows) =>
+      formatMarkup(
+        sumBy(rows, (row) => row.revenue),
+        sumBy(rows, (row) => row.cost),
+      ),
   },
 ];
 
@@ -108,7 +112,11 @@ const groupColumnsCost: ReportColumn<GroupSales>[] = [
     label: 'Накрутка',
     alignRight: true,
     render: (row) => formatMarkup(row.revenue, row.cost),
-    total: (rows) => formatMarkup(sumBy(rows, (row) => row.revenue), sumBy(rows, (row) => row.cost)),
+    total: (rows) =>
+      formatMarkup(
+        sumBy(rows, (row) => row.revenue),
+        sumBy(rows, (row) => row.cost),
+      ),
   },
 ];
 

@@ -40,7 +40,11 @@ const columns: ReportColumn<StockValueRow>[] = [
     label: 'Накрутка',
     alignRight: true,
     render: (row) => formatMarkup(row.retailValue, row.costValue),
-    total: (rows) => formatMarkup(sumBy(rows, (row) => row.retailValue), sumBy(rows, (row) => row.costValue)),
+    total: (rows) =>
+      formatMarkup(
+        sumBy(rows, (row) => row.retailValue),
+        sumBy(rows, (row) => row.costValue),
+      ),
   },
 ];
 

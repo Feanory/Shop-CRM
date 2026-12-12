@@ -5,7 +5,12 @@ import { makeProduct, makeStocktakeItem } from '../test/fixtures';
 import { render } from '../test/render';
 import { StocktakeCountTable } from './StocktakeCountTable';
 
-const soap = makeStocktakeItem({ productId: 1, counted: 3, expected: 9, product: makeProduct({ id: 1, name: 'Мило' }) });
+const soap = makeStocktakeItem({
+  productId: 1,
+  counted: 3,
+  expected: 9,
+  product: makeProduct({ id: 1, name: 'Мило' }),
+});
 const cream = makeStocktakeItem({ productId: 2, counted: null, product: makeProduct({ id: 2, name: 'Крем' }) });
 
 const renderTable = (items = [soap, cream]) => {

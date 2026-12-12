@@ -23,7 +23,12 @@ interface HarnessProps {
 }
 
 /** Holds `busy` in state so tests can toggle it without unmounting the modal. */
-const Harness = ({ defaultSupplierId = null, initialBusy = false, onSubmit = vi.fn(), onClose = vi.fn() }: HarnessProps) => {
+const Harness = ({
+  defaultSupplierId = null,
+  initialBusy = false,
+  onSubmit = vi.fn(),
+  onClose = vi.fn(),
+}: HarnessProps) => {
   const [busy, setBusy] = useState(initialBusy);
   return (
     <>
@@ -120,7 +125,9 @@ describe('RecognizeInvoiceModal', () => {
     await userEvent.type(screen.getByLabelText(/Доставка/), delivery);
     await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
 
-    expect(await screen.findByText('Доставка має бути числом від 0, не більше 2 знаків після коми')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Доставка має бути числом від 0, не більше 2 знаків після коми'),
+    ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

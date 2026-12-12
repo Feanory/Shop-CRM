@@ -4,7 +4,15 @@ import { AI_TOOL_NAMES, parseToolArgs } from './ai-tool-args.js';
 describe('parseToolArgs', () => {
   it('knows the seven tools of the contract', () => {
     expect([...AI_TOOL_NAMES].sort()).toEqual(
-      ['dead_stock', 'order_list', 'product_sales', 'products', 'sales_by_day', 'sales_by_group', 'sales_summary'].sort(),
+      [
+        'dead_stock',
+        'order_list',
+        'product_sales',
+        'products',
+        'sales_by_day',
+        'sales_by_group',
+        'sales_summary',
+      ].sort(),
     );
   });
 
@@ -107,7 +115,9 @@ describe('parseToolArgs', () => {
 
     it('rejects a missing or unknown groupBy', () => {
       expect(parseToolArgs('sales_by_group', { from: '2026-12-01', to: '2026-12-02' }).ok).toBe(false);
-      expect(parseToolArgs('sales_by_group', { from: '2026-12-01', to: '2026-12-02', groupBy: 'supplier' }).ok).toBe(false);
+      expect(parseToolArgs('sales_by_group', { from: '2026-12-01', to: '2026-12-02', groupBy: 'supplier' }).ok).toBe(
+        false,
+      );
     });
   });
 

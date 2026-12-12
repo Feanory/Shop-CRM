@@ -40,9 +40,7 @@ if (!databaseUrl) {
 }
 
 const report = parseSalesReport(readXmlSpreadsheet(await readFile(salesPath, 'utf8')));
-console.log(
-  `Parsed ${report.lines.length} lines for "${report.store}", total ${report.reportedTotal.toFixed(2)} UAH`,
-);
+console.log(`Parsed ${report.lines.length} lines for "${report.store}", total ${report.reportedTotal.toFixed(2)} UAH`);
 
 let tradeDays = new Map<string, DailyTrade>();
 if (tradePath) {

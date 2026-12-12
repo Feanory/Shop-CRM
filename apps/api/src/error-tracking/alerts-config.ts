@@ -9,7 +9,10 @@ const TOKEN_FORMAT = /^\d+:[A-Za-z0-9_-]{30,}$/;
 const CHAT_ID_FORMAT = /^-?\d+$/;
 
 /** Reads the alert variables. Never throws and never logs a value. */
-export const readAlertsConfig = (env: Record<string, string | undefined>, log: (message: string) => void): AlertsConfig => {
+export const readAlertsConfig = (
+  env: Record<string, string | undefined>,
+  log: (message: string) => void,
+): AlertsConfig => {
   const rawSecret = env.ERROR_ALERT_SECRET ?? '';
   const rawToken = env.TELEGRAM_BOT_TOKEN ?? '';
   const rawChatId = env.TELEGRAM_CHAT_ID ?? '';

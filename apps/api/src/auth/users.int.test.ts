@@ -61,26 +61,28 @@ describe('UsersService (PostgreSQL)', () => {
   it('AC-23: a duplicate login in another case is 409 and nothing is created', async () => {
     await createRow('ivan', 'Іван');
 
-    await expect(service.create({ name: 'Інший', login: 'IVAN', password: 'sklad2026', role: 'SELLER' })).rejects.toThrow(
-      new ConflictException('Логін уже зайнятий'),
-    );
+    await expect(
+      service.create({ name: 'Інший', login: 'IVAN', password: 'sklad2026', role: 'SELLER' }),
+    ).rejects.toThrow(new ConflictException('Логін уже зайнятий'));
     expect(await prisma.user.count()).toBe(2);
   });
 
   it("AC-23a: a duplicate name ' олена ' is 409 on create", async () => {
     await createRow('olena', 'Олена');
 
-    await expect(service.create({ name: ' олена ', login: 'other', password: 'sklad2026', role: 'SELLER' })).rejects.toThrow(
-      new ConflictException("Ім'я вже зайняте"),
-    );
+    await expect(
+      service.create({ name: ' олена ', login: 'other', password: 'sklad2026', role: 'SELLER' }),
+    ).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
     expect(await prisma.user.count()).toBe(2);
   });
 
-  it("AC-23a: renaming onto an existing name is 409 and changes nothing", async () => {
+  it('AC-23a: renaming onto an existing name is 409 and changes nothing', async () => {
     await createRow('olena', 'Олена');
     const ivan = await createRow('ivan', 'Іван');
 
-    await expect(service.update(ownerId, ivan.id, { name: 'олена ' })).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
+    await expect(service.update(ownerId, ivan.id, { name: 'олена ' })).rejects.toThrow(
+      new ConflictException("Ім'я вже зайняте"),
+    );
     expect((await prisma.user.findUniqueOrThrow({ where: { id: ivan.id } })).name).toBe('Іван');
   });
 
@@ -96,12 +98,12 @@ describe('UsersService (PostgreSQL)', () => {
   });
 
   it('AC-24: invalid input creates nothing', async () => {
-    await expect(service.create({ name: 'Оля', login: 'ab', password: 'sklad2026', role: 'SELLER' })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    await expect(service.create({ name: 'Оля', login: 'olya', password: 'kasa123', role: 'SELLER' })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.create({ name: 'Оля', login: 'ab', password: 'sklad2026', role: 'SELLER' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ name: 'Оля', login: 'olya', password: 'kasa123', role: 'SELLER' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(await prisma.user.count()).toBe(1);
   });
 
@@ -109,7 +111,12 @@ describe('UsersService (PostgreSQL)', () => {
     const ivan = await createRow('ivan', 'Іван');
     const token = await sessions.create(ivan.id);
 
-    const updated = await service.update(ownerId, ivan.id, { name: 'Іван К.', role: 'OWNER', login: 'x', password: 'y' });
+    const updated = await service.update(ownerId, ivan.id, {
+      name: 'Іван К.',
+      role: 'OWNER',
+      login: 'x',
+      password: 'y',
+    });
 
     expect(updated).toMatchObject({ name: 'Іван К.', role: 'OWNER', login: 'ivan' });
     const row = await prisma.user.findUniqueOrThrow({ where: { id: ivan.id } });
@@ -232,7 +239,9 @@ describe('UsersService (PostgreSQL)', () => {
   });
 
   it('update of an unknown id is 404', async () => {
-    await expect(service.update(ownerId, 9999, { name: 'Хтось' })).rejects.toThrow(new NotFoundException('Користувача не знайдено'));
+    await expect(service.update(ownerId, 9999, { name: 'Хтось' })).rejects.toThrow(
+      new NotFoundException('Користувача не знайдено'),
+    );
   });
 
   it('AC-29: changeOwnPassword keeps the current session, drops the others, new password works', async () => {
@@ -240,7 +249,10 @@ describe('UsersService (PostgreSQL)', () => {
     const current = await sessions.create(ivan.id);
     const other = await sessions.create(ivan.id);
 
-    const result = await service.changeOwnPassword(ivan.id, current, { currentPassword: 'kasa2026!', newPassword: 'kasa2027!' });
+    const result = await service.changeOwnPassword(ivan.id, current, {
+      currentPassword: 'kasa2026!',
+      newPassword: 'kasa2027!',
+    });
 
     expect(result).toEqual({ ok: true });
     expect(await sessions.resolve(current)).not.toBeNull();

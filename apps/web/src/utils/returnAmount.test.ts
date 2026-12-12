@@ -43,19 +43,13 @@ describe('refundPreview', () => {
   });
 
   it('AC-7: item B (price 100, discount 10, 1 of 1) refunds 90.00', () => {
-    const result = refundPreview(
-      item({ quantity: 1, price: '100.00', discount: '10.00', amount: '90.00' }),
-      1,
-    );
+    const result = refundPreview(item({ quantity: 1, price: '100.00', discount: '10.00', amount: '90.00' }), 1);
 
     expect(result).toBe('90.00');
   });
 
   it('AC-7: item A (price 200, discount 20) refunds 180.00', () => {
-    const result = refundPreview(
-      item({ quantity: 1, price: '200.00', discount: '20.00', amount: '180.00' }),
-      1,
-    );
+    const result = refundPreview(item({ quantity: 1, price: '200.00', discount: '20.00', amount: '180.00' }), 1);
 
     expect(result).toBe('180.00');
   });
@@ -89,10 +83,7 @@ describe('refundPreview', () => {
 });
 
 describe('returnTotalPreview', () => {
-  const items = [
-    item({ id: 10 }),
-    item({ id: 11, quantity: 1, price: '100.00', discount: '10.00', amount: '90.00' }),
-  ];
+  const items = [item({ id: 10 }), item({ id: 11, quantity: 1, price: '100.00', discount: '10.00', amount: '90.00' })];
 
   it('sums the refunds of the chosen quantities', () => {
     expect(returnTotalPreview(items, { 10: 1, 11: 1 })).toBe('236.67');

@@ -45,11 +45,7 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
             <Table.Td>{formatMoney(line.product.retailPrice)}</Table.Td>
             <Table.Td>
               <Group gap="xs" wrap="nowrap">
-                <ActionIcon
-                  variant="default"
-                  aria-label="Менше"
-                  onClick={() => onChangeQuantity(line.product.id, -1)}
-                >
+                <ActionIcon variant="default" aria-label="Менше" onClick={() => onChangeQuantity(line.product.id, -1)}>
                   <IconMinus size={16} />
                 </ActionIcon>
                 <Text w={24} ta="center">

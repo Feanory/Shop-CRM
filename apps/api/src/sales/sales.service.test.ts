@@ -82,11 +82,14 @@ describe('SalesService', () => {
     });
 
     it('stores the whole discount on each line', async () => {
-      await service.create({
-        items: [{ productId: 1, quantity: 2, discountPercent: 10 }],
-        paymentMethod: 'CASH',
-        discount: 5,
-      }, 4);
+      await service.create(
+        {
+          items: [{ productId: 1, quantity: 2, discountPercent: 10 }],
+          paymentMethod: 'CASH',
+          discount: 5,
+        },
+        4,
+      );
 
       const { data } = prisma.sale.create.mock.calls[0][0];
       // 10% of 100.00 on the line, then 5.00 off the receipt

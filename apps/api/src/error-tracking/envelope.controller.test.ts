@@ -27,10 +27,18 @@ const enabledConfig: ErrorTrackingConfig = {
   internalDsn: 'http://realkey@glitchtip:8000/7',
   envelopeUrl: 'http://glitchtip:8000/api/7/envelope/',
 };
-const disabledConfig: ErrorTrackingConfig = { enabled: false, key: '', projectId: '', internalDsn: '', envelopeUrl: '' };
+const disabledConfig: ErrorTrackingConfig = {
+  enabled: false,
+  key: '',
+  projectId: '',
+  internalDsn: '',
+  envelopeUrl: '',
+};
 
 const envelope = (message: string, dsn: string = BROWSER_DSN): string =>
-  [JSON.stringify({ dsn }), JSON.stringify({ type: 'event' }), JSON.stringify({ message, request: { url: 'u' } })].join('\n') + '\n';
+  [JSON.stringify({ dsn }), JSON.stringify({ type: 'event' }), JSON.stringify({ message, request: { url: 'u' } })].join(
+    '\n',
+  ) + '\n';
 
 const envelopeOfSize = (bytes: number): string => {
   const base = envelope('');
@@ -63,8 +71,10 @@ describe('EnvelopeController (HTTP)', () => {
     url = `${await app.getUrl()}/api/errors/envelope`.replace('[::1]', 'localhost');
   };
 
-  const post = (body: string, headers: Record<string, string> = { 'X-Requested-With': 'crm', 'Content-Type': 'text/plain' }) =>
-    fetch(url, { method: 'POST', headers, body });
+  const post = (
+    body: string,
+    headers: Record<string, string> = { 'X-Requested-With': 'crm', 'Content-Type': 'text/plain' },
+  ) => fetch(url, { method: 'POST', headers, body });
 
   beforeEach(() => {
     nowMs = Date.UTC(2026, 0, 1, 12, 0, 10);
@@ -86,7 +96,9 @@ describe('EnvelopeController (HTTP)', () => {
     expect(target).toBe(enabledConfig.envelopeUrl);
     expect(init.method).toBe('POST');
     expect(JSON.stringify(init.headers)).toContain('sentry_key=realkey');
-    expect(Object.keys(init.headers as Record<string, string>).map((name) => name.toLowerCase())).toContain('x-sentry-auth');
+    expect(Object.keys(init.headers as Record<string, string>).map((name) => name.toLowerCase())).toContain(
+      'x-sentry-auth',
+    );
     const body = init.body as string;
     expect(body).toContain(enabledConfig.internalDsn);
     expect(body).not.toContain('errors.invalid');
@@ -98,7 +110,10 @@ describe('EnvelopeController (HTTP)', () => {
   it('AC-12: also accepts the application/x-sentry-envelope content type', async () => {
     await start(enabledConfig);
 
-    const response = await post(envelope('boom'), { 'X-Requested-With': 'crm', 'Content-Type': 'application/x-sentry-envelope' });
+    const response = await post(envelope('boom'), {
+      'X-Requested-With': 'crm',
+      'Content-Type': 'application/x-sentry-envelope',
+    });
 
     expect(response.status).toBe(204);
     expect(fetchMock).toHaveBeenCalledTimes(1);

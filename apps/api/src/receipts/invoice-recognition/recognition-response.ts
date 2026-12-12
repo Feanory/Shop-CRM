@@ -29,8 +29,7 @@ const MAX_NAME = 200;
 const MAX_HEADER_TEXT = 100;
 const MONEY = /^\d+(\.\d{1,2})?$/;
 
-const rejected = () =>
-  new GeminiError('Не вдалося розпізнати накладну, спробуйте ще раз', { kind: 'rejected' });
+const rejected = () => new GeminiError('Не вдалося розпізнати накладну, спробуйте ще раз', { kind: 'rejected' });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

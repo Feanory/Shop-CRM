@@ -58,18 +58,16 @@ describe('auth schema (PostgreSQL)', () => {
   it('AC-23a: rejects two users with the same login (unique)', async () => {
     await prisma.user.create({ data: userData() });
 
-    await expect(
-      prisma.user.create({ data: userData({ name: 'Інша', nameKey: 'інша' }) }),
-    ).rejects.toMatchObject({ code: 'P2002' });
+    await expect(prisma.user.create({ data: userData({ name: 'Інша', nameKey: 'інша' }) })).rejects.toMatchObject({
+      code: 'P2002',
+    });
     expect(await prisma.user.count()).toBe(1);
   });
 
   it('AC-23a: rejects two users with the same nameKey (unique)', async () => {
     await prisma.user.create({ data: userData() });
 
-    await expect(
-      prisma.user.create({ data: userData({ login: 'olena2' }) }),
-    ).rejects.toMatchObject({ code: 'P2002' });
+    await expect(prisma.user.create({ data: userData({ login: 'olena2' }) })).rejects.toMatchObject({ code: 'P2002' });
     expect(await prisma.user.count()).toBe(1);
   });
 

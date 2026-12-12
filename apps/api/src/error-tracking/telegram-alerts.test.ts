@@ -10,13 +10,19 @@ import { formatAlertMessage, sendTelegramAlert } from './telegram-alerts.js';
 const HEADER = 'Нова помилка в CRM';
 const lines = (text: string) => text.split('\n').filter((line) => line.trim() !== '');
 
-const attachment = (n: number) => ({ title: `Title ${n}`, title_link: `https://gt.example/issues/${n}`, text: `Text ${n}` });
+const attachment = (n: number) => ({
+  title: `Title ${n}`,
+  title_link: `https://gt.example/issues/${n}`,
+  text: `Text ${n}`,
+});
 
 describe('formatAlertMessage', () => {
   it('AC-20: one problem gives header, title, text and link, one per line', () => {
     const message = formatAlertMessage({
       text: 'GlitchTip Alert',
-      attachments: [{ title: 'TypeError: x is undefined', title_link: 'https://gt.example/issues/5', text: 'at foo (a.ts:1:1)' }],
+      attachments: [
+        { title: 'TypeError: x is undefined', title_link: 'https://gt.example/issues/5', text: 'at foo (a.ts:1:1)' },
+      ],
     });
     expect(message).toBe(`${HEADER}\nTypeError: x is undefined\nat foo (a.ts:1:1)\nhttps://gt.example/issues/5`);
   });
@@ -24,7 +30,9 @@ describe('formatAlertMessage', () => {
   it('skips an empty link (the GlitchTip test notification)', () => {
     const message = formatAlertMessage({
       text: 'GlitchTip Alert',
-      attachments: [{ title: 'GlitchTip Test Notification', title_link: '', text: 'Test notification for project crm' }],
+      attachments: [
+        { title: 'GlitchTip Test Notification', title_link: '', text: 'Test notification for project crm' },
+      ],
     });
     expect(message).toBe(`${HEADER}\nGlitchTip Test Notification\nTest notification for project crm`);
   });
@@ -35,20 +43,41 @@ describe('formatAlertMessage', () => {
   });
 
   it('skips an empty text', () => {
-    const message = formatAlertMessage({ attachments: [{ title: 'T', title_link: 'https://gt.example/issues/1', text: '' }] });
+    const message = formatAlertMessage({
+      attachments: [{ title: 'T', title_link: 'https://gt.example/issues/1', text: '' }],
+    });
     expect(message).toBe(`${HEADER}\nT\nhttps://gt.example/issues/1`);
   });
 
   it('ignores color and fields (plain text only)', () => {
     const message = formatAlertMessage({
-      attachments: [{ title: 'T', title_link: 'L', text: 'X', color: '#e52b50', fields: [{ title: 'Project', value: 'crm', short: true }] }],
+      attachments: [
+        {
+          title: 'T',
+          title_link: 'L',
+          text: 'X',
+          color: '#e52b50',
+          fields: [{ title: 'Project', value: 'crm', short: true }],
+        },
+      ],
     });
     expect(lines(message)).toEqual([HEADER, 'T', 'X', 'L']);
   });
 
   it('writes several problems in order under one header', () => {
-    const message = formatAlertMessage({ text: 'GlitchTip Alert (2 issues)', attachments: [attachment(1), attachment(2)] });
-    expect(lines(message)).toEqual([HEADER, 'Title 1', 'Text 1', 'https://gt.example/issues/1', 'Title 2', 'Text 2', 'https://gt.example/issues/2']);
+    const message = formatAlertMessage({
+      text: 'GlitchTip Alert (2 issues)',
+      attachments: [attachment(1), attachment(2)],
+    });
+    expect(lines(message)).toEqual([
+      HEADER,
+      'Title 1',
+      'Text 1',
+      'https://gt.example/issues/1',
+      'Title 2',
+      'Text 2',
+      'https://gt.example/issues/2',
+    ]);
   });
 
   it('exactly 5 problems have no «…і ще» line', () => {
@@ -87,7 +116,9 @@ describe('sendTelegramAlert', () => {
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
     expect(init.method).toBe('POST');
-    const headers = Object.fromEntries(Object.entries(init.headers as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
+    const headers = Object.fromEntries(
+      Object.entries(init.headers as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]),
+    );
     expect(headers['content-type']).toContain('application/json');
     const body = JSON.parse(init.body as string) as Record<string, unknown>;
     expect(String(body.chat_id)).toBe('-1001234567890');
@@ -98,13 +129,20 @@ describe('sendTelegramAlert', () => {
 
   it('does not log on success', async () => {
     const log = vi.fn();
-    await sendTelegramAlert(telegram, 'hello', vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))) as never, log);
+    await sendTelegramAlert(
+      telegram,
+      'hello',
+      vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))) as never,
+      log,
+    );
     expect(log).not.toHaveBeenCalled();
   });
 
   it('AC-22: resolves and logs one line without the token when fetch rejects', async () => {
     const log = vi.fn();
-    const fetchFn = vi.fn(() => Promise.reject(new Error(`getaddrinfo ENOTFOUND api.telegram.org/bot${TOKEN}/sendMessage`)));
+    const fetchFn = vi.fn(() =>
+      Promise.reject(new Error(`getaddrinfo ENOTFOUND api.telegram.org/bot${TOKEN}/sendMessage`)),
+    );
 
     await expect(sendTelegramAlert(telegram, 'hello', fetchFn as never, log)).resolves.toBeUndefined();
 
@@ -127,7 +165,9 @@ describe('sendTelegramAlert', () => {
 
   it('AC-22: a wrong token (401 from Telegram) resolves and logs one line without the token', async () => {
     const log = vi.fn();
-    const fetchFn = vi.fn(() => Promise.resolve(new Response(`{"ok":false,"description":"Unauthorized ${TOKEN}"}`, { status: 401 })));
+    const fetchFn = vi.fn(() =>
+      Promise.resolve(new Response(`{"ok":false,"description":"Unauthorized ${TOKEN}"}`, { status: 401 })),
+    );
 
     await expect(sendTelegramAlert(telegram, 'hello', fetchFn as never, log)).resolves.toBeUndefined();
 

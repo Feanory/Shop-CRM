@@ -4,17 +4,20 @@ import { parseRecognition } from './recognition-response.js';
 
 const MESSAGE = 'Не вдалося розпізнати накладну, спробуйте ще раз';
 
-const stepsWith = (text: string) => [
-  { type: 'thought' },
-  { type: 'model_output', content: [{ type: 'text', text }] },
-];
+const stepsWith = (text: string) => [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text }] }];
 
 const reply = (header: Record<string, unknown>, lines: Record<string, unknown>[]) =>
   stepsWith(JSON.stringify({ header, lines }));
 
 const lineWith = (patch: Record<string, unknown>) => ({
-  image: 1, itemNo: '028004921', scent: 'Mahogany Teakwood', type: 'PocketBac Hand Sanitizer',
-  typeUk: 'Антисептик', quantity: 3, sum: '12.50', ...patch,
+  image: 1,
+  itemNo: '028004921',
+  scent: 'Mahogany Teakwood',
+  type: 'PocketBac Hand Sanitizer',
+  typeUk: 'Антисептик',
+  quantity: 3,
+  sum: '12.50',
+  ...patch,
 });
 
 const parseLine = (patch: Record<string, unknown>) => parseRecognition(reply({}, [lineWith(patch)])).lines[0];
@@ -72,9 +75,15 @@ describe('parseRecognition: white list (AC-33)', () => {
 
     expect(Object.keys(result).sort()).toEqual(['header', 'lines']);
     expect(Object.keys(result.header).sort()).toEqual(['brand', 'orderDiscount', 'orderNumber', 'subtotal', 'tax']);
-    expect(Object.keys(result.lines[0]).sort()).toEqual(
-      ['image', 'itemNo', 'quantity', 'scent', 'sum', 'type', 'typeUk'],
-    );
+    expect(Object.keys(result.lines[0]).sort()).toEqual([
+      'image',
+      'itemNo',
+      'quantity',
+      'scent',
+      'sum',
+      'type',
+      'typeUk',
+    ]);
     expect(JSON.stringify(result)).not.toMatch(/John|Jane|Main St/);
   });
 });
@@ -142,11 +151,23 @@ describe('parseRecognition: normalization', () => {
 
 describe('parseRecognition: rejected replies', () => {
   it('rejects more than 200 lines', () => {
-    expectRejected(reply({}, Array.from({ length: 201 }, () => lineWith({}))));
+    expectRejected(
+      reply(
+        {},
+        Array.from({ length: 201 }, () => lineWith({})),
+      ),
+    );
   });
 
   it('accepts exactly 200 lines', () => {
-    expect(parseRecognition(reply({}, Array.from({ length: 200 }, () => lineWith({})))).lines).toHaveLength(200);
+    expect(
+      parseRecognition(
+        reply(
+          {},
+          Array.from({ length: 200 }, () => lineWith({})),
+        ),
+      ).lines,
+    ).toHaveLength(200);
   });
 
   it('rejects text that is not JSON', () => {

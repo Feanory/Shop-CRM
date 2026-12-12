@@ -21,18 +21,22 @@ const renderAs = (user: typeof owner | typeof seller) =>
   );
 
 beforeEach(() => {
-  vi.mocked(getSummary).mockReset().mockResolvedValue({
-    from: '',
-    to: '',
-    revenue: '300.00',
-    returns: '0.00',
-    receipts: 3,
-    topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
-  });
+  vi.mocked(getSummary)
+    .mockReset()
+    .mockResolvedValue({
+      from: '',
+      to: '',
+      revenue: '300.00',
+      returns: '0.00',
+      receipts: 3,
+      topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
+    });
   vi.mocked(getSalesByDay).mockReset().mockResolvedValue([]);
   vi.mocked(getSalesByGroup)
     .mockReset()
-    .mockResolvedValue([{ group: 'BBW', quantity: 3, discount: '0.00', revenue: '300.00', cost: '180.00', profit: '120.00' }]);
+    .mockResolvedValue([
+      { group: 'BBW', quantity: 3, discount: '0.00', revenue: '300.00', cost: '180.00', profit: '120.00' },
+    ]);
   vi.mocked(notifyError).mockReset();
 });
 

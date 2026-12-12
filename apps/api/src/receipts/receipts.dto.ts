@@ -40,9 +40,16 @@ export class SaveReceiptDto {
   @IsOptional() @IsInt() supplierId?: number | null;
   @IsOptional() @IsString() @MaxLength(100) invoiceNumber?: string | null;
   @IsOptional() @IsString() @MaxLength(1000) note?: string | null;
-  @IsArray() @ArrayMaxSize(MAX_RECEIPT_LINES) @ValidateNested({ each: true }) @Type(() => ReceiptLineDto)
+  @IsArray()
+  @ArrayMaxSize(MAX_RECEIPT_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptLineDto)
   items: ReceiptLineDto[];
-  @IsOptional() @IsArray() @ArrayMaxSize(MAX_RECEIPT_LINES) @ValidateNested({ each: true }) @Type(() => ItemMatchDto)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_RECEIPT_LINES)
+  @ValidateNested({ each: true })
+  @Type(() => ItemMatchDto)
   itemMatches?: ItemMatchDto[];
 }
 

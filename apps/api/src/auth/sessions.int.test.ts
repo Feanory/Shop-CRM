@@ -52,7 +52,10 @@ describe('SessionsService (PostgreSQL)', () => {
   it('AC-4: resolve returns the current user and slides expiresAt to 30 days from now', async () => {
     const user = await createUser();
     const token = await service.create(user.id);
-    await prisma.session.update({ where: { tokenHash: hashToken(token) }, data: { expiresAt: new Date(Date.now() + day) } });
+    await prisma.session.update({
+      where: { tokenHash: hashToken(token) },
+      data: { expiresAt: new Date(Date.now() + day) },
+    });
 
     const resolved = await service.resolve(token);
 
@@ -140,7 +143,10 @@ describe('SessionsService (PostgreSQL)', () => {
     const other = await createUser({ login: 'ivan', name: 'Іван', nameKey: 'іван' });
     const stale = await service.create(other.id);
     const live = await service.create(user.id);
-    await prisma.session.update({ where: { tokenHash: hashToken(stale) }, data: { expiresAt: new Date(Date.now() - day) } });
+    await prisma.session.update({
+      where: { tokenHash: hashToken(stale) },
+      data: { expiresAt: new Date(Date.now() - day) },
+    });
 
     await service.create(user.id);
 

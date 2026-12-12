@@ -22,8 +22,7 @@ const formatKopecks = (kopecks: number): string => {
 };
 
 // Round half up of amount * k / n, all integers (amount in kopecks).
-const roundedShare = (amount: number, k: number, n: number): number =>
-  Math.floor((2 * amount * k + n) / (2 * n));
+const roundedShare = (amount: number, k: number, n: number): number => Math.floor((2 * amount * k + n) / (2 * n));
 
 const refundKopecks = (item: SaleDetailItem, quantity: number): number => {
   if (quantity <= 0) {
@@ -38,10 +37,7 @@ const refundKopecks = (item: SaleDetailItem, quantity: number): number => {
 export const refundPreview = (item: SaleDetailItem, quantity: number): string =>
   formatKopecks(refundKopecks(item, quantity));
 
-export const returnTotalPreview = (
-  items: SaleDetailItem[],
-  quantities: Record<number, number>,
-): string => {
+export const returnTotalPreview = (items: SaleDetailItem[], quantities: Record<number, number>): string => {
   let total = 0;
   for (const item of items) {
     total += refundKopecks(item, quantities[item.id] ?? 0);

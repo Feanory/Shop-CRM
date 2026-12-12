@@ -242,10 +242,7 @@ describe('InvoiceRecognitionService.recognize: Gemini request', () => {
 
     const result = await run();
 
-    expect(client.createInteraction.mock.calls.map((call) => call[0].model)).toEqual([
-      'model-main',
-      'model-fallback',
-    ]);
+    expect(client.createInteraction.mock.calls.map((call) => call[0].model)).toEqual(['model-main', 'model-fallback']);
     expect(result.lines).toHaveLength(16);
   });
 
@@ -324,13 +321,14 @@ describe('InvoiceRecognitionService.recognize: Gemini request', () => {
 });
 
 describe('InvoiceRecognitionService.recognize: error mapping', () => {
-  const cases: [string, 'notConfigured' | 'keyRejected' | 'overloaded' | 'badResponse' | 'rejected', number, string][] = [
-    ['AC-30', 'notConfigured', 503, GEMINI_MESSAGES.notConfigured],
-    ['AC-30', 'keyRejected', 502, GEMINI_MESSAGES.keyRejected],
-    ['AC-31', 'overloaded', 503, 'Gemini зараз перевантажений, спробуйте за хвилину'],
-    ['AC-31', 'badResponse', 502, 'Не вдалося розпізнати накладну, спробуйте ще раз'],
-    ['AC-31', 'rejected', 502, 'Не вдалося розпізнати накладну, спробуйте ще раз'],
-  ];
+  const cases: [string, 'notConfigured' | 'keyRejected' | 'overloaded' | 'badResponse' | 'rejected', number, string][] =
+    [
+      ['AC-30', 'notConfigured', 503, GEMINI_MESSAGES.notConfigured],
+      ['AC-30', 'keyRejected', 502, GEMINI_MESSAGES.keyRejected],
+      ['AC-31', 'overloaded', 503, 'Gemini зараз перевантажений, спробуйте за хвилину'],
+      ['AC-31', 'badResponse', 502, 'Не вдалося розпізнати накладну, спробуйте ще раз'],
+      ['AC-31', 'rejected', 502, 'Не вдалося розпізнати накладну, спробуйте ще раз'],
+    ];
 
   it.each(cases)('%s: kind %s -> HTTP %i with the owner text', async (_ac, kind, status, message) => {
     const { run, client } = setup();

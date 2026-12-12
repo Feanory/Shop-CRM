@@ -32,6 +32,8 @@ describe('readXmlSpreadsheet', () => {
 
 describe('decodeEntities', () => {
   it('decodes named and numeric entities, keeping unknown ones', () => {
-    expect(decodeEntities('a &lt;b&gt; &apos;c&apos; &#1058; &#x41; &nbsp; &amp;lt;')).toBe("a <b> 'c' Т A &nbsp; &lt;");
+    expect(decodeEntities('a &lt;b&gt; &apos;c&apos; &#1058; &#x41; &nbsp; &amp;lt;')).toBe(
+      "a <b> 'c' Т A &nbsp; &lt;",
+    );
   });
 });

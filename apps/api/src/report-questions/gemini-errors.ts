@@ -21,8 +21,7 @@ export class GeminiError extends Error {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 // Gemini sends the error either as an object or as an array with one object.
 const findErrorObject = (body: unknown): Record<string, unknown> | undefined => {

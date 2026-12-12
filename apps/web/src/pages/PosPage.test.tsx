@@ -35,8 +35,12 @@ const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/ш
 
 beforeEach(() => {
   vi.mocked(getProductByBarcode).mockReset().mockResolvedValue(soap);
-  vi.mocked(getProducts).mockReset().mockResolvedValue(pageOf([mousse]));
-  vi.mocked(createSale).mockReset().mockResolvedValue(makeSale({ id: 42, total: '100.00', fiscalStatus: 'SKIPPED' }));
+  vi.mocked(getProducts)
+    .mockReset()
+    .mockResolvedValue(pageOf([mousse]));
+  vi.mocked(createSale)
+    .mockReset()
+    .mockResolvedValue(makeSale({ id: 42, total: '100.00', fiscalStatus: 'SKIPPED' }));
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
 });
@@ -275,7 +279,9 @@ describe('PosPage name search', () => {
 
   it('AC-3: brand "kallos" and SKU "kl-205" in another case go to getProducts as typed, only the returned product is shown', async () => {
     const shampoo = makeProduct({ id: 8, name: 'Шампунь Kallos', brand: 'Kallos', sku: 'KL-205', stock: 3 });
-    vi.mocked(getProducts).mockResolvedValueOnce(pageOf([mousse, shampoo])).mockResolvedValueOnce(pageOf([shampoo]));
+    vi.mocked(getProducts)
+      .mockResolvedValueOnce(pageOf([mousse, shampoo]))
+      .mockResolvedValueOnce(pageOf([shampoo]));
     render(<PosPage />);
 
     await search('kallos');
