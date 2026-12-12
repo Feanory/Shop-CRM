@@ -1,12 +1,22 @@
-import { screen, within } from '@testing-library/react';
+import type { RecognizedLine, RecognizeInvoiceResponse } from '@crm/shared';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProduct, getProductByBarcode, getProductFilterOptions, getProducts } from '../api/products';
-import { createReceipt, deleteReceipt, getReceipt, getReceipts, postReceipt, updateReceipt } from '../api/receipts';
+import { ApiError } from '../api/request';
+import {
+  createReceipt,
+  deleteReceipt,
+  getReceipt,
+  getReceipts,
+  postReceipt,
+  recognizeInvoice,
+  updateReceipt,
+} from '../api/receipts';
 import { getSuppliers } from '../api/suppliers';
 import { makeProduct, makeReceipt, makeReceiptSummary, makeSupplier } from '../test/fixtures';
 import { render } from '../test/render';
-import { notifyError, notifySuccess } from '../utils/notify';
+import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
 import { ReceiptsPage } from './ReceiptsPage';
 
 vi.mock('../api/products', () => ({
@@ -21,10 +31,11 @@ vi.mock('../api/receipts', () => ({
   getReceipt: vi.fn(),
   getReceipts: vi.fn(),
   postReceipt: vi.fn(),
+  recognizeInvoice: vi.fn(),
   updateReceipt: vi.fn(),
 }));
 vi.mock('../api/suppliers', () => ({ getSuppliers: vi.fn() }));
-vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn() }));
 
 const soap = makeProduct({ id: 1, name: 'Мило', purchasePrice: '30.00', retailPrice: '50.00' });
 const draftReceipt = makeReceipt({ id: 5, items: [{ ...makeReceipt().items[0], product: soap }] });
@@ -46,6 +57,8 @@ beforeEach(() => {
   vi.mocked(createProduct).mockReset();
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
+  vi.mocked(notifyWarning).mockReset();
+  vi.mocked(recognizeInvoice).mockReset();
 });
 
 const scan = (barcode: string) =>
@@ -173,5 +186,318 @@ describe('ReceiptsPage', () => {
     await scan('999');
 
     await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
+  });
+});
+
+const PENDING_MESSAGE = 'Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»';
+
+const cream = makeProduct({ id: 2, sku: 'C1', name: 'Крем', purchasePrice: '20.00', retailPrice: '99.00' });
+
+const makeRecognized = (overrides: Partial<RecognizedLine>): RecognizedLine => ({
+  itemNo: null,
+  scent: null,
+  type: null,
+  typeUk: null,
+  quantity: 1,
+  unitCost: '10.00',
+  status: 'notFound',
+  product: null,
+  candidates: [],
+  ...overrides,
+});
+
+const memoryLine = makeRecognized({ itemNo: 'A1', quantity: 3, unitCost: '40.82', status: 'memory', product: soap });
+const checkLine = makeRecognized({
+  itemNo: 'B2',
+  scent: 'Rose',
+  type: 'Hand Cream',
+  typeUk: 'Крем',
+  quantity: 2,
+  unitCost: '10.00',
+  status: 'check',
+  product: cream,
+  candidates: [cream],
+});
+const notFoundLine = makeRecognized({
+  itemNo: 'C3',
+  scent: 'Mahogany Teakwood',
+  type: 'Hand Sanitizer',
+  typeUk: 'Антисептик',
+  quantity: 4,
+  unitCost: '12.50',
+});
+const secondNotFoundLine = makeRecognized({
+  itemNo: 'D4',
+  scent: 'Vanilla',
+  type: 'Hand Soap',
+  typeUk: 'Мило',
+  quantity: 7,
+  unitCost: '5.50',
+});
+
+const makeResponse = (lines: RecognizedLine[], overrides: Partial<RecognizeInvoiceResponse> = {}): RecognizeInvoiceResponse => ({
+  invoiceNumber: 'INV-7',
+  note: 'Курс 41,5',
+  brand: 'PocketBac',
+  linesSubtotal: '100.00',
+  expectedTotal: '120.00',
+  warnings: [],
+  lines,
+  ...overrides,
+});
+
+const photo = () => new File(['abc'], 'invoice.png', { type: 'image/png' });
+const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
+const recognizeDialog = () => screen.getByRole('dialog', { name: 'Розпізнати накладну' });
+
+/** New receipt -> open the recognize modal and fill every field, without submitting. */
+const fillRecognizeModal = async () => {
+  render(<ReceiptsPage />);
+  await screen.findByText('Аромат ТОВ');
+  await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Розпізнати накладну' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Розпізнати накладну' });
+  await userEvent.click(within(dialog).getByRole('combobox', { name: /Постачальник/ }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Аромат ТОВ' }));
+  await userEvent.type(within(dialog).getByLabelText(/Курс/), '41,5');
+  await userEvent.type(within(dialog).getByLabelText(/Доставка/), '12,5');
+  await userEvent.upload(fileInput(), [photo()]);
+};
+
+const submitRecognize = () => userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Розпізнати' }));
+
+const recognizeWith = async (response: RecognizeInvoiceResponse) => {
+  vi.mocked(recognizeInvoice).mockResolvedValue(response);
+  await fillRecognizeModal();
+  await submitRecognize();
+  await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+};
+
+const pendingRow = (itemNo: string) => screen.getByText(new RegExp(`Item No ${itemNo}`)).closest('tr') as HTMLElement;
+
+describe('ReceiptsPage invoice recognition', () => {
+  it('AC-1: the "Розпізнати накладну" button opens the recognize modal', async () => {
+    render(<ReceiptsPage />);
+    await screen.findByText('Аромат ТОВ');
+    await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати накладну' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Розпізнати накладну' })).toBeInTheDocument();
+  });
+
+  it('AC-9: sends the form to recognizeInvoice, applies the lines, shows warnings and closes the modal', async () => {
+    const response = makeResponse([memoryLine, checkLine, notFoundLine], { warnings: ['Перше попередження', 'Друге попередження'] });
+    vi.mocked(recognizeInvoice).mockResolvedValue(response);
+    await fillRecognizeModal();
+
+    await submitRecognize();
+
+    await vi.waitFor(() => expect(recognizeInvoice).toHaveBeenCalledTimes(1));
+    expect(recognizeInvoice).toHaveBeenCalledWith(
+      { supplierId: 1, rate: '41,5', delivery: '12,5', files: [{ mimeType: 'image/png', data: 'YWJj' }] },
+      expect.any(AbortSignal),
+    );
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+    // The remembered line is a normal line with the memory badge.
+    expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('3');
+    expect(screen.getByText("З пам'яті")).toBeInTheDocument();
+    // The other two wait for the owner.
+    expect(within(pendingRow('B2')).getByText('Перевірте')).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByText('Не знайдено')).toBeInTheDocument();
+    expect(notifyWarning).toHaveBeenCalledTimes(2);
+    expect(notifyWarning).toHaveBeenCalledWith('Перше попередження');
+    expect(notifyWarning).toHaveBeenCalledWith('Друге попередження');
+    expect(notifySuccess).toHaveBeenCalledWith('Розпізнано рядків: 3');
+    // The invoice number and note come into the empty fields.
+    expect(screen.getByDisplayValue('INV-7')).toBeInTheDocument();
+  });
+
+  it('AC-6: closing the modal while recognizing aborts the request and a late answer changes nothing', async () => {
+    let resolveRequest: (response: RecognizeInvoiceResponse) => void = () => {};
+    vi.mocked(recognizeInvoice).mockReturnValue(
+      new Promise<RecognizeInvoiceResponse>((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    await fillRecognizeModal();
+    await submitRecognize();
+    await vi.waitFor(() => expect(recognizeInvoice).toHaveBeenCalled());
+    const signal = vi.mocked(recognizeInvoice).mock.calls[0][1] as AbortSignal;
+    expect(signal.aborted).toBe(false);
+
+    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Скасувати' }));
+
+    expect(signal.aborted).toBe(true);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+    resolveRequest(makeResponse([memoryLine, notFoundLine], { warnings: ['Пізнє попередження'] }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Item No C3/)).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('INV-7')).not.toBeInTheDocument();
+    expect(notifyWarning).not.toHaveBeenCalled();
+    expect(notifySuccess).not.toHaveBeenCalled();
+    // The button to start again is back, so the draft is still empty.
+    expect(screen.getByRole('button', { name: 'Розпізнати накладну' })).toBeInTheDocument();
+  });
+
+  it('AC-6: an aborted request is not reported as an error', async () => {
+    vi.mocked(recognizeInvoice).mockImplementation(
+      (_body, signal) =>
+        new Promise<RecognizeInvoiceResponse>((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')));
+        }),
+    );
+    await fillRecognizeModal();
+    await submitRecognize();
+    await vi.waitFor(() => expect(recognizeInvoice).toHaveBeenCalled());
+
+    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Скасувати' }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['AC-12', 422, 'Не вдалося розпізнати накладну'],
+    ['AC-30', 502, 'Сервіс розпізнавання тимчасово недоступний'],
+    ['AC-31', 503, 'Розпізнавання не налаштоване'],
+  ])('%s: a %i answer shows the error and keeps the modal open with the values', async (_ac, status, message) => {
+    const error = new ApiError(message, status);
+    vi.mocked(recognizeInvoice).mockRejectedValue(error);
+    await fillRecognizeModal();
+
+    await submitRecognize();
+
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
+    const dialog = recognizeDialog();
+    expect(within(dialog).getByLabelText(/Курс/)).toHaveValue('41,5');
+    expect(within(dialog).getByLabelText(/Доставка/)).toHaveValue('12,5');
+    expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Аромат ТОВ');
+    expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeEnabled();
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Item No/)).not.toBeInTheDocument();
+  });
+
+  it('AC-25: "Створити товар" opens the product form prefilled and the new product fills THAT pending line', async () => {
+    const vanilla = makeProduct({ id: 3, sku: 'V1', name: 'Мило Vanilla', purchasePrice: '5.50', retailPrice: '30.00' });
+    vi.mocked(createProduct).mockResolvedValue(vanilla);
+    await recognizeWith(makeResponse([notFoundLine, secondNotFoundLine]));
+
+    await userEvent.click(within(pendingRow('D4')).getByRole('button', { name: 'Створити товар' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Новий товар' });
+    expect(within(dialog).getByLabelText(/Назва/)).toHaveValue('Мило Vanilla');
+    expect(within(dialog).getByRole('combobox', { name: 'Бренд' })).toHaveValue('PocketBac');
+    expect(within(dialog).getByLabelText(/Закупівельна ціна/)).toHaveValue('5.5');
+
+    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'V1');
+    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '30');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
+
+    await vi.waitFor(() => expect(createProduct).toHaveBeenCalledTimes(1));
+    expect(createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Мило Vanilla',
+        brand: 'PocketBac',
+        purchasePrice: 5.5,
+        invoiceLine: { type: 'Hand Soap', scent: 'Vanilla' },
+      }),
+    );
+    // The product took the quantity and price of the invoice line, not a new line with 1 piece.
+    expect(await screen.findByLabelText('Кількість: Мило Vanilla')).toHaveValue('7');
+    expect(screen.getByLabelText('Ціна закупівлі: Мило Vanilla')).toHaveValue('5.5');
+    expect(screen.queryByText(/Item No D4/)).not.toBeInTheDocument();
+    // The other pending line is untouched.
+    expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Зберегти чернетку', 'save'],
+    ['Провести', 'post'],
+  ])('AC-27: "%s" with pending lines is blocked with an error, no request and no confirm dialog', async (buttonName) => {
+    await recognizeWith(makeResponse([memoryLine, notFoundLine]));
+
+    await userEvent.click(screen.getByRole('button', { name: buttonName }));
+
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(PENDING_MESSAGE));
+    expect(createReceipt).not.toHaveBeenCalled();
+    expect(updateReceipt).not.toHaveBeenCalled();
+    expect(postReceipt).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
+  });
+
+  it('AC-27: "Провести" with only pending lines gives the pending error, not the empty-receipt one', async () => {
+    await recognizeWith(makeResponse([notFoundLine]));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Провести' }));
+
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(PENDING_MESSAGE));
+    expect(notifyError).not.toHaveBeenCalledWith('Додайте хоча б один товар');
+  });
+
+  it('AC-28: after the lines are confirmed, saving sends itemMatches for every Item No', async () => {
+    await recognizeWith(makeResponse([memoryLine, checkLine]));
+    await userEvent.click(within(pendingRow('B2')).getByRole('button', { name: 'Підтвердити' }));
+    await screen.findByLabelText('Кількість: Крем');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Зберегти чернетку' }));
+
+    await vi.waitFor(() => expect(createReceipt).toHaveBeenCalledTimes(1));
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(createReceipt).toHaveBeenCalledWith({
+      supplierId: 1,
+      invoiceNumber: 'INV-7',
+      note: 'Курс 41,5',
+      items: [
+        { productId: 1, quantity: 3, unitCost: 40.82, retailPrice: null },
+        { productId: 2, quantity: 2, unitCost: 10, retailPrice: null },
+      ],
+      itemMatches: [
+        { itemNo: 'A1', productId: 1 },
+        { itemNo: 'B2', productId: 2 },
+      ],
+    });
+  });
+
+  describe('AC-17: the rounding difference is hidden after manual edits', () => {
+    // 3 x 40.82 = 122.46 against an invoice total of 120.00.
+    const differenceText = /Різниця з накладною через округлення: 2,46/;
+
+    it('is shown right after recognition', async () => {
+      await recognizeWith(makeResponse([memoryLine]));
+
+      expect(screen.getByText(differenceText)).toBeInTheDocument();
+    });
+
+    it('is hidden after the quantity is edited by hand', async () => {
+      await recognizeWith(makeResponse([memoryLine]));
+
+      await userEvent.type(screen.getByLabelText('Кількість: Мило'), '0');
+
+      expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('30');
+      expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
+    });
+
+    it('is hidden after a line is deleted', async () => {
+      await recognizeWith(makeResponse([memoryLine, { ...memoryLine, itemNo: 'A9', product: cream }]));
+      expect(screen.getByText(/Різниця з накладною/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByLabelText('Прибрати: Крем'));
+
+      await waitFor(() => expect(screen.queryByLabelText('Кількість: Крем')).not.toBeInTheDocument());
+      expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
+    });
+
+    it('is hidden after a product is added', async () => {
+      await recognizeWith(makeResponse([memoryLine]));
+
+      await userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), '4820000000001{Enter}');
+
+      await vi.waitFor(() => expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('4'));
+      expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
+    });
   });
 });

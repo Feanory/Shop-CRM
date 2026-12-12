@@ -210,7 +210,7 @@ Definition of done: тести кожної дії й умови показу к
 
 ---
 
-### [ ] T-15 ReceiptsPage wiring
+### [x] T-15 ReceiptsPage wiring
 Залежить від: T-12, T-13, T-14 · Закриває: AC-1, AC-6, AC-9, AC-11, AC-12, AC-25, AC-27, AC-30, AC-31 (сторінка)
 Файли: `apps/web/src/pages/ReceiptsPage.tsx` з тестом
 

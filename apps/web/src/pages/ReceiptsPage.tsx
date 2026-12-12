@@ -2,12 +2,22 @@ import type { Product, Receipt, ReceiptStatus, ReceiptSummary } from '@crm/share
 import { Badge, Button, Group, LoadingOverlay, Modal, Paper, Select, Stack, Title } from '@mantine/core';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft, IconPlus } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createProduct, getProductByBarcode, getProductFilterOptions, getProducts } from '../api/products';
-import { createReceipt, deleteReceipt, getReceipt, getReceipts, postReceipt, updateReceipt } from '../api/receipts';
+import {
+  createReceipt,
+  deleteReceipt,
+  getReceipt,
+  getReceipts,
+  postReceipt,
+  recognizeInvoice,
+  updateReceipt,
+} from '../api/receipts';
 import { getSuppliers } from '../api/suppliers';
 import { ProductForm } from '../components/ProductForm';
 import { ReceiptEditor } from '../components/ReceiptEditor';
+import { RecognizeInvoiceModal } from '../components/RecognizeInvoiceModal';
+import type { RecognizeInvoiceValues } from '../components/RecognizeInvoiceModal';
 import { ReceiptsTable } from '../components/ReceiptsTable';
 import { TablePager } from '../components/TablePager';
 import { useLoad } from '../hooks/useLoad';
@@ -15,7 +25,13 @@ import type { NewProduct } from '../types/product';
 import type { ReceiptDraft } from '../types/receipt';
 import { confirmAction } from '../utils/confirm';
 import { formatMoney } from '../utils/money';
-import { notifyError, notifySuccess } from '../utils/notify';
+import { fileToBase64 } from '../utils/fileToBase64';
+import { getInvoiceMimeType } from '../utils/invoiceFiles';
+import { applyRecognition, confirmPendingLine, hideDifference, removePendingLine } from '../utils/invoiceLines';
+import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
+import { pendingLineToFormValues, toProductForPendingLine } from '../utils/pendingProduct';
+import { emptyProductForm } from '../utils/productForm';
+import type { ProductFormValues } from '../utils/productForm';
 import { addLine, draftProblem, draftTotal, emptyReceiptDraft, receiptToDraft, toSaveRequest } from '../utils/receiptDraft';
 import { receiptStatusColor, receiptStatusLabel, receiptStatusOptions } from '../utils/receiptStatus';
 
@@ -30,6 +46,8 @@ interface OpenedReceipt {
   status: ReceiptStatus;
   draft: ReceiptDraft;
 }
+
+const PENDING_MESSAGE = 'Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»';
 
 const newReceipt: OpenedReceipt = { id: null, status: 'DRAFT', draft: emptyReceiptDraft };
 
@@ -51,6 +69,16 @@ export const ReceiptsPage = () => {
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search, SEARCH_DELAY_MS);
   const [productOpened, productModal] = useDisclosure(false);
+  const [recognizeOpened, recognizeModal] = useDisclosure(false);
+  const [recognizing, setRecognizing] = useState(false);
+  /** Aborts the running recognition request when the modal is closed. */
+  const recognizeController = useRef<AbortController | null>(null);
+  /** Brand of the recognized invoice, to prefill new products. */
+  const [invoiceBrand, setInvoiceBrand] = useState('');
+  /** The pending invoice line the product modal creates a product for; null for a normal new product. */
+  const [creatingForKey, setCreatingForKey] = useState<string | null>(null);
+  const [productFormKey, setProductFormKey] = useState(0);
+  const [productInitialValues, setProductInitialValues] = useState<ProductFormValues>(emptyProductForm);
 
   const list = useLoad(
     () => getReceipts({ status: status ?? undefined, page, pageSize }),
@@ -91,17 +119,93 @@ export const ReceiptsPage = () => {
     }
   };
 
-  const handleDraftChange = (draft: ReceiptDraft) => {
-    setOpened((current) => (current ? { ...current, draft } : current));
-  };
-
-  const addProduct = (product: Product) => {
+  const handleDraftChange = (next: ReceiptDraft) => {
     setOpened((current) => {
       if (!current) {
         return current;
       }
-      return { ...current, draft: { ...current.draft, lines: addLine(current.draft.lines, product) } };
+      // Only a manual change of the lines hides the rounding difference, not header edits.
+      if (next.lines !== current.draft.lines) {
+        return { ...current, draft: hideDifference(next) };
+      }
+      return { ...current, draft: next };
     });
+  };
+
+  const changeDraft = (change: (draft: ReceiptDraft) => ReceiptDraft) => {
+    setOpened((current) => (current ? { ...current, draft: change(current.draft) } : current));
+  };
+
+  const addProduct = (product: Product) => {
+    changeDraft((draft) => hideDifference({ ...draft, lines: addLine(draft.lines, product) }));
+  };
+
+  const handleRecognizeClose = () => {
+    recognizeController.current?.abort();
+    recognizeController.current = null;
+    setRecognizing(false);
+    recognizeModal.close();
+  };
+
+  const handleRecognizeSubmit = async (values: RecognizeInvoiceValues, files: File[]) => {
+    const controller = new AbortController();
+    recognizeController.current = controller;
+    setRecognizing(true);
+    try {
+      const encoded = [];
+      for (const file of files) {
+        encoded.push({ mimeType: getInvoiceMimeType(file) as string, data: await fileToBase64(file) });
+      }
+      const response = await recognizeInvoice(
+        { supplierId: values.supplierId, rate: values.rate, delivery: values.delivery, files: encoded },
+        controller.signal,
+      );
+      if (controller.signal.aborted) {
+        return;
+      }
+      changeDraft((draft) => applyRecognition(draft, response, values.supplierId));
+      setInvoiceBrand(response.brand ?? '');
+      for (const warning of response.warnings) {
+        notifyWarning(warning);
+      }
+      notifySuccess(`Розпізнано рядків: ${response.lines.length}`);
+      recognizeController.current = null;
+      setRecognizing(false);
+      recognizeModal.close();
+    } catch (error) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      notifyError(error);
+      recognizeController.current = null;
+      setRecognizing(false);
+    }
+  };
+
+  const handleConfirmPending = (key: string, product: Product) => {
+    changeDraft((draft) => confirmPendingLine(draft, key, product));
+  };
+
+  const handleRemovePending = (key: string) => {
+    changeDraft((draft) => removePendingLine(draft, key));
+  };
+
+  const handleNewProduct = () => {
+    setCreatingForKey(null);
+    setProductInitialValues(emptyProductForm);
+    setProductFormKey((key) => key + 1);
+    productModal.open();
+  };
+
+  const handleCreatePendingProduct = (key: string) => {
+    const pending = opened?.draft.pendingLines.find((line) => line.key === key);
+    if (!pending) {
+      return;
+    }
+    setCreatingForKey(key);
+    setProductInitialValues(pendingLineToFormValues(pending, invoiceBrand));
+    setProductFormKey((current) => current + 1);
+    productModal.open();
   };
 
   const handleScan = async (barcode: string) => {
@@ -114,7 +218,13 @@ export const ReceiptsPage = () => {
 
   const handleCreateProduct = async (product: NewProduct): Promise<boolean> => {
     try {
-      addProduct(await createProduct(product));
+      const pending = opened?.draft.pendingLines.find((line) => line.key === creatingForKey);
+      if (pending) {
+        const created = await createProduct(toProductForPendingLine(product, pending));
+        handleConfirmPending(pending.key, created);
+      } else {
+        addProduct(await createProduct(product));
+      }
       notifySuccess(`Товар «${product.name}» додано в накладну`);
       productModal.close();
       return true;
@@ -137,6 +247,10 @@ export const ReceiptsPage = () => {
     if (!opened) {
       return;
     }
+    if (opened.draft.pendingLines.length > 0) {
+      notifyError(PENDING_MESSAGE);
+      return;
+    }
     const problem = draftProblem(opened.draft);
     if (problem) {
       notifyError(problem);
@@ -156,6 +270,10 @@ export const ReceiptsPage = () => {
 
   const handlePost = async () => {
     if (!opened) {
+      return;
+    }
+    if (opened.draft.pendingLines.length > 0) {
+      notifyError(PENDING_MESSAGE);
       return;
     }
     if (opened.draft.lines.length === 0) {
@@ -262,13 +380,32 @@ export const ReceiptsPage = () => {
             onSearchChange={setSearch}
             searchResults={search.trim() ? (found.data?.items ?? []) : []}
             searchLoading={found.loading}
-            onNewProduct={productModal.open}
+            onNewProduct={handleNewProduct}
+            onRecognize={recognizeModal.open}
+            onConfirmPending={handleConfirmPending}
+            onCreatePendingProduct={handleCreatePendingProduct}
+            onRemovePending={handleRemovePending}
           />
         </Paper>
 
         <Modal opened={productOpened} onClose={productModal.close} title="Новий товар" size="xl">
-          <ProductForm onSubmit={handleCreateProduct} brands={brandNames} categories={categoryNames} />
+          <ProductForm
+            key={productFormKey}
+            initialValues={productInitialValues}
+            onSubmit={handleCreateProduct}
+            brands={brandNames}
+            categories={categoryNames}
+          />
         </Modal>
+
+        <RecognizeInvoiceModal
+          opened={recognizeOpened}
+          suppliers={supplierChoices}
+          defaultSupplierId={opened.draft.supplierId}
+          busy={recognizing}
+          onSubmit={handleRecognizeSubmit}
+          onClose={handleRecognizeClose}
+        />
       </Stack>
     );
   }
