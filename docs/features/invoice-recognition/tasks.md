@@ -75,7 +75,7 @@ Definition of done: результат записано тут під задач
 
 ---
 
-### [ ] T-05 Dedupe, costs and note (Decimal)
+### [x] T-05 Dedupe, costs and note (Decimal)
 Залежить від: T-03 · Закриває: AC-8, AC-9, AC-10, AC-11, AC-13, AC-14, AC-15, AC-16, AC-17 (сервер)
 Файли: нові `apps/api/src/receipts/invoice-recognition/dedupe-lines.ts`, `invoice-costs.ts`, `recognition-note.ts` з тестами
 
