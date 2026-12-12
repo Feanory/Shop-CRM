@@ -14,7 +14,8 @@ code style in [CLAUDE.md](../CLAUDE.md).
    Inline `style` only for the few things no prop covers (e.g. `cursor: 'pointer'` on
    clickable rows, `whiteSpace: 'nowrap'`).
 2. **Feedback goes through `utils/notify.ts`**: `notifySuccess(message)` (green "Готово") and
-   `notifyError(error)` (red "Помилка", text from `errorMessage`). No inline success/error
+   `notifyError(error)` (red "Помилка", text from `errorMessage`), `notifyWarning(message)`
+   (yellow "Увага", 15 s, for things worth checking that are not errors). No inline success/error
    banners. Confirmation dialogs use `confirmAction` from `utils/confirm.tsx`
    (`danger: true` for destructive actions).
 3. **Reuse before you add.** Check the inventory below first. Add a new component only when no
@@ -59,12 +60,14 @@ in `main.tsx`.
 | `MovementsTable` | Stock ledger: date, operation, signed quantity, cost, comment | `movements`, `withProduct?`, `maxHeight?` |
 | `PeriodPicker` | Report period switch (today, 7/30/90 days, this month) | `value`, `onChange` |
 | `ProductCard` | One product: key numbers, edit form, stock operations, history | `product`, `movements`, `movementsLoading`, `brands`, `categories`, `onSave`, `onStockOperation`, `onArchiveToggle` |
+| `PendingInvoiceLines` | Recognized invoice lines waiting for a product: badge «Перевірте» / «Не знайдено», confirm, one search Select per row (candidates, then search results), create, remove | `lines`, `searchKey`, `search`, `onSearchChange(key, text)`, `searchResults`, `searchLoading?`, `onConfirm`, `onCreateProduct`, `onRemove` |
 | `ProductFilters` | Search, brand/category dropdowns, stock/status switches | `values`, `options`, `onChange` |
 | `ProductForm` | Create/edit product form | `onSubmit`, `initialValues?`, `submitLabel?`, `resetOnSuccess?`, `brands?`, `categories?` |
 | `ProductPicker` | Find a product by name or article when there is no barcode | `search`, `onSearchChange`, `results`, `loading?`, `onPick`, `hideStock?` |
 | `ProductsTable` | Product list with sortable columns; row opens the card | `products`, `sort`, `onSortChange`, `onOpen` |
-| `ReceiptEditor` | One goods receipt: supplier, invoice number, adding products, lines | `draft`, `onChange`, `suppliers`, `readOnly?`, `onScan`, `search`, `onSearchChange`, `searchResults`, `searchLoading?`, `onNewProduct` |
-| `ReceiptLinesTable` | Receipt lines: quantity, cost, optional new retail price | `lines`, `readOnly?`, `onChangeLine`, `onRemoveLine` |
+| `ReceiptEditor` | One goods receipt: supplier, invoice number, adding products, lines, recognized lines and the rounding difference | `draft`, `onChange`, `suppliers`, `readOnly?`, `onScan`, `search`, `onSearchChange`, `searchResults`, `searchLoading?`, `onNewProduct`, `onRecognize?`, `onConfirmPending?`, `onCreatePendingProduct?`, `onRemovePending?`, `pendingSearchKey?`, `pendingSearch?`, `onPendingSearchChange?`, `pendingSearchResults?`, `pendingSearchLoading?` |
+| `ReceiptLinesTable` | Receipt lines: quantity, cost, optional new retail price; badge «З пам'яті» for lines matched from memory | `lines`, `readOnly?`, `onChangeLine`, `onRemoveLine` |
+| `RecognizeInvoiceModal` | Invoice recognition form: supplier, rate, delivery in $, up to 10 images or one PDF | `opened`, `suppliers`, `defaultSupplierId`, `busy`, `onSubmit`, `onClose` |
 | `ReceiptsTable` | Receipts list, newest first | `receipts`, `onOpen` |
 | `ReportTable` | Generic report table with optional totals row | `rows`, `columns`, `rowKey`, `emptyText`, `maxHeight?` |
 | `SalesByDayChart` | Revenue and gross profit per day (bar chart) | `days` |
