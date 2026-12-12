@@ -46,7 +46,9 @@ export const sendTelegramAlert = async (
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: telegram.chatId, text, disable_web_page_preview: true }),
     });
-    if (!response.ok) {
+    if (response.ok) {
+      log('Telegram alert delivered');
+    } else {
       log(`Telegram alert was not delivered: HTTP ${response.status}`);
     }
   } catch {

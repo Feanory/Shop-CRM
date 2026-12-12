@@ -1,6 +1,6 @@
 # Задачі: Лог вебхука сповіщень про помилки
 
-### [ ] T-01 Log rejected alert requests and delivered alerts
+### [x] T-01 Log rejected alert requests and delivered alerts
 Залежить від: — · Закриває: AC-1, AC-2
 Файли: apps/api/src/error-tracking/alerts.controller.ts, apps/api/src/error-tracking/telegram-alerts.ts і їхні тести
 Контекст (скопійовано, з джерелом):

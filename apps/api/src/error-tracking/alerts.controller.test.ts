@@ -124,6 +124,20 @@ describe('AlertsController (HTTP)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('AC-1: a wrong secret logs exactly one line "Alert rejected: wrong secret" without the given or the configured secret', async () => {
+    await start(withTelegram);
+    const given = 'wrong-given-secret-value';
+
+    const response = await post(given);
+
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('Alert rejected: wrong secret');
+    expect(logged()).not.toContain(given);
+    expect(logged()).not.toContain(SECRET);
+  });
+
   it('AC-21: a secret of another length answers 404 (no exception from the constant-time compare)', async () => {
     await start(withTelegram);
 
