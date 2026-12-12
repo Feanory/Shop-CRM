@@ -202,7 +202,7 @@ export const ReceiptsPage = () => {
 
   const handleRemovePending = (key: string) => {
     setPendingSearch({ key: null, text: '' });
-    changeDraft((draft) => removePendingLine(draft, key));
+    changeDraft((draft) => hideDifference(removePendingLine(draft, key)));
   };
 
   const handleNewProduct = () => {

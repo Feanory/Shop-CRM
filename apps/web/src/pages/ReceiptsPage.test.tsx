@@ -551,6 +551,16 @@ describe('ReceiptsPage invoice recognition', () => {
       expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
     });
 
+    it('is hidden after a pending line is removed with "Видалити"', async () => {
+      await recognizeWith(makeResponse([memoryLine, notFoundLine]));
+      expect(screen.getByText(/Різниця з накладною через округлення/)).toBeInTheDocument();
+
+      await userEvent.click(within(pendingRow('C3')).getByRole('button', { name: 'Видалити' }));
+
+      await waitFor(() => expect(screen.queryByText(/Item No C3/)).not.toBeInTheDocument());
+      expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
+    });
+
     it('is hidden after a product is added', async () => {
       await recognizeWith(makeResponse([memoryLine]));
 

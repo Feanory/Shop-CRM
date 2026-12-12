@@ -273,7 +273,7 @@ Definition of done: тест сторінки: розпізнавання з п�
 Контекст: [review.md, ітерація 1, зауваження 2] У `it.each` (рядок ~378) перевірка `toBeEnabled()` іде поза `waitFor`; `setRecognizing(false)` виконується після `notifyError`, тож кнопка іноді ще в `loading`.
 Definition of done: перевірки стану вікна всередині `waitFor`; файл проходить 10 запусків поспіль.
 
-### [ ] T-21 (review 1.3) Removing a pending line hides the rounding difference
+### [x] T-21 (review 1.3) Removing a pending line hides the rounding difference
 Залежить від: T-15 · Закриває: AC-17
 Файли: `apps/web/src/pages/ReceiptsPage.tsx` з тестом
 Контекст: [review.md, ітерація 1, зауваження 3] `handleRemovePending` не викликає `hideDifference`; після «Видалити» рядок різниці показує всю суму видаленого рядка. За ux-flow видалення рядка ставить `differenceVisible: false`.
