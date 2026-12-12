@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 
@@ -28,6 +29,12 @@ export class ReceiptLineDto {
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) retailPrice?: number | null;
 }
 
+/** A supplier item number confirmed for a product; remembered for the supplier when the receipt is saved. */
+export class ItemMatchDto {
+  @IsString() @MinLength(1) @MaxLength(40) itemNo: string;
+  @IsInt() productId: number;
+}
+
 /** Body of POST /receipts and PUT /receipts/:id: the whole draft, lines included. */
 export class SaveReceiptDto {
   @IsOptional() @IsInt() supplierId?: number | null;
@@ -35,6 +42,8 @@ export class SaveReceiptDto {
   @IsOptional() @IsString() @MaxLength(1000) note?: string | null;
   @IsArray() @ArrayMaxSize(MAX_RECEIPT_LINES) @ValidateNested({ each: true }) @Type(() => ReceiptLineDto)
   items: ReceiptLineDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_RECEIPT_LINES) @ValidateNested({ each: true }) @Type(() => ItemMatchDto)
+  itemMatches?: ItemMatchDto[];
 }
 
 /** GET /receipts query string. Numbers arrive as strings, hence @Type. */

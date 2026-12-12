@@ -63,21 +63,27 @@ export class ReceiptsService {
   /** Saves a new draft. Stock is not touched until the receipt is posted. */
   async create(dto: SaveReceiptDto) {
     await this.checkReferences(dto);
-    return this.prisma.receipt.create({
-      data: {
-        supplierId: dto.supplierId ?? null,
-        invoiceNumber: dto.invoiceNumber ?? null,
-        note: dto.note ?? null,
-        total: receiptTotal(dto.items),
-        items: { create: dto.items.map(toItemData) },
-      },
-      include: WITH_DETAILS,
+    this.checkItemMatches(dto);
+    return this.prisma.$transaction(async (tx) => {
+      const receipt = await tx.receipt.create({
+        data: {
+          supplierId: dto.supplierId ?? null,
+          invoiceNumber: dto.invoiceNumber ?? null,
+          note: dto.note ?? null,
+          total: receiptTotal(dto.items),
+          items: { create: dto.items.map(toItemData) },
+        },
+        include: WITH_DETAILS,
+      });
+      await this.saveItemMatches(tx, dto);
+      return receipt;
     });
   }
 
   /** Replaces a draft: header and all lines. A posted receipt cannot be changed. */
   async update(id: number, dto: SaveReceiptDto) {
     await this.checkReferences(dto);
+    this.checkItemMatches(dto);
     return this.prisma.$transaction(async (tx) => {
       // The status condition makes the check and the change one atomic step.
       const changed = await tx.receipt.updateMany({
@@ -96,6 +102,7 @@ export class ReceiptsService {
       await tx.receiptItem.createMany({
         data: dto.items.map((item) => ({ ...toItemData(item), receiptId: id })),
       });
+      await this.saveItemMatches(tx, dto);
       return tx.receipt.findUniqueOrThrow({ where: { id }, include: WITH_DETAILS });
     });
   }
@@ -210,6 +217,31 @@ export class ReceiptsService {
       if (!foundIds.has(productId)) {
         throw new NotFoundException(`Product ${productId} not found`);
       }
+    }
+  }
+
+  /** Every remembered product must be one of the receipt lines. */
+  private checkItemMatches(dto: SaveReceiptDto) {
+    const lineProductIds = new Set(dto.items.map((item) => item.productId));
+    for (const match of dto.itemMatches ?? []) {
+      if (!lineProductIds.has(match.productId)) {
+        throw new BadRequestException("Товар з пам'яті зіставлень не входить у прихід");
+      }
+    }
+  }
+
+  /** Remembers supplier item numbers for products; skipped when the receipt has no supplier. */
+  private async saveItemMatches(tx: Prisma.TransactionClient, dto: SaveReceiptDto) {
+    const supplierId = dto.supplierId;
+    if (!supplierId) {
+      return;
+    }
+    for (const match of dto.itemMatches ?? []) {
+      await tx.supplierItemMatch.upsert({
+        where: { supplierId_itemNo: { supplierId, itemNo: match.itemNo } },
+        create: { supplierId, itemNo: match.itemNo, productId: match.productId },
+        update: { productId: match.productId },
+      });
     }
   }
 

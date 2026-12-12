@@ -131,7 +131,7 @@ Definition of done: unit-тести DTO і обробника помилок; in
 
 ---
 
-### [ ] T-09 Save item matches with the receipt
+### [x] T-09 Save item matches with the receipt
 Залежить від: T-01 · Закриває: AC-28, AC-29
 Файли: `apps/api/src/receipts/receipts.dto.ts`, `receipts.service.ts` з тестами; `apps/api/src/receipts/receipts.int.test.ts` (або новий `item-matches.int.test.ts`)
 
