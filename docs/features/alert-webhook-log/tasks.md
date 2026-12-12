@@ -11,7 +11,7 @@
 Чек-ліст: без секретів, токена й даних сповіщення в лозі · контракт маршруту не змінюється · `@Public()` лишається
 Definition of done: `alerts.controller.test.ts` перевіряє рядок для неправильного секрету (і що в ньому немає секрету); `telegram-alerts.test.ts` перевіряє рядок про доставку замість «does not log on success».
 
-### [ ] T-02 (review 1.1) Separate log line when the alert secret is not set
+### [x] T-02 (review 1.1) Separate log line when the alert secret is not set
 Залежить від: T-01 · Закриває: AC-3
 Файли: apps/api/src/error-tracking/alerts.controller.ts і його тест
 Контекст (скопійовано, з джерелом):

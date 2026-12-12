@@ -184,6 +184,20 @@ describe('AlertsController (HTTP)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('AC-3: an empty configured secret answers 404, sends nothing and logs exactly one "not set" line without the given path value', async () => {
+    await start(noSecret);
+    const given = 'some-given-path-value';
+
+    const response = await post(given);
+
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('Alert rejected: ERROR_ALERT_SECRET is not set');
+    expect(logged()).not.toContain(given);
+    expect(logged()).not.toContain('wrong secret');
+  });
+
   it('AC-23: Telegram not configured answers 200, sends nothing and logs «Telegram alerts are off»', async () => {
     await start(withoutTelegram);
 

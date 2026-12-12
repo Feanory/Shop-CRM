@@ -28,7 +28,11 @@ export class AlertsController {
   @Post('alerts/:secret')
   @HttpCode(200)
   async receive(@Param('secret') secret: string, @Body() body: unknown): Promise<void> {
-    if (this.config.secret === '' || !sameSecret(secret, this.config.secret)) {
+    if (this.config.secret === '') {
+      this.log('Alert rejected: ERROR_ALERT_SECRET is not set');
+      throw new NotFoundException();
+    }
+    if (!sameSecret(secret, this.config.secret)) {
       this.log('Alert rejected: wrong secret');
       throw new NotFoundException();
     }
