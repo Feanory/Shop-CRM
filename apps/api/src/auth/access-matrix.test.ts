@@ -29,7 +29,7 @@ const rows: Row[] = [
   { route: 'GET /products/:id', controller: ProductsController, handler: 'get', seller: 'allowed' },
   { route: 'GET /products/barcode/:code', controller: ProductsController, handler: 'byBarcode', seller: 'allowed' },
   { route: 'GET /products/:id/movements', controller: ProductsController, handler: 'movements', seller: 'allowed' },
-  { route: 'POST /products', controller: ProductsController, handler: 'create', seller: 'allowed', forbids: { body: ['purchasePrice'] } },
+  { route: 'POST /products', controller: ProductsController, handler: 'create', seller: 'allowed', forbids: { body: ['purchasePrice', 'invoiceLine'] } },
   { route: 'PATCH /products/:id', controller: ProductsController, handler: 'update', seller: 'allowed', forbids: { body: ['purchasePrice'] } },
   { route: 'POST /products/:id/write-off', controller: ProductsController, handler: 'writeOff', seller: 'allowed' },
   { route: 'POST /products/:id/inventory', controller: ProductsController, handler: 'inventory', seller: 'owner' },
@@ -41,6 +41,7 @@ const rows: Row[] = [
   { route: 'PUT /receipts/:id', controller: ReceiptsController, handler: 'update', seller: 'owner' },
   { route: 'DELETE /receipts/:id', controller: ReceiptsController, handler: 'remove', seller: 'owner' },
   { route: 'POST /receipts/:id/post', controller: ReceiptsController, handler: 'post', seller: 'owner' },
+  { route: 'POST /receipts/recognize', controller: ReceiptsController, handler: 'recognize', seller: 'owner' },
 
   { route: 'GET /stocktakes', controller: StocktakesController, handler: 'list', seller: 'owner' },
   { route: 'GET /stocktakes/:id', controller: StocktakesController, handler: 'get', seller: 'owner' },
@@ -134,6 +135,13 @@ describe('MCP access', () => {
     ['ReportsController', ReportsController],
   ])('%s stays readable for MCP (no @NoMcp())', (_name, controller) => {
     expect(reflector.get(NO_MCP_KEY, controller)).toBeUndefined();
+  });
+});
+
+describe('invoice recognition access', () => {
+  it('AC-2: POST /receipts/recognize (recognize) is @NoMcp()', () => {
+    const handler = (ReceiptsController.prototype as unknown as Record<string, () => unknown>).recognize;
+    expect(reflector.getAllAndOverride(NO_MCP_KEY, [handler, ReceiptsController])).toBe(true);
   });
 });
 

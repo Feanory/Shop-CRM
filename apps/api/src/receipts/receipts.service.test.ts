@@ -30,6 +30,9 @@ function createPrismaMock() {
     stockMovement: {
       create: vi.fn(),
     },
+    supplierItemMatch: {
+      upsert: vi.fn(),
+    },
     // Interactive form: runs the callback with the same mock, as if it were the transaction client.
     // Batch form: resolves the array of already started queries.
     $transaction: vi.fn((arg: unknown) => {
@@ -238,5 +241,129 @@ describe('ReceiptsService', () => {
       NotFoundException,
     );
     expect(prisma.receipt.create).not.toHaveBeenCalled();
+  });
+
+  describe('item matches', () => {
+    const items = [
+      { productId: 1, quantity: 5, unitCost: 40 },
+      { productId: 2, quantity: 3, unitCost: 10 },
+    ];
+    const upsertedPairs = () =>
+      prisma.supplierItemMatch.upsert.mock.calls.map(([args]) => ({
+        where: args.where,
+        productId: args.update.productId,
+        createdWith: args.create,
+      }));
+
+    beforeEach(() => {
+      prisma.supplier.findUnique.mockResolvedValue({ id: 7 });
+      prisma.product.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }]);
+      prisma.receipt.create.mockResolvedValue({ id: 5 });
+      prisma.receipt.updateMany.mockResolvedValue({ count: 1 });
+      prisma.receipt.findUniqueOrThrow.mockResolvedValue({ id: 5 });
+    });
+
+    it('AC-28: create runs in one transaction and upserts a pair per Item No for the receipt supplier', async () => {
+      await service.create({
+        supplierId: 7,
+        items,
+        itemMatches: [
+          { itemNo: '028004921', productId: 1 },
+          { itemNo: '028038204', productId: 1 },
+          { itemNo: 'B-2', productId: 2 },
+        ],
+      });
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(prisma.receipt.create).toHaveBeenCalledTimes(1);
+      expect(upsertedPairs()).toEqual([
+        {
+          where: { supplierId_itemNo: { supplierId: 7, itemNo: '028004921' } },
+          productId: 1,
+          createdWith: { supplierId: 7, itemNo: '028004921', productId: 1 },
+        },
+        {
+          where: { supplierId_itemNo: { supplierId: 7, itemNo: '028038204' } },
+          productId: 1,
+          createdWith: { supplierId: 7, itemNo: '028038204', productId: 1 },
+        },
+        {
+          where: { supplierId_itemNo: { supplierId: 7, itemNo: 'B-2' } },
+          productId: 2,
+          createdWith: { supplierId: 7, itemNo: 'B-2', productId: 2 },
+        },
+      ]);
+    });
+
+    it('AC-28: update upserts the pairs for the supplier of the saved receipt', async () => {
+      await service.update(5, { supplierId: 7, items, itemMatches: [{ itemNo: 'A-1', productId: 2 }] });
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+      expect(upsertedPairs()).toEqual([
+        {
+          where: { supplierId_itemNo: { supplierId: 7, itemNo: 'A-1' } },
+          productId: 2,
+          createdWith: { supplierId: 7, itemNo: 'A-1', productId: 2 },
+        },
+      ]);
+    });
+
+    it('AC-28: a receipt without a supplier writes no pairs', async () => {
+      await service.create({ supplierId: null, items, itemMatches: [{ itemNo: 'A-1', productId: 1 }] });
+      await service.update(5, { items, itemMatches: [{ itemNo: 'A-1', productId: 1 }] });
+
+      expect(prisma.supplierItemMatch.upsert).not.toHaveBeenCalled();
+      expect(prisma.receipt.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('AC-28: rejects a pair whose product is not among the items, and saves nothing', async () => {
+      const itemMatches = [{ itemNo: 'A-1', productId: 3 }];
+
+      await expect(service.create({ supplierId: 7, items, itemMatches })).rejects.toThrow(
+        new BadRequestException("Товар з пам'яті зіставлень не входить у прихід"),
+      );
+      await expect(service.update(5, { supplierId: 7, items, itemMatches })).rejects.toThrow(BadRequestException);
+
+      expect(prisma.receipt.create).not.toHaveBeenCalled();
+      expect(prisma.receipt.updateMany).not.toHaveBeenCalled();
+      expect(prisma.supplierItemMatch.upsert).not.toHaveBeenCalled();
+    });
+
+    it('AC-28: an error while writing a pair rejects the save with that error', async () => {
+      prisma.supplierItemMatch.upsert.mockRejectedValue(new Error('db down'));
+
+      await expect(
+        service.create({ supplierId: 7, items, itemMatches: [{ itemNo: 'A-1', productId: 1 }] }),
+      ).rejects.toThrow('db down');
+    });
+
+    it('without itemMatches nothing is written to the memory', async () => {
+      await service.create({ supplierId: 7, items });
+      await service.update(5, { supplierId: 7, items, itemMatches: [] });
+
+      expect(prisma.supplierItemMatch.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assertActiveSupplier', () => {
+    it('passes for an active supplier', async () => {
+      prisma.supplier.findUnique.mockResolvedValue({ id: 3, isActive: true });
+      await expect(service.assertActiveSupplier(3)).resolves.toBeUndefined();
+      expect(prisma.supplier.findUnique).toHaveBeenCalledWith({ where: { id: 3 } });
+    });
+
+    it('rejects an archived supplier with 400', async () => {
+      prisma.supplier.findUnique.mockResolvedValue({ id: 3, isActive: false });
+      const error = await service.assertActiveSupplier(3).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+    });
+
+    it('rejects a missing supplier with 400', async () => {
+      prisma.supplier.findUnique.mockResolvedValue(null);
+      const error = await service.assertActiveSupplier(99).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+    });
   });
 });

@@ -263,3 +263,114 @@ describe('createGeminiClient models and fallbackMayHelp', () => {
     expect((error as GeminiError).fallbackMayHelp).toBe(false);
   });
 });
+
+const kindOf = async (promise: Promise<unknown>) => {
+  const error = await promise.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(GeminiError);
+  return (error as GeminiError).kind;
+};
+
+describe('createGeminiClient GeminiError.kind', () => {
+  it('AC-30: an empty key is notConfigured, message unchanged', async () => {
+    const { call } = setup(vi.fn(), { apiKey: '', model: 'gemini-3.8-flash', keyStatus: 'missing' });
+    expect(await kindOf(call())).toBe('notConfigured');
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.notConfigured });
+  });
+
+  it('AC-30: a key with spaces is keyRejected, message unchanged, no fetch', async () => {
+    const fetchMock = vi.fn();
+    const { call } = setup(fetchMock, { apiKey: 'a b', model: 'gemini-3.8-flash', keyStatus: 'malformed' });
+    expect(await kindOf(call())).toBe('keyRejected');
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.keyRejected });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])('AC-30: HTTP %i is keyRejected', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    expect(await kindOf(call())).toBe('keyRejected');
+  });
+
+  it('AC-30: 400 with API_KEY_INVALID is keyRejected', async () => {
+    const body = [{ error: { code: 400, status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }];
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(400, body)));
+    expect(await kindOf(call())).toBe('keyRejected');
+  });
+
+  it.each([429, 500, 502, 503, 504])('AC-31: HTTP %i is overloaded', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    expect(await kindOf(call())).toBe('overloaded');
+  });
+
+  it('AC-31: a network failure is overloaded', async () => {
+    const { call } = setup(vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    expect(await kindOf(call())).toBe('overloaded');
+  });
+
+  it('AC-31: a timeout (aborted signal) is overloaded', async () => {
+    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason));
+      }),
+    );
+    const controller = new AbortController();
+    const { call } = setup(fetchMock);
+    const pending = call(controller.signal);
+    controller.abort(new DOMException('timeout', 'TimeoutError'));
+    expect(await kindOf(pending)).toBe('overloaded');
+  });
+
+  it('AC-31: a 200 response whose body is not JSON is badResponse, message unchanged', async () => {
+    const { call } = setup(vi.fn().mockResolvedValue(new Response('<html>oops</html>', { status: 200 })));
+    expect(await kindOf(call())).toBe('badResponse');
+    await expect(call()).rejects.toMatchObject({ message: GEMINI_MESSAGES.unavailable });
+  });
+
+  it.each([400, 404, 409, 413, 422])('AC-31: HTTP %i without a key reason is rejected', async (status) => {
+    const { call } = setup(vi.fn().mockResolvedValue(jsonResponse(status, { error: {} })));
+    expect(await kindOf(call())).toBe('rejected');
+  });
+
+  it('AC-31: a 404 with a non-JSON body is rejected', async () => {
+    const { call } = setup(vi.fn().mockResolvedValue(new Response('<html>nope</html>', { status: 404 })));
+    expect(await kindOf(call())).toBe('rejected');
+  });
+
+  it('keeps fallbackMayHelp unchanged next to kind (429 true, 401 false)', async () => {
+    const overloaded = setup(vi.fn().mockResolvedValue(jsonResponse(429, { error: {} })));
+    await expect(overloaded.call()).rejects.toMatchObject({ kind: 'overloaded', fallbackMayHelp: true });
+    const rejectedKey = setup(vi.fn().mockResolvedValue(jsonResponse(401, { error: {} })));
+    await expect(rejectedKey.call()).rejects.toMatchObject({ kind: 'keyRejected', fallbackMayHelp: false });
+  });
+});
+
+describe('createGeminiClient responseFormat', () => {
+  const responseFormat = {
+    type: 'text',
+    mime_type: 'application/json',
+    schema: { type: 'object', properties: { header: { type: 'object' } } },
+  };
+
+  it('AC-31: sends response_format in the body when responseFormat is passed', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { client } = setup(fetchMock);
+    await client.createInteraction({
+      model: okConfig.model,
+      input,
+      tools: [],
+      systemInstruction: 'S',
+      responseFormat,
+      signal: new AbortController().signal,
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.response_format).toEqual(responseFormat);
+    expect(body.store).toBe(false);
+    expect(body.generation_config).toEqual({ thinking_level: 'low' });
+  });
+
+  it('AC-31: has no response_format key when responseFormat is not passed', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { steps: [] }));
+    const { call } = setup(fetchMock);
+    await call();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('response_format');
+  });
+});

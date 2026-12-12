@@ -1,10 +1,12 @@
 import type { Product, Supplier } from '@crm/shared';
 import { Button, Group, Select, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { IconFileInvoice, IconPlus } from '@tabler/icons-react';
 import type { ReceiptDraft } from '../types/receipt';
+import { invoiceDifference } from '../utils/invoiceLines';
 import { formatMoney } from '../utils/money';
 import { addLine, draftTotal, removeLine, updateLine, type ReceiptLineChanges } from '../utils/receiptDraft';
 import { BarcodeForm } from './BarcodeForm';
+import { PendingInvoiceLines } from './PendingInvoiceLines';
 import { ProductPicker } from './ProductPicker';
 import { ReceiptLinesTable } from './ReceiptLinesTable';
 
@@ -22,6 +24,16 @@ interface ReceiptEditorProps {
   searchLoading?: boolean;
   /** Opens the "new product" form for goods that are not in the catalog yet. */
   onNewProduct: () => void;
+  /** Opens invoice recognition; the button shows on an empty receipt. */
+  onRecognize?: () => void;
+  pendingSearchKey?: string | null;
+  pendingSearch?: string;
+  onPendingSearchChange?: (key: string, text: string) => void;
+  pendingSearchResults?: Product[];
+  pendingSearchLoading?: boolean;
+  onConfirmPending?: (key: string, product: Product) => void;
+  onCreatePendingProduct?: (key: string) => void;
+  onRemovePending?: (key: string) => void;
 }
 
 /** Form of one goods receipt: supplier, invoice number, ways to add products and the lines. */
@@ -36,7 +48,20 @@ export const ReceiptEditor = ({
   searchResults,
   searchLoading = false,
   onNewProduct,
+  onRecognize,
+  pendingSearchKey = null,
+  pendingSearch = '',
+  onPendingSearchChange = () => {},
+  pendingSearchResults = [],
+  pendingSearchLoading = false,
+  onConfirmPending = () => {},
+  onCreatePendingProduct = () => {},
+  onRemovePending = () => {},
 }: ReceiptEditorProps) => {
+  const showRecognize =
+    onRecognize !== undefined && !readOnly && draft.lines.length === 0 && draft.pendingLines.length === 0;
+  const difference = invoiceDifference(draft);
+
   const supplierOptions = suppliers.map((supplier) => ({ value: String(supplier.id), label: supplier.name }));
 
   const handleSupplierChange = (value: string | null) => {
@@ -103,12 +128,36 @@ export const ReceiptEditor = ({
         </Stack>
       )}
 
+      {showRecognize && (
+        <Group>
+          <Button variant="light" leftSection={<IconFileInvoice size={18} />} onClick={onRecognize}>
+            Розпізнати накладну
+          </Button>
+        </Group>
+      )}
+
+      {draft.pendingLines.length > 0 && (
+        <PendingInvoiceLines
+          lines={draft.pendingLines}
+          searchKey={pendingSearchKey}
+          search={pendingSearch}
+          onSearchChange={onPendingSearchChange}
+          searchResults={pendingSearchResults}
+          searchLoading={pendingSearchLoading}
+          onConfirm={onConfirmPending}
+          onCreateProduct={onCreatePendingProduct}
+          onRemove={onRemovePending}
+        />
+      )}
+
       <ReceiptLinesTable
         lines={draft.lines}
         readOnly={readOnly}
         onChangeLine={handleChangeLine}
         onRemoveLine={handleRemoveLine}
       />
+
+      {difference !== null && <Text c="dimmed">Різниця з накладною через округлення: {difference}</Text>}
 
       <Group justify="flex-end" gap="xs">
         <Text c="dimmed">Позицій: {draft.lines.length}</Text>

@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReceipt, deleteReceipt, getReceipt, getReceipts, postReceipt, updateReceipt } from './receipts';
+import {
+  createReceipt,
+  deleteReceipt,
+  getReceipt,
+  getReceipts,
+  postReceipt,
+  recognizeInvoice,
+  updateReceipt,
+} from './receipts';
 import { request } from './request';
 
 vi.mock('./request', () => ({ request: vi.fn() }));
@@ -44,5 +52,33 @@ describe('receipts api', () => {
 
     expect(request).toHaveBeenCalledWith('/receipts/7', { method: 'DELETE' });
     expect(request).toHaveBeenCalledWith('/receipts/7/post', { method: 'POST' });
+  });
+
+  it('createReceipt and updateReceipt send itemMatches when present', () => {
+    const withMatches = { ...draft, itemMatches: [{ itemNo: 'A-1', productId: 1 }] };
+
+    createReceipt(withMatches);
+    updateReceipt(7, withMatches);
+
+    expect(request).toHaveBeenCalledWith('/receipts', { method: 'POST', body: JSON.stringify(withMatches) });
+    expect(request).toHaveBeenCalledWith('/receipts/7', { method: 'PUT', body: JSON.stringify(withMatches) });
+  });
+
+  it('AC-4: recognizeInvoice posts the invoice body to /receipts/recognize and passes the abort signal', () => {
+    const body = {
+      supplierId: 1,
+      rate: '41,5',
+      delivery: '100',
+      files: [{ mimeType: 'image/jpeg', data: 'aGVsbG8=' }],
+    };
+    const controller = new AbortController();
+
+    recognizeInvoice(body, controller.signal);
+
+    expect(request).toHaveBeenCalledWith('/receipts/recognize', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
   });
 });

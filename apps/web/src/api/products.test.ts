@@ -69,6 +69,24 @@ describe('products api', () => {
     expect(request).toHaveBeenCalledWith('/products/3', { method: 'PATCH', body: '{"isActive":false}' });
   });
 
+  it('createProduct sends invoiceLine when present', () => {
+    const product = {
+      sku: 'A1',
+      name: 'Мило',
+      barcode: null,
+      brand: null,
+      category: null,
+      retailPrice: 50,
+      minStock: 0,
+      scentNotes: [],
+      invoiceLine: { type: 'Body Mist', scent: 'Rose' },
+    };
+
+    createProduct(product);
+
+    expect(request).toHaveBeenCalledWith('/products', { method: 'POST', body: JSON.stringify(product) });
+  });
+
   it('stock operations post to their endpoints', () => {
     receiveProduct(3, 5, 40, 'накладна 12');
     writeOffProduct(3, 2, 'Брак');

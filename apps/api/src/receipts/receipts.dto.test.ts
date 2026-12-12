@@ -36,6 +36,41 @@ describe('SaveReceiptDto', () => {
   });
 });
 
+describe('SaveReceiptDto itemMatches', () => {
+  const items = [{ productId: 1, quantity: 1, unitCost: 5 }];
+  const withMatches = (itemMatches: unknown) => ({ items, itemMatches });
+
+  it('AC-28: accepts item matches with an itemNo of 1-40 characters and an integer productId', () => {
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: '028004921', productId: 1 }]))).toEqual([]);
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: 'x', productId: 1 }]))).toEqual([]);
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: 'x'.repeat(40), productId: 1 }]))).toEqual([]);
+  });
+
+  it('accepts a body without itemMatches', () => {
+    expect(invalidFields(SaveReceiptDto, { items })).toEqual([]);
+  });
+
+  it('rejects an empty or 41-character itemNo', () => {
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: '', productId: 1 }]))).toEqual(['itemMatches']);
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: 'x'.repeat(41), productId: 1 }]))).toEqual([
+      'itemMatches',
+    ]);
+  });
+
+  it('rejects a missing itemNo, a non-integer productId and a non-array value', () => {
+    expect(invalidFields(SaveReceiptDto, withMatches([{ productId: 1 }]))).toEqual(['itemMatches']);
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: 'a', productId: 1.5 }]))).toEqual(['itemMatches']);
+    expect(invalidFields(SaveReceiptDto, withMatches([{ itemNo: 'a', productId: '1' }]))).toEqual(['itemMatches']);
+    expect(invalidFields(SaveReceiptDto, withMatches('nope'))).toEqual(['itemMatches']);
+  });
+
+  it('allows up to 1000 pairs and rejects 1001', () => {
+    const pairs = (count: number) => Array.from({ length: count }, (_, i) => ({ itemNo: `n${i}`, productId: 1 }));
+    expect(invalidFields(SaveReceiptDto, withMatches(pairs(1000)))).toEqual([]);
+    expect(invalidFields(SaveReceiptDto, withMatches(pairs(1001)))).toEqual(['itemMatches']);
+  });
+});
+
 describe('ListReceiptsQueryDto', () => {
   it('turns query-string numbers into numbers', () => {
     const query = plainToInstance(ListReceiptsQueryDto, { page: '2', pageSize: '20', status: 'DRAFT' });

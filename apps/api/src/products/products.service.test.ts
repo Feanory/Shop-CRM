@@ -17,6 +17,7 @@ function createPrismaMock() {
       updateMany: vi.fn(),
       fields: { minStock: { name: 'minStock' } },
     },
+    productTypeTranslation: { upsert: vi.fn() },
     stockMovement: {
       create: vi.fn(),
       findMany: vi.fn(),
@@ -173,6 +174,47 @@ describe('ProductsService', () => {
     expect(prisma.product.create).toHaveBeenCalledWith({
       data: { sku: 'A1', name: 'Rose oil', retailPrice: 100, scentNotes: ['rose'] },
     });
+  });
+
+  it('AC-26: create strips invoiceLine before product.create and remembers the translation in the same transaction', async () => {
+    prisma.product.create.mockResolvedValue({ id: 5 });
+
+    await service.create({
+      sku: 'A1',
+      name: 'Санітайзер Mahogany Teakwood',
+      retailPrice: 100,
+      invoiceLine: { type: ' PocketBac  Hand Sanitizer ', scent: 'Mahogany Teakwood' },
+    });
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    const data = prisma.product.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('invoiceLine');
+    expect(data).toMatchObject({ sku: 'A1', name: 'Санітайзер Mahogany Teakwood' });
+    expect(prisma.productTypeTranslation.upsert).toHaveBeenCalledTimes(1);
+    const args = prisma.productTypeTranslation.upsert.mock.calls[0][0];
+    expect(args.where).toEqual({ source: 'pocketbac hand sanitizer' });
+    expect(args.create).toEqual({ source: 'pocketbac hand sanitizer', target: 'Санітайзер' });
+    expect(args.update).toEqual({ target: 'Санітайзер' });
+  });
+
+  it('AC-26: create leaves the translation memory alone when the name does not end with the scent', async () => {
+    prisma.product.create.mockResolvedValue({ id: 5 });
+
+    await service.create({
+      sku: 'A1',
+      name: 'Санітайзер',
+      retailPrice: 100,
+      invoiceLine: { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' },
+    });
+
+    expect(prisma.product.create.mock.calls[0][0].data).not.toHaveProperty('invoiceLine');
+    expect(prisma.productTypeTranslation.upsert).not.toHaveBeenCalled();
+  });
+
+  it('create without invoiceLine does not touch the translation memory', async () => {
+    await service.create({ sku: 'A1', name: 'Rose oil', retailPrice: 100 });
+
+    expect(prisma.productTypeTranslation.upsert).not.toHaveBeenCalled();
   });
 
   it('update: 404 for an unknown product', async () => {

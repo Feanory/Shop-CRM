@@ -73,4 +73,17 @@ describe('ReceiptLinesTable', () => {
     expect(screen.getByText(/30,00/)).toBeInTheDocument();
     expect(screen.getByText(/50,00/)).toBeInTheDocument();
   });
+
+  it('AC-20: marks a line taken from the supplier memory', () => {
+    const fromMemory: ReceiptLine = { ...soapLine, fromMemory: true };
+    render(<ReceiptLinesTable lines={[fromMemory]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
+
+    expect(screen.getByText("З пам'яті")).toBeInTheDocument();
+  });
+
+  it('shows no memory badge for an ordinary line', () => {
+    render(<ReceiptLinesTable lines={[soapLine]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
+
+    expect(screen.queryByText("З пам'яті")).not.toBeInTheDocument();
+  });
 });

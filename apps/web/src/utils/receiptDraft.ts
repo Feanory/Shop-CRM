@@ -1,7 +1,14 @@
-import type { Product, Receipt, SaveReceiptRequest } from '@crm/shared';
+import type { ItemMatch, Product, Receipt, SaveReceiptRequest } from '@crm/shared';
 import type { ReceiptDraft, ReceiptLine } from '../types/receipt';
 
-export const emptyReceiptDraft: ReceiptDraft = { supplierId: null, invoiceNumber: '', note: '', lines: [] };
+export const emptyReceiptDraft: ReceiptDraft = {
+  supplierId: null,
+  invoiceNumber: '',
+  note: '',
+  lines: [],
+  pendingLines: [],
+  recognition: null,
+};
 
 /**
  * Adds one piece of the product: a new line at the current purchase price,
@@ -75,17 +82,31 @@ export const receiptToDraft = (receipt: Receipt): ReceiptDraft => ({
     unitCost: Number(item.unitCost),
     retailPrice: item.retailPrice === null ? '' : Number(item.retailPrice),
   })),
+  pendingLines: [],
+  recognition: null,
 });
 
 /** Editor state -> API body. Empty optional fields become null. */
-export const toSaveRequest = (draft: ReceiptDraft): SaveReceiptRequest => ({
-  supplierId: draft.supplierId,
-  invoiceNumber: draft.invoiceNumber.trim() || null,
-  note: draft.note.trim() || null,
-  items: draft.lines.map((line) => ({
-    productId: line.product.id,
-    quantity: Number(line.quantity),
-    unitCost: Number(line.unitCost),
-    retailPrice: line.retailPrice === '' ? null : Number(line.retailPrice),
-  })),
-});
+export const toSaveRequest = (draft: ReceiptDraft): SaveReceiptRequest => {
+  const request: SaveReceiptRequest = {
+    supplierId: draft.supplierId,
+    invoiceNumber: draft.invoiceNumber.trim() || null,
+    note: draft.note.trim() || null,
+    items: draft.lines.map((line) => ({
+      productId: line.product.id,
+      quantity: Number(line.quantity),
+      unitCost: Number(line.unitCost),
+      retailPrice: line.retailPrice === '' ? null : Number(line.retailPrice),
+    })),
+  };
+  const itemMatches: ItemMatch[] = [];
+  for (const line of draft.lines) {
+    for (const itemNo of line.itemNos ?? []) {
+      itemMatches.push({ itemNo, productId: line.product.id });
+    }
+  }
+  if (itemMatches.length > 0) {
+    request.itemMatches = itemMatches;
+  }
+  return request;
+};

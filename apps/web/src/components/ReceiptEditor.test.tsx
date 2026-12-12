@@ -1,11 +1,12 @@
 import type { Product } from '@crm/shared';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProduct, makeSupplier } from '../test/fixtures';
 import { render } from '../test/render';
 import type { ReceiptDraft } from '../types/receipt';
+import type { PendingInvoiceLine } from '../types/receipt';
 import { emptyReceiptDraft } from '../utils/receiptDraft';
 import { ReceiptEditor } from './ReceiptEditor';
 
@@ -22,7 +23,29 @@ interface HarnessProps {
   onChange?: (draft: ReceiptDraft) => void;
   onScan?: (barcode: string) => void;
   onNewProduct?: () => void;
+  onRecognize?: () => void;
+  onConfirmPending?: (key: string, product: Product) => void;
+  onCreatePendingProduct?: (key: string) => void;
+  onRemovePending?: (key: string) => void;
+  pendingSearchKey?: string | null;
+  pendingSearch?: string;
+  onPendingSearchChange?: (key: string, text: string) => void;
+  pendingSearchResults?: Product[];
 }
+
+const pendingLine: PendingInvoiceLine = {
+  key: 'p1',
+  itemNo: '028004921',
+  scent: 'Mahogany Teakwood',
+  type: 'PocketBac Hand Sanitizer',
+  typeUk: 'Санітайзер',
+  quantity: 5,
+  unitCost: '40.82',
+  status: 'notFound',
+  product: null,
+  candidates: [],
+};
+const withPending: ReceiptDraft = { ...emptyReceiptDraft, pendingLines: [pendingLine] };
 
 /** Keeps the draft and the search text in state, like the page does. */
 const Harness = ({
@@ -32,6 +55,14 @@ const Harness = ({
   onChange = vi.fn(),
   onScan = vi.fn(),
   onNewProduct = vi.fn(),
+  onRecognize,
+  onConfirmPending,
+  onCreatePendingProduct,
+  onRemovePending,
+  pendingSearchKey = null,
+  pendingSearch = '',
+  onPendingSearchChange = vi.fn(),
+  pendingSearchResults = [],
 }: HarnessProps) => {
   const [draft, setDraft] = useState(initial);
   const [search, setSearch] = useState('');
@@ -52,6 +83,14 @@ const Harness = ({
       onSearchChange={setSearch}
       searchResults={searchResults}
       onNewProduct={onNewProduct}
+      onRecognize={onRecognize}
+      onConfirmPending={onConfirmPending}
+      onCreatePendingProduct={onCreatePendingProduct}
+      onRemovePending={onRemovePending}
+      pendingSearchKey={pendingSearchKey}
+      pendingSearch={pendingSearch}
+      onPendingSearchChange={onPendingSearchChange}
+      pendingSearchResults={pendingSearchResults}
     />
   );
 };
@@ -118,5 +157,138 @@ describe('ReceiptEditor', () => {
     expect(screen.queryByPlaceholderText(/Скануйте штрихкод/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Новий товар' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
+  });
+
+  it('AC-1: shows "Розпізнати накладну" on an empty receipt and calls onRecognize', async () => {
+    const onRecognize = vi.fn();
+    render(<Harness onRecognize={onRecognize} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати накладну' }));
+
+    expect(onRecognize).toHaveBeenCalled();
+  });
+
+  it('AC-1: no recognize button without the onRecognize prop', () => {
+    render(<Harness />);
+
+    expect(screen.queryByRole('button', { name: 'Розпізнати накладну' })).not.toBeInTheDocument();
+  });
+
+  it('AC-1: no recognize button when the receipt has a line', () => {
+    render(<Harness initial={withSoap} onRecognize={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Розпізнати накладну' })).not.toBeInTheDocument();
+  });
+
+  it('AC-1: no recognize button while there are pending invoice lines', () => {
+    render(<Harness initial={withPending} onRecognize={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Розпізнати накладну' })).not.toBeInTheDocument();
+  });
+
+  it('AC-1: no recognize button on a posted receipt', () => {
+    render(<Harness readOnly onRecognize={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Розпізнати накладну' })).not.toBeInTheDocument();
+  });
+
+  it('renders pending invoice lines and passes their actions to the page', async () => {
+    const onCreatePendingProduct = vi.fn();
+    const onRemovePending = vi.fn();
+    render(
+      <Harness
+        initial={withPending}
+        onCreatePendingProduct={onCreatePendingProduct}
+        onRemovePending={onRemovePending}
+      />,
+    );
+
+    expect(screen.getByText(/Item No 028004921/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Створити товар' }));
+    expect(onCreatePendingProduct).toHaveBeenCalledWith('p1');
+    await userEvent.click(screen.getByRole('button', { name: 'Видалити' }));
+    expect(onRemovePending).toHaveBeenCalledWith('p1');
+  });
+
+  it('confirms a pending line through onConfirmPending', async () => {
+    const onConfirmPending = vi.fn();
+    const suggested = { ...pendingLine, status: 'check' as const, product: soap };
+    render(<Harness initial={{ ...emptyReceiptDraft, pendingLines: [suggested] }} onConfirmPending={onConfirmPending} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }));
+
+    expect(onConfirmPending).toHaveBeenCalledWith('p1', soap);
+  });
+
+  it('AC-23: the pending search props are separate from the receipt search', async () => {
+    const onPendingSearchChange = vi.fn();
+    render(
+      <Harness
+        initial={withPending}
+        searchResults={[]}
+        pendingSearchKey="p1"
+        pendingSearch="гель"
+        pendingSearchResults={[soap]}
+        onPendingSearchChange={onPendingSearchChange}
+      />,
+    );
+
+    const main = screen.getByLabelText('Пошук товару');
+    expect(main).toHaveValue('');
+    const row = screen.getByText(/Item No 028004921/).closest('tr') as HTMLElement;
+    const rowInput = within(row).getByRole('combobox');
+    expect(rowInput).toHaveValue('гель');
+    await userEvent.click(rowInput);
+    expect(await screen.findByRole('option', { name: 'Мило' })).toBeInTheDocument();
+
+    await userEvent.type(rowInput, 'а');
+    expect(onPendingSearchChange).toHaveBeenLastCalledWith('p1', 'гельа');
+    expect(main).toHaveValue('');
+  });
+
+  it('AC-23: choosing a pending search result goes to onConfirmPending', async () => {
+    const onConfirmPending = vi.fn();
+    render(
+      <Harness
+        initial={withPending}
+        pendingSearchKey="p1"
+        pendingSearch="мил"
+        pendingSearchResults={[soap]}
+        onConfirmPending={onConfirmPending}
+      />,
+    );
+
+    const row = screen.getByText(/Item No 028004921/).closest('tr') as HTMLElement;
+    await userEvent.click(within(row).getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Мило' }));
+
+    expect(onConfirmPending).toHaveBeenCalledWith('p1', soap);
+  });
+
+  it('does not render the pending table when there are no pending lines', () => {
+    render(<Harness initial={withSoap} />);
+
+    expect(screen.queryByText('Перевірте')).not.toBeInTheDocument();
+    expect(screen.queryByText('Не знайдено')).not.toBeInTheDocument();
+  });
+
+  it('shows the rounding difference with the invoice', () => {
+    const recognized: ReceiptDraft = {
+      ...withSoap,
+      recognition: { expectedTotal: '59.88', differenceVisible: true },
+    };
+    render(<Harness initial={recognized} />);
+
+    expect(screen.getByText(/Різниця з накладною через округлення: 0,12\s₴/)).toBeInTheDocument();
+  });
+
+  it('hides the rounding difference when it is not visible', () => {
+    const hidden: ReceiptDraft = {
+      ...withSoap,
+      recognition: { expectedTotal: '59.88', differenceVisible: false },
+    };
+    render(<Harness initial={hidden} />);
+
+    expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();
   });
 });

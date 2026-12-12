@@ -1,5 +1,5 @@
 import type { GeminiConfig } from './gemini-config.js';
-import { GeminiError, GEMINI_MESSAGES, errorCodeFromBody, messageForHttpError } from './gemini-errors.js';
+import { GeminiError, GEMINI_MESSAGES, errorCodeFromBody, kindForHttpError, messageForHttpError } from './gemini-errors.js';
 
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
@@ -19,6 +19,8 @@ export interface CreateInteractionParams {
   tools: unknown[];
   systemInstruction: string;
   signal: AbortSignal;
+  /** Sent unchanged as `response_format` (structured output). */
+  responseFormat?: unknown;
 }
 
 /** Injection token: GeminiClient is an interface, so Nest needs a value to find it by. */
@@ -32,14 +34,14 @@ export interface GeminiClient {
 
 const assertKeyUsable = (config: GeminiConfig): void => {
   if (config.keyStatus === 'missing') {
-    throw new GeminiError(GEMINI_MESSAGES.notConfigured);
+    throw new GeminiError(GEMINI_MESSAGES.notConfigured, { kind: 'notConfigured' });
   }
   if (config.keyStatus === 'malformed') {
-    throw new GeminiError(GEMINI_MESSAGES.keyRejected);
+    throw new GeminiError(GEMINI_MESSAGES.keyRejected, { kind: 'keyRejected' });
   }
 };
 
-const buildRequestBody = ({ model, input, tools, systemInstruction }: CreateInteractionParams) => {
+const buildRequestBody = ({ model, input, tools, systemInstruction, responseFormat }: CreateInteractionParams) => {
   const body: Record<string, unknown> = {
     model,
     store: false,
@@ -49,6 +51,9 @@ const buildRequestBody = ({ model, input, tools, systemInstruction }: CreateInte
   };
   if (tools.length > 0) {
     body.tools = tools;
+  }
+  if (responseFormat !== undefined) {
+    body.response_format = responseFormat;
   }
   return body;
 };
@@ -73,7 +78,7 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
     } catch {
       // The exception message may contain the key or URL, so it is not logged.
       logger.warn('Gemini request failed: network error or timeout');
-      throw new GeminiError(GEMINI_MESSAGES.unavailable);
+      throw new GeminiError(GEMINI_MESSAGES.unavailable, { kind: 'overloaded' });
     }
   };
 
@@ -82,7 +87,10 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
     const code = errorCodeFromBody(errorBody) ?? 'unknown';
     logger.error(`Gemini request failed: HTTP ${response.status}, code ${code}`);
     const fallbackMayHelp = response.status === 429 || response.status >= 500;
-    throw new GeminiError(messageForHttpError(response.status, errorBody), { fallbackMayHelp });
+    throw new GeminiError(messageForHttpError(response.status, errorBody), {
+      kind: kindForHttpError(response.status, errorBody),
+      fallbackMayHelp,
+    });
   };
 
   const readSteps = async (response: Response): Promise<unknown[]> => {
@@ -91,7 +99,7 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
       data = await response.json();
     } catch {
       logger.warn('Gemini response was not valid JSON');
-      throw new GeminiError(GEMINI_MESSAGES.unavailable);
+      throw new GeminiError(GEMINI_MESSAGES.unavailable, { kind: 'badResponse' });
     }
     const steps = (data as { steps?: unknown } | null)?.steps;
     if (Array.isArray(steps)) {
