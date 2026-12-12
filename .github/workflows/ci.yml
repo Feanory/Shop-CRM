@@ -1,7 +1,7 @@
 # Runs on every PR and on pushes to main.
 # Coolify deploys the `production` branch, not `main`. The `promote` job moves `production`
 # to the tested commit only when every check is green, so red code never reaches the store.
-# Checks: typecheck + unit tests, API integration tests, Playwright e2e, Docker image builds,
+# Checks: typecheck, formatting + unit tests, API integration tests, Playwright e2e, Docker image builds,
 # Semgrep static analysis. The `main` ruleset (.github/rulesets/main.json) requires them on every PR.
 name: CI
 
@@ -31,6 +31,8 @@ jobs:
       # The api postinstall runs `prisma generate`; it needs no database.
       - run: npm ci
       - run: npm run typecheck
+      # Prettier (.prettierrc.json); fix locally with `npm run format`.
+      - run: npm run format:check
       - run: npm test
       # Tests for the Claude Code hook that stops the implementer agent from editing tests.
       - run: npm run test:hooks

@@ -1,0 +1,3 @@
+# Formatting-only commits; GitHub blame skips them (git: blame.ignoreRevsFile).
+# Prettier for the whole repo
+96b797e46efeabda691080b1346fb94ea5e789fd
