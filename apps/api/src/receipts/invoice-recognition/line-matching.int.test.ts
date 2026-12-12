@@ -275,4 +275,74 @@ describe('LineMatchingRepository (PostgreSQL)', () => {
 
     expect(result.status).toBe('notFound');
   });
+  describe('full product rows and typeUk', () => {
+    const addFull = (name: string, brand: string) => {
+      seq += 1;
+      return prisma.product.create({
+        data: { sku: `FULL-${seq}`, name, brand, retailPrice: '123.45', stock: 7, minStock: 2, isActive: true },
+      });
+    };
+
+    it('AC-21: a single match carries the full product (retailPrice, stock, brand, isActive)', async () => {
+      const seeded = await addFull('Антисептик Mahogany Teakwood', 'Bath & Body Works');
+
+      const result = await matchOne(line({ scent: 'Mahogany Teakwood', type: 'x', typeUk: 'Антисептик' }));
+
+      expect(result.product).toMatchObject({ id: seeded.id, sku: seeded.sku, brand: 'Bath & Body Works', stock: 7, minStock: 2, isActive: true });
+      expect(String(result.product?.retailPrice)).toBe('123.45');
+      expect(result.product).toHaveProperty('createdAt');
+    });
+
+    it('AC-20: a memory match carries the full product', async () => {
+      const seeded = await addFull('Whatever', 'Brand');
+      await prisma.supplierItemMatch.create({ data: { supplierId, itemNo: '9', productId: seeded.id } });
+
+      const result = await matchOne(line({ itemNo: '9' }));
+
+      expect(result.product).toMatchObject({ id: seeded.id, brand: 'Brand', stock: 7, isActive: true });
+      expect(String(result.product?.retailPrice)).toBe('123.45');
+    });
+
+    it('AC-22: candidates carry the full products in name order', async () => {
+      const b = await addFull('Антисептик Rose B', 'Brand');
+      const a = await addFull('Антисептик Rose A', 'Brand');
+
+      const result = await matchOne(line({ scent: 'Rose', type: 'x', typeUk: 'Антисептик' }));
+
+      expect(result.candidates.map((c) => c.id)).toEqual([a.id, b.id]);
+      for (const candidate of result.candidates) {
+        expect(candidate).toMatchObject({ brand: 'Brand', stock: 7, isActive: true });
+        expect(String(candidate.retailPrice)).toBe('123.45');
+      }
+    });
+
+    it('AC-24: typeUk of the match is the stored translation when one exists', async () => {
+      await addProduct('Антисептик Mahogany Teakwood');
+      await prisma.productTypeTranslation.create({ data: { source: 'pocketbac hand sanitizer', target: 'Антисептик' } });
+
+      const result = await matchOne(
+        line({ scent: 'Mahogany Teakwood', type: ' PocketBac  Hand Sanitizer', typeUk: 'Гель' }),
+      );
+
+      expect(result.typeUk).toBe('Антисептик');
+    });
+
+    it('AC-24: typeUk of the match is the stored translation also for a memory match', async () => {
+      const product = await addProduct('Whatever');
+      await prisma.supplierItemMatch.create({ data: { supplierId, itemNo: '5', productId: product.id } });
+      await prisma.productTypeTranslation.create({ data: { source: 'pocketbac', target: 'Антисептик' } });
+
+      const result = await matchOne(line({ itemNo: '5', type: 'PocketBac' }));
+
+      expect(result.typeUk).toBe('Антисептик');
+    });
+
+    it('AC-24: typeUk of the match is null or absent when no translation is stored', async () => {
+      await addProduct('Гель Mahogany Teakwood');
+
+      const result = await matchOne(line({ scent: 'Mahogany Teakwood', type: 'Shower Gel', typeUk: 'Гель' }));
+
+      expect(result.typeUk ?? null).toBeNull();
+    });
+  });
 });

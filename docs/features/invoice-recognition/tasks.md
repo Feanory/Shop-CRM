@@ -104,7 +104,7 @@ Definition of done: unit-тести статусів; integration на Postgres:
 
 ---
 
-### [ ] T-07 Recognition service
+### [x] T-07 Recognition service
 Залежить від: T-02, T-03, T-05, T-06 · Закриває: AC-7, AC-12, AC-30, AC-31, AC-34, AC-35 (сервіс)
 Файли: новий `apps/api/src/receipts/invoice-recognition/invoice-recognition.service.ts` з тестом; `apps/api/src/receipts/receipts.module.ts` (імпорт `ReportQuestionsModule` або провайдер `GEMINI_CLIENT`)
 

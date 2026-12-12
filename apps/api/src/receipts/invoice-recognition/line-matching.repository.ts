@@ -6,8 +6,6 @@ import type { ParsedLine } from './recognition-response.js';
 
 const FIND_LIMIT = 6;
 
-const PRODUCT_SELECT = { id: true, name: true, sku: true } as const;
-
 @Injectable()
 export class LineMatchingRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -18,24 +16,31 @@ export class LineMatchingRepository {
 
     const results: LineMatch[] = [];
     for (const line of lines) {
+      let stored: string | undefined;
+      if (line.type !== null) {
+        stored = translations.get(normalizeText(line.type));
+      }
+
       const fromMemory = line.itemNo === null ? undefined : remembered.get(line.itemNo);
       if (fromMemory) {
-        results.push({ status: 'memory', product: fromMemory, candidates: [] });
+        const match: LineMatch = { status: 'memory', product: fromMemory, candidates: [] };
+        if (stored !== undefined) {
+          match.typeUk = stored;
+        }
+        results.push(match);
         continue;
       }
 
-      let typeUk = line.typeUk;
-      if (line.type !== null) {
-        const stored = translations.get(normalizeText(line.type));
-        if (stored !== undefined) {
-          typeUk = stored;
-        }
-      }
+      const typeUk = stored ?? line.typeUk;
       if (line.scent === null || typeUk === null) {
         results.push({ status: 'notFound', product: null, candidates: [] });
         continue;
       }
-      results.push(classifyFound(await this.findByName(line.scent, typeUk)));
+      const match = classifyFound(await this.findByName(line.scent, typeUk));
+      if (stored !== undefined) {
+        match.typeUk = stored;
+      }
+      results.push(match);
     }
     return results;
   }
@@ -48,7 +53,7 @@ export class LineMatchingRepository {
     }
     const rows = await this.prisma.supplierItemMatch.findMany({
       where: { supplierId, itemNo: { in: itemNos }, product: { isActive: true } },
-      select: { itemNo: true, product: { select: PRODUCT_SELECT } },
+      select: { itemNo: true, product: true },
     });
     for (const row of rows) {
       result.set(row.itemNo, row.product);
@@ -69,17 +74,30 @@ export class LineMatchingRepository {
     return result;
   }
 
-  private findByName(scent: string, typeUk: string): Promise<MatchedProduct[]> {
+  private async findByName(scent: string, typeUk: string): Promise<MatchedProduct[]> {
     const scentPattern = `%${escapeLike(normalizeText(scent))}%`;
     const typePattern = `%${escapeLike(normalizeText(typeUk))}%`;
     // The regex is a bound parameter: a literal '\s' in a template string would lose its backslash.
     const whitespace = '\\s+';
-    return this.prisma.$queryRaw<MatchedProduct[]>`
-      SELECT id, name, sku FROM "Product"
+    const found = await this.prisma.$queryRaw<{ id: number }[]>`
+      SELECT id FROM "Product"
       WHERE "isActive" = true
         AND regexp_replace(lower(name), ${whitespace}, ' ', 'g') LIKE ${scentPattern}
         AND regexp_replace(lower(name), ${whitespace}, ' ', 'g') LIKE ${typePattern}
       ORDER BY name
       LIMIT ${FIND_LIMIT}`;
+    if (found.length === 0) {
+      return [];
+    }
+    const rows = await this.prisma.product.findMany({ where: { id: { in: found.map((row) => row.id) } } });
+    // findMany does not keep the order of the ids, so restore the name order of the raw query.
+    const ordered: MatchedProduct[] = [];
+    for (const { id } of found) {
+      const row = rows.find((product) => product.id === id);
+      if (row) {
+        ordered.push(row);
+      }
+    }
+    return ordered;
   }
 }

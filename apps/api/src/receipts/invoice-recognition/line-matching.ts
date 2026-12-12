@@ -1,15 +1,15 @@
-export interface MatchedProduct {
-  id: number;
-  name: string;
-  sku: string;
-}
+import type { Product } from '../../generated/prisma/client.js';
+
+export type MatchedProduct = Product;
 
 export type LineMatchStatus = 'memory' | 'check' | 'notFound';
 
-export interface LineMatch {
+export interface LineMatch<T = MatchedProduct> {
   status: LineMatchStatus;
-  product: MatchedProduct | null;
-  candidates: MatchedProduct[];
+  product: T | null;
+  candidates: T[];
+  /** The stored type translation for this line; absent when none is stored. */
+  typeUk?: string;
 }
 
 const MAX_CANDIDATES = 5;
@@ -18,7 +18,7 @@ const MAX_CANDIDATES = 5;
 export const normalizeText = (value: string): string => value.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** Turns the products found by name search (up to 6) into a match result. */
-export const classifyFound = (found: MatchedProduct[]): LineMatch => {
+export const classifyFound = <T>(found: T[]): LineMatch<T> => {
   if (found.length === 0) {
     return { status: 'notFound', product: null, candidates: [] };
   }
