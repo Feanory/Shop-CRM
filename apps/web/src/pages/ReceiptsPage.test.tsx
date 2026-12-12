@@ -382,6 +382,25 @@ describe('ReceiptsPage invoice recognition', () => {
     expect(screen.queryByText(/Item No/)).not.toBeInTheDocument();
   });
 
+  it('AC-3: an empty delivery field sends no delivery key', async () => {
+    vi.mocked(recognizeInvoice).mockResolvedValue(makeResponse([memoryLine]));
+    render(<ReceiptsPage />);
+    await screen.findByText('Аромат ТОВ');
+    await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати накладну' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Розпізнати накладну' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Постачальник/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Аромат ТОВ' }));
+    await userEvent.type(within(dialog).getByLabelText(/Курс/), '41,5');
+    await userEvent.upload(fileInput(), [photo()]);
+
+    await submitRecognize();
+
+    await vi.waitFor(() => expect(recognizeInvoice).toHaveBeenCalledTimes(1));
+    const body = vi.mocked(recognizeInvoice).mock.calls[0][0];
+    expect('delivery' in body).toBe(false);
+  });
+
   it('AC-25: "Створити товар" opens the product form prefilled and the new product fills THAT pending line', async () => {
     const vanilla = makeProduct({ id: 3, sku: 'V1', name: 'Мило Vanilla', purchasePrice: '5.50', retailPrice: '30.00' });
     vi.mocked(createProduct).mockResolvedValue(vanilla);

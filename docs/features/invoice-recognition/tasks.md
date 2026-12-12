@@ -261,7 +261,7 @@ Definition of done: результат записано тут; розбіжно
 - Раніше, з e2e T-16: постійне попередження перекривало «Зберегти чернетку»; тепер закривається через 15 с (77e161a).
 - `design-system.md`: додано `RecognizeInvoiceModal`, `PendingInvoiceLines`, нові пропси `ReceiptEditor`, бейдж у `ReceiptLinesTable`, `notifyWarning`.
 
-### [ ] T-19 (review 1.1) Empty delivery is sent as missing, not ""
+### [x] T-19 (review 1.1) Empty delivery is sent as missing, not ""
 Залежить від: T-15 · Закриває: AC-3
 Файли: `apps/web/src/pages/ReceiptsPage.tsx` (або `apps/web/src/api/receipts.ts`) з тестом
 Контекст: [review.md, ітерація 1, зауваження 1] Порожнє поле «Доставка, $» йде як `delivery: ""`; DTO підставляє `'0'` лише коли ключа немає, і `""` дає 400 «Доставка має бути числом…». Порожня доставка = ключ не надсилається.

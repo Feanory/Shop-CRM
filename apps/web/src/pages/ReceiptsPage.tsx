@@ -1,4 +1,4 @@
-import type { Product, Receipt, ReceiptStatus, ReceiptSummary } from '@crm/shared';
+import type { Product, Receipt, ReceiptStatus, ReceiptSummary, RecognizeInvoiceRequest } from '@crm/shared';
 import { Badge, Button, Group, LoadingOverlay, Modal, Paper, Select, Stack, Title } from '@mantine/core';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft, IconPlus } from '@tabler/icons-react';
@@ -168,10 +168,11 @@ export const ReceiptsPage = () => {
       for (const file of files) {
         encoded.push({ mimeType: getInvoiceMimeType(file) as string, data: await fileToBase64(file) });
       }
-      const response = await recognizeInvoice(
-        { supplierId: values.supplierId, rate: values.rate, delivery: values.delivery, files: encoded },
-        controller.signal,
-      );
+      const body: RecognizeInvoiceRequest = { supplierId: values.supplierId, rate: values.rate, files: encoded };
+      if (values.delivery.trim() !== '') {
+        body.delivery = values.delivery;
+      }
+      const response = await recognizeInvoice(body, controller.signal);
       if (controller.signal.aborted) {
         return;
       }
