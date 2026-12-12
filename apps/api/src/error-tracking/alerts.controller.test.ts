@@ -124,6 +124,20 @@ describe('AlertsController (HTTP)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('AC-1: a wrong secret logs exactly one line "Alert rejected: wrong secret" without the given or the configured secret', async () => {
+    await start(withTelegram);
+    const given = 'wrong-given-secret-value';
+
+    const response = await post(given);
+
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('Alert rejected: wrong secret');
+    expect(logged()).not.toContain(given);
+    expect(logged()).not.toContain(SECRET);
+  });
+
   it('AC-21: a secret of another length answers 404 (no exception from the constant-time compare)', async () => {
     await start(withTelegram);
 
@@ -168,6 +182,20 @@ describe('AlertsController (HTTP)', () => {
 
     expect(statuses).toEqual([404, 404, 404, 404]);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('AC-3: an empty configured secret answers 404, sends nothing and logs exactly one "not set" line without the given path value', async () => {
+    await start(noSecret);
+    const given = 'some-given-path-value';
+
+    const response = await post(given);
+
+    expect(response.status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('Alert rejected: ERROR_ALERT_SECRET is not set');
+    expect(logged()).not.toContain(given);
+    expect(logged()).not.toContain('wrong secret');
   });
 
   it('AC-23: Telegram not configured answers 200, sends nothing and logs «Telegram alerts are off»', async () => {

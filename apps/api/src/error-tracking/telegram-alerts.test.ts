@@ -96,10 +96,17 @@ describe('sendTelegramAlert', () => {
     expect(body).not.toHaveProperty('parse_mode');
   });
 
-  it('does not log on success', async () => {
+  it('AC-2: on a 200 from Telegram logs exactly one line "Telegram alert delivered", without the token or the message text', async () => {
     const log = vi.fn();
-    await sendTelegramAlert(telegram, 'hello', vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))) as never, log);
-    expect(log).not.toHaveBeenCalled();
+    const text = 'secret-message-text-123';
+    await sendTelegramAlert(telegram, text, vi.fn(() => Promise.resolve(new Response('{"ok":true}', { status: 200 }))) as never, log);
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith('Telegram alert delivered');
+    const line = String(log.mock.calls[0][0]);
+    expect(line).not.toContain(TOKEN);
+    expect(line).not.toContain('Ab_-Ab_-');
+    expect(line).not.toContain(text);
   });
 
   it('AC-22: resolves and logs one line without the token when fetch rejects', async () => {
