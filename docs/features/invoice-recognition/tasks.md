@@ -188,7 +188,7 @@ Definition of done: unit-тести: застосування відповіді
 
 ---
 
-### [ ] T-13 RecognizeInvoiceModal
+### [x] T-13 RecognizeInvoiceModal
 Залежить від: T-11 · Закриває: AC-3, AC-4, AC-5, AC-32 (UI)
 Файли: новий `apps/web/src/components/RecognizeInvoiceModal.tsx` з тестом
 
