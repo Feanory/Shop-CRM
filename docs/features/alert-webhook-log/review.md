@@ -17,6 +17,7 @@
 
 ## Нові зауваження
 1. [minor] apps/api/src/error-tracking/alerts.controller.ts:31-32 Коли `ERROR_ALERT_SECRET` не задано (`config.secret === ''`), кожен запит теж логується як «Alert rejected: wrong secret». Це може спрямувати пошук на адресу вебхука, хоча насправді на сервері не задано змінну оточення; AC-1 описує лише випадок, коли секрет задано, тож це не порушення. Fix: для порожнього секрету писати окремий рядок (наприклад, «Alert rejected: secret is not configured») або свідомо залишити як є.
+   - Власник: виправити, задача T-02 (review 1.1).
 
 ## Перевірки
 npm run typecheck: ok · npm test: 2256 passed (1408 + 15 + 833) · npm run test:int -w api: 220 passed
