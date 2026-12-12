@@ -60,6 +60,14 @@ export class ReceiptsService {
     return receipt;
   }
 
+  /** Recognition needs a supplier that exists and is not archived. */
+  async assertActiveSupplier(supplierId: number) {
+    const supplier = await this.prisma.supplier.findUnique({ where: { id: supplierId } });
+    if (!supplier || !supplier.isActive) {
+      throw new BadRequestException('Виберіть постачальника');
+    }
+  }
+
   /** Saves a new draft. Stock is not touched until the receipt is posted. */
   async create(dto: SaveReceiptDto) {
     await this.checkReferences(dto);

@@ -118,7 +118,7 @@ Definition of done: unit-тести з підміненим `GeminiClient`: ус
 
 ---
 
-### [ ] T-08 Route, DTO and body limit
+### [x] T-08 Route, DTO and body limit
 Залежить від: T-07 · Закриває: AC-2, AC-4, AC-5 (сервер), AC-33
 Файли: нові `apps/api/src/receipts/invoice-recognition/invoice-recognition.dto.ts`, `recognize-body.ts` з тестами; `apps/api/src/receipts/receipts.controller.ts`, `apps/api/src/main.ts`, `apps/api/src/auth/access-matrix.test.ts`; `apps/api/src/receipts/invoice-recognition/invoice-recognition.int.test.ts`
 

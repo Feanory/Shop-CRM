@@ -1,5 +1,18 @@
-import { Roles } from '../auth/auth.decorators.js';
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { NoMcp, Roles } from '../auth/auth.decorators.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { RecognizeInvoiceDto } from './invoice-recognition/invoice-recognition.dto.js';
+import { InvoiceRecognitionService } from './invoice-recognition/invoice-recognition.service.js';
 import { ListReceiptsQueryDto, SaveReceiptDto } from './receipts.dto.js';
 import { ReceiptsService } from './receipts.service.js';
 
@@ -7,7 +20,19 @@ import { ReceiptsService } from './receipts.service.js';
 @Roles('OWNER')
 @Controller('receipts')
 export class ReceiptsController {
-  constructor(private readonly receipts: ReceiptsService) {}
+  constructor(
+    private readonly receipts: ReceiptsService,
+    private readonly invoiceRecognition: InvoiceRecognitionService,
+  ) {}
+
+  /** Reads invoice photos or a PDF with Gemini; nothing is saved. */
+  @Post('recognize')
+  @HttpCode(200)
+  @NoMcp()
+  async recognize(@Body() dto: RecognizeInvoiceDto) {
+    await this.receipts.assertActiveSupplier(dto.supplierId);
+    return this.invoiceRecognition.recognize(dto);
+  }
 
   /** Paged list: ?status=DRAFT|POSTED&page=&pageSize= */
   @Get()

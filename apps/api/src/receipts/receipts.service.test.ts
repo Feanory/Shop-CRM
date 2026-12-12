@@ -344,4 +344,26 @@ describe('ReceiptsService', () => {
       expect(prisma.supplierItemMatch.upsert).not.toHaveBeenCalled();
     });
   });
+
+  describe('assertActiveSupplier', () => {
+    it('passes for an active supplier', async () => {
+      prisma.supplier.findUnique.mockResolvedValue({ id: 3, isActive: true });
+      await expect(service.assertActiveSupplier(3)).resolves.toBeUndefined();
+      expect(prisma.supplier.findUnique).toHaveBeenCalledWith({ where: { id: 3 } });
+    });
+
+    it('rejects an archived supplier with 400', async () => {
+      prisma.supplier.findUnique.mockResolvedValue({ id: 3, isActive: false });
+      const error = await service.assertActiveSupplier(3).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+    });
+
+    it('rejects a missing supplier with 400', async () => {
+      prisma.supplier.findUnique.mockResolvedValue(null);
+      const error = await service.assertActiveSupplier(99).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+    });
+  });
 });
