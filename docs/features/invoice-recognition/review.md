@@ -55,3 +55,33 @@ npm run typecheck: ok · npm test: fail (api 1407 passed, mcp 15 passed, web 830
 Задачі: T-01…T-18 позначені [x], кожна має власний коміт (плюс окремий 77e161a без номера задачі, описаний у T-17).
 
 ## Вердикт: changes requested
+
+## Ітерація 2 (2026-12-12, 7538b2a)
+| Критерій | Код | Тест | Статус |
+|---|---|---|---|
+| AC-1 | без змін з ітерації 1 | без змін | ок |
+| AC-2 | без змін | без змін | ок |
+| AC-3 | apps/web/src/pages/ReceiptsPage.tsx:171-174; apps/api/src/receipts/invoice-recognition/invoice-recognition.dto.ts:65 | apps/web/src/pages/ReceiptsPage.test.tsx:385; RecognizeInvoiceModal.test.tsx:53; invoiceLines.test.ts:68 | ок |
+| AC-4 … AC-11 | без змін | без змін | ок |
+| AC-12 | invoice-recognition.service.ts:85 | invoice-recognition.service.test.ts:357; ReceiptsPage.test.tsx:362 (стабільний) | ок |
+| AC-13 … AC-16 | без змін | без змін | ок |
+| AC-17 | invoice-costs.ts:85; invoiceLines.ts:130; ReceiptsPage.tsx:134-153, :205 | invoice-costs.test.ts:62; invoiceLines.test.ts:338; ReceiptsPage.test.tsx:554 | ок |
+| AC-18 … AC-29 | без змін | без змін | ок |
+| AC-30 | invoice-recognition.service.ts:49-55 | invoice-recognition.service.test.ts:328; ReceiptsPage.test.tsx:362 | ок |
+| AC-31 | invoice-recognition.service.ts:56-59, :114-143 | invoice-recognition.service.test.ts:237; ReceiptsPage.test.tsx:362 (стабільний) | ок |
+| AC-32 … AC-35 | без змін | без змін | ок |
+
+## Попередні зауваження
+- [1.1] fixed: e758f9a. `handleRecognizeSubmit` додає `delivery` у тіло лише тоді, коли поле непорожнє (ReceiptsPage.tsx:171-174). Тоді DTO підставляє `'0'` для відсутнього ключа. Тест сторінки ReceiptsPage.test.tsx:385 перевіряє, що в тілі немає ключа `delivery`.
+- [1.2] fixed: 6e19f21. Перевірки стану вікна (поля, `toBeEnabled()`) перенесено всередину `vi.waitFor` (ReceiptsPage.test.tsx:374-380). Файл пройшов 5 запусків поспіль (29/29 кожного разу) і повний `npm test`.
+- [1.3] fixed: 7538b2a. `handleRemovePending` загортає `removePendingLine` у `hideDifference` (ReceiptsPage.tsx:205). Новий тест ReceiptsPage.test.tsx:554: спершу різниця видна, після «Видалити» вона зникає.
+
+## Нові зауваження
+—
+
+## Перевірки
+npm run typecheck: ok · npm test: api 1407 passed, mcp 15 passed, web 833 passed · npm run test:int -w api: 220 passed
+
+Задачі: T-01…T-21 позначені [x], кожна має власний коміт (T-19 e758f9a, T-20 6e19f21, T-21 7538b2a).
+
+## Вердикт: approve
