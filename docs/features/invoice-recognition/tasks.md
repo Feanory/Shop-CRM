@@ -224,7 +224,7 @@ Definition of done: page-тести: повний потік з підмінен
 
 ---
 
-### [ ] T-16 E2E: recognize, confirm, create, save
+### [x] T-16 E2E: recognize, confirm, create, save
 Залежить від: T-08, T-09, T-10, T-15 · Закриває: AC-7 (потік), AC-27, AC-28 (кінець у кінець)
 Файли: новий `e2e/invoice-recognition.spec.ts`
 
