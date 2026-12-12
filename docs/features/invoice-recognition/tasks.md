@@ -261,6 +261,24 @@ Definition of done: результат записано тут; розбіжно
 - Раніше, з e2e T-16: постійне попередження перекривало «Зберегти чернетку»; тепер закривається через 15 с (77e161a).
 - `design-system.md`: додано `RecognizeInvoiceModal`, `PendingInvoiceLines`, нові пропси `ReceiptEditor`, бейдж у `ReceiptLinesTable`, `notifyWarning`.
 
+### [ ] T-19 (review 1.1) Empty delivery is sent as missing, not ""
+Залежить від: T-15 · Закриває: AC-3
+Файли: `apps/web/src/pages/ReceiptsPage.tsx` (або `apps/web/src/api/receipts.ts`) з тестом
+Контекст: [review.md, ітерація 1, зауваження 1] Порожнє поле «Доставка, $» йде як `delivery: ""`; DTO підставляє `'0'` лише коли ключа немає, і `""` дає 400 «Доставка має бути числом…». Порожня доставка = ключ не надсилається.
+Definition of done: тест сторінки: розпізнавання з порожньою доставкою викликає `recognizeInvoice` без `delivery` (або з `'0'`); int-тест API: тіло без `delivery` → 200 вже є, перевірити.
+
+### [ ] T-20 (review 1.2) Flaky AC-12/30/31 page test
+Залежить від: T-15 · Закриває: —
+Файли: `apps/web/src/pages/ReceiptsPage.test.tsx`
+Контекст: [review.md, ітерація 1, зауваження 2] У `it.each` (рядок ~378) перевірка `toBeEnabled()` іде поза `waitFor`; `setRecognizing(false)` виконується після `notifyError`, тож кнопка іноді ще в `loading`.
+Definition of done: перевірки стану вікна всередині `waitFor`; файл проходить 10 запусків поспіль.
+
+### [ ] T-21 (review 1.3) Removing a pending line hides the rounding difference
+Залежить від: T-15 · Закриває: AC-17
+Файли: `apps/web/src/pages/ReceiptsPage.tsx` з тестом
+Контекст: [review.md, ітерація 1, зауваження 3] `handleRemovePending` не викликає `hideDifference`; після «Видалити» рядок різниці показує всю суму видаленого рядка. За ux-flow видалення рядка ставить `differenceVisible: false`.
+Definition of done: тест сторінки: після «Видалити» в рядку «Перевірте» текст «Різниця з накладною через округлення» зникає.
+
 ## Handoff
 Задач: 17. Порядок: T-01 → T-02 → T-03 → T-04 (жива перевірка) → T-05 ∥ T-06 ∥ T-09 ∥ T-10 → T-07 → T-08 → T-11 → T-12 → T-13 ∥ T-14 → T-15 → T-16 → T-17.
 Далі: /implement invoice-recognition T-01
