@@ -1,5 +1,5 @@
 import type { Product } from '@crm/shared';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,10 @@ interface HarnessProps {
   onConfirmPending?: (key: string, product: Product) => void;
   onCreatePendingProduct?: (key: string) => void;
   onRemovePending?: (key: string) => void;
+  pendingSearchKey?: string | null;
+  pendingSearch?: string;
+  onPendingSearchChange?: (key: string, text: string) => void;
+  pendingSearchResults?: Product[];
 }
 
 const pendingLine: PendingInvoiceLine = {
@@ -55,6 +59,10 @@ const Harness = ({
   onConfirmPending,
   onCreatePendingProduct,
   onRemovePending,
+  pendingSearchKey = null,
+  pendingSearch = '',
+  onPendingSearchChange = vi.fn(),
+  pendingSearchResults = [],
 }: HarnessProps) => {
   const [draft, setDraft] = useState(initial);
   const [search, setSearch] = useState('');
@@ -79,6 +87,10 @@ const Harness = ({
       onConfirmPending={onConfirmPending}
       onCreatePendingProduct={onCreatePendingProduct}
       onRemovePending={onRemovePending}
+      pendingSearchKey={pendingSearchKey}
+      pendingSearch={pendingSearch}
+      onPendingSearchChange={onPendingSearchChange}
+      pendingSearchResults={pendingSearchResults}
     />
   );
 };
@@ -204,6 +216,51 @@ describe('ReceiptEditor', () => {
     render(<Harness initial={{ ...emptyReceiptDraft, pendingLines: [suggested] }} onConfirmPending={onConfirmPending} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }));
+
+    expect(onConfirmPending).toHaveBeenCalledWith('p1', soap);
+  });
+
+  it('AC-23: the pending search props are separate from the receipt search', async () => {
+    const onPendingSearchChange = vi.fn();
+    render(
+      <Harness
+        initial={withPending}
+        searchResults={[]}
+        pendingSearchKey="p1"
+        pendingSearch="гель"
+        pendingSearchResults={[soap]}
+        onPendingSearchChange={onPendingSearchChange}
+      />,
+    );
+
+    const main = screen.getByLabelText('Пошук товару');
+    expect(main).toHaveValue('');
+    const row = screen.getByText(/Item No 028004921/).closest('tr') as HTMLElement;
+    const rowInput = within(row).getByRole('combobox');
+    expect(rowInput).toHaveValue('гель');
+    await userEvent.click(rowInput);
+    expect(await screen.findByRole('option', { name: 'Мило' })).toBeInTheDocument();
+
+    await userEvent.type(rowInput, 'а');
+    expect(onPendingSearchChange).toHaveBeenLastCalledWith('p1', 'гельа');
+    expect(main).toHaveValue('');
+  });
+
+  it('AC-23: choosing a pending search result goes to onConfirmPending', async () => {
+    const onConfirmPending = vi.fn();
+    render(
+      <Harness
+        initial={withPending}
+        pendingSearchKey="p1"
+        pendingSearch="мил"
+        pendingSearchResults={[soap]}
+        onConfirmPending={onConfirmPending}
+      />,
+    );
+
+    const row = screen.getByText(/Item No 028004921/).closest('tr') as HTMLElement;
+    await userEvent.click(within(row).getByRole('combobox'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Мило' }));
 
     expect(onConfirmPending).toHaveBeenCalledWith('p1', soap);
   });

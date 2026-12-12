@@ -68,6 +68,9 @@ export const ReceiptsPage = () => {
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search, SEARCH_DELAY_MS);
+  /** Search text of the "other product" autocomplete in one pending invoice line. */
+  const [pendingSearch, setPendingSearch] = useState<{ key: string | null; text: string }>({ key: null, text: '' });
+  const [debouncedPendingText] = useDebouncedValue(pendingSearch.text, SEARCH_DELAY_MS);
   const [productOpened, productModal] = useDisclosure(false);
   const [recognizeOpened, recognizeModal] = useDisclosure(false);
   const [recognizing, setRecognizing] = useState(false);
@@ -93,6 +96,13 @@ export const ReceiptsPage = () => {
     }
     return getProducts({ q: text, pageSize: SEARCH_RESULTS });
   }, [debouncedSearch]);
+  const foundPending = useLoad(() => {
+    const text = debouncedPendingText.trim();
+    if (!text) {
+      return Promise.resolve(null);
+    }
+    return getProducts({ q: text, pageSize: SEARCH_RESULTS });
+  }, [debouncedPendingText]);
 
   const reloadList = () => setReloadKey((key) => key + 1);
 
@@ -183,10 +193,12 @@ export const ReceiptsPage = () => {
   };
 
   const handleConfirmPending = (key: string, product: Product) => {
+    setPendingSearch({ key: null, text: '' });
     changeDraft((draft) => confirmPendingLine(draft, key, product));
   };
 
   const handleRemovePending = (key: string) => {
+    setPendingSearch({ key: null, text: '' });
     changeDraft((draft) => removePendingLine(draft, key));
   };
 
@@ -380,6 +392,11 @@ export const ReceiptsPage = () => {
             onSearchChange={setSearch}
             searchResults={search.trim() ? (found.data?.items ?? []) : []}
             searchLoading={found.loading}
+            pendingSearchKey={pendingSearch.key}
+            pendingSearch={pendingSearch.text}
+            onPendingSearchChange={(key, text) => setPendingSearch({ key, text })}
+            pendingSearchResults={pendingSearch.text.trim() ? (foundPending.data?.items ?? []) : []}
+            pendingSearchLoading={foundPending.loading}
             onNewProduct={handleNewProduct}
             onRecognize={recognizeModal.open}
             onConfirmPending={handleConfirmPending}

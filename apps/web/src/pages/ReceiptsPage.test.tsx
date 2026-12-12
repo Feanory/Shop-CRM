@@ -413,6 +413,45 @@ describe('ReceiptsPage invoice recognition', () => {
     expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
   });
 
+  describe('AC-23: product search inside a pending row', () => {
+    const rowSearch = (itemNo: string) => within(pendingRow(itemNo)).getByRole('combobox');
+
+    it('typing in a row search leaves the main search empty and shows one set of results', async () => {
+      await recognizeWith(makeResponse([notFoundLine, secondNotFoundLine]));
+
+      await userEvent.type(rowSearch('C3'), 'мило');
+
+      expect(await screen.findByRole('option', { name: 'Мило' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Пошук товару')).toHaveValue('');
+      expect(rowSearch('C3')).toHaveValue('мило');
+      expect(rowSearch('D4')).toHaveValue('');
+      expect(screen.getAllByRole('option', { name: 'Мило' })).toHaveLength(1);
+      expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
+      expect(vi.mocked(getProducts).mock.lastCall?.[0]).toEqual({ q: 'мило', pageSize: 8 });
+    });
+
+    it('typing in the main search does not fill any row search', async () => {
+      await recognizeWith(makeResponse([notFoundLine]));
+
+      await userEvent.type(screen.getByLabelText('Пошук товару'), 'мило');
+
+      expect(rowSearch('C3')).toHaveValue('');
+    });
+
+    it('picking a found product confirms that row and moves it to the lines', async () => {
+      await recognizeWith(makeResponse([notFoundLine, secondNotFoundLine]));
+
+      await userEvent.type(rowSearch('D4'), 'мило');
+      await userEvent.click(await screen.findByRole('option', { name: 'Мило' }));
+
+      const quantity = await screen.findByLabelText('Кількість: Мило');
+      expect(quantity).toHaveValue('7');
+      expect(screen.queryByText(/Item No D4/)).not.toBeInTheDocument();
+      expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
+      expect(screen.getByLabelText('Пошук товару')).toHaveValue('');
+    });
+  });
+
   it.each([
     ['Зберегти чернетку', 'save'],
     ['Провести', 'post'],

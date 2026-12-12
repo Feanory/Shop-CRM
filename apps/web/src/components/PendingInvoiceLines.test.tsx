@@ -1,6 +1,7 @@
 import type { Product } from '@crm/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
@@ -29,21 +30,57 @@ interface Handlers {
   onConfirm?: (key: string, product: Product) => void;
   onCreateProduct?: (key: string) => void;
   onRemove?: (key: string) => void;
+  onSearchChange?: (key: string, text: string) => void;
   searchResults?: Product[];
+  searchKey?: string | null;
+  search?: string;
 }
 
 const renderLines = (lines: PendingInvoiceLine[], handlers: Handlers = {}) =>
   render(
     <PendingInvoiceLines
       lines={lines}
-      search=""
-      onSearchChange={vi.fn()}
+      searchKey={handlers.searchKey ?? null}
+      search={handlers.search ?? ''}
+      onSearchChange={handlers.onSearchChange ?? vi.fn()}
       searchResults={handlers.searchResults ?? []}
       onConfirm={handlers.onConfirm ?? vi.fn()}
       onCreateProduct={handlers.onCreateProduct ?? vi.fn()}
       onRemove={handlers.onRemove ?? vi.fn()}
     />,
   );
+
+/** Keeps the search state like the page does. */
+const StatefulLines = ({
+  lines,
+  searchResults,
+  onSearchChange,
+  onConfirm,
+}: {
+  lines: PendingInvoiceLine[];
+  searchResults: Product[];
+  onSearchChange: (key: string, text: string) => void;
+  onConfirm: (key: string, product: Product) => void;
+}) => {
+  const [state, setState] = useState<{ key: string | null; text: string }>({ key: null, text: '' });
+  return (
+    <PendingInvoiceLines
+      lines={lines}
+      searchKey={state.key}
+      search={state.text}
+      onSearchChange={(key, text) => {
+        onSearchChange(key, text);
+        setState({ key, text });
+      }}
+      searchResults={searchResults}
+      onConfirm={onConfirm}
+      onCreateProduct={vi.fn()}
+      onRemove={vi.fn()}
+    />
+  );
+};
+
+const rowOf = (itemNo: string) => screen.getByText(new RegExp(`Item No ${itemNo}`)).closest('tr') as HTMLElement;
 
 describe('PendingInvoiceLines', () => {
   it('renders nothing when there are no lines', () => {
@@ -86,26 +123,84 @@ describe('PendingInvoiceLines', () => {
     expect(onConfirm).toHaveBeenCalledWith('p1', gel);
   });
 
-  it('AC-22: a line with candidates lets the user choose one', async () => {
+  it('AC-22: with an empty input the row combobox lists the candidates and choosing one confirms it', async () => {
     const onConfirm = vi.fn();
     renderLines([pending({ candidates: [gel, spray] })], { onConfirm });
 
-    await userEvent.click(screen.getByRole('combobox'));
-    await userEvent.click(await screen.findByRole('option', { name: 'Спрей Teakwood' }));
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveAttribute('placeholder', 'Інший товар…');
+    expect(combobox).toHaveValue('');
+    await userEvent.click(combobox);
+    expect(await screen.findByRole('option', { name: 'Гель Teakwood' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: 'Спрей Teakwood' }));
 
     expect(onConfirm).toHaveBeenCalledWith('p1', spray);
   });
 
-  it('AC-23: "Інший товар" opens the product search and a pick confirms that product', async () => {
-    const onConfirm = vi.fn();
-    renderLines([pending()], { onConfirm, searchResults: [other] });
+  it('AC-23: typing in the row input reports the row key and the text', async () => {
+    const onSearchChange = vi.fn();
+    renderLines([pending({ key: 'a' }), pending({ key: 'b', itemNo: '111' })], { onSearchChange });
 
-    expect(screen.queryByLabelText('Пошук товару')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Інший товар' }));
-    expect(screen.getByLabelText('Пошук товару')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Інший гель'));
+    await userEvent.type(within(rowOf('111')).getByRole('combobox'), 'г');
+
+    expect(onSearchChange).toHaveBeenLastCalledWith('b', 'г');
+  });
+
+  it('AC-23: results of the active row appear as options and choosing one confirms that row', async () => {
+    const onConfirm = vi.fn();
+    renderLines([pending({ candidates: [gel] })], {
+      onConfirm,
+      searchKey: 'p1',
+      search: 'інш',
+      searchResults: [other],
+    });
+
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toHaveValue('інш');
+    await userEvent.click(combobox);
+    expect(await screen.findByRole('option', { name: 'Інший гель' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Гель Teakwood' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: 'Інший гель' }));
 
     expect(onConfirm).toHaveBeenCalledWith('p1', other);
+  });
+
+  it('AC-23: only the active row shows the search text, the other row input stays empty', () => {
+    renderLines([pending({ key: 'a' }), pending({ key: 'b', itemNo: '111' })], {
+      searchKey: 'b',
+      search: 'гель',
+    });
+
+    expect(within(rowOf('028004921')).getByRole('combobox')).toHaveValue('');
+    expect(within(rowOf('111')).getByRole('combobox')).toHaveValue('гель');
+  });
+
+  it('AC-23: typing then choosing a result works end to end', async () => {
+    const onConfirm = vi.fn();
+    const onSearchChange = vi.fn();
+    render(
+      <StatefulLines
+        lines={[pending()]}
+        searchResults={[other]}
+        onSearchChange={onSearchChange}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    await userEvent.type(screen.getByRole('combobox'), 'інш');
+    await userEvent.click(await screen.findByRole('option', { name: 'Інший гель' }));
+
+    expect(onSearchChange).toHaveBeenLastCalledWith('p1', 'інш');
+    expect(onConfirm).toHaveBeenCalledWith('p1', other);
+  });
+
+  it('has no "Інший товар" button, no candidates select and no ProductPicker', () => {
+    renderLines([pending({ candidates: [gel, spray] })]);
+
+    expect(screen.queryByRole('button', { name: 'Інший товар' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Кандидати')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Пошук товару')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
   });
 
   it('AC-23: "Створити товар" is only on notFound lines and reports the line key', async () => {

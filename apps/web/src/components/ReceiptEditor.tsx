@@ -26,6 +26,11 @@ interface ReceiptEditorProps {
   onNewProduct: () => void;
   /** Opens invoice recognition; the button shows on an empty receipt. */
   onRecognize?: () => void;
+  pendingSearchKey?: string | null;
+  pendingSearch?: string;
+  onPendingSearchChange?: (key: string, text: string) => void;
+  pendingSearchResults?: Product[];
+  pendingSearchLoading?: boolean;
   onConfirmPending?: (key: string, product: Product) => void;
   onCreatePendingProduct?: (key: string) => void;
   onRemovePending?: (key: string) => void;
@@ -44,6 +49,11 @@ export const ReceiptEditor = ({
   searchLoading = false,
   onNewProduct,
   onRecognize,
+  pendingSearchKey = null,
+  pendingSearch = '',
+  onPendingSearchChange = () => {},
+  pendingSearchResults = [],
+  pendingSearchLoading = false,
   onConfirmPending = () => {},
   onCreatePendingProduct = () => {},
   onRemovePending = () => {},
@@ -129,10 +139,11 @@ export const ReceiptEditor = ({
       {draft.pendingLines.length > 0 && (
         <PendingInvoiceLines
           lines={draft.pendingLines}
-          search={search}
-          onSearchChange={onSearchChange}
-          searchResults={searchResults}
-          searchLoading={searchLoading}
+          searchKey={pendingSearchKey}
+          search={pendingSearch}
+          onSearchChange={onPendingSearchChange}
+          searchResults={pendingSearchResults}
+          searchLoading={pendingSearchLoading}
           onConfirm={onConfirmPending}
           onCreateProduct={onCreatePendingProduct}
           onRemove={onRemovePending}

@@ -1,14 +1,13 @@
 import type { Product } from '@crm/shared';
-import { Badge, Button, Group, ScrollArea, Select, Stack, Table, Text } from '@mantine/core';
-import { useState } from 'react';
+import { Badge, Button, Group, Loader, ScrollArea, Select, Table, Text } from '@mantine/core';
 import type { PendingInvoiceLine } from '../types/receipt';
 import { formatMoney } from '../utils/money';
-import { ProductPicker } from './ProductPicker';
 
 interface PendingInvoiceLinesProps {
   lines: PendingInvoiceLine[];
+  searchKey: string | null;
   search: string;
-  onSearchChange: (search: string) => void;
+  onSearchChange: (key: string, text: string) => void;
   searchResults: Product[];
   searchLoading?: boolean;
   onConfirm: (key: string, product: Product) => void;
@@ -33,6 +32,7 @@ const invoiceName = (line: PendingInvoiceLine): string => {
 /** Recognized invoice lines that wait for the user to confirm or choose a product. */
 export const PendingInvoiceLines = ({
   lines,
+  searchKey,
   search,
   onSearchChange,
   searchResults,
@@ -41,25 +41,9 @@ export const PendingInvoiceLines = ({
   onCreateProduct,
   onRemove,
 }: PendingInvoiceLinesProps) => {
-  const [pickerKey, setPickerKey] = useState<string | null>(null);
-
   if (lines.length === 0) {
     return null;
   }
-
-  const handlePick = (key: string, product: Product) => {
-    onConfirm(key, product);
-    setPickerKey(null);
-    onSearchChange('');
-  };
-
-  const handleTogglePicker = (key: string) => {
-    if (pickerKey === key) {
-      setPickerKey(null);
-    } else {
-      setPickerKey(key);
-    }
-  };
 
   return (
     <ScrollArea type="auto">
@@ -75,9 +59,12 @@ export const PendingInvoiceLines = ({
         </Table.Thead>
         <Table.Tbody>
           {lines.map((line) => {
-            const candidateOptions = line.candidates.map((candidate) => ({
-              value: String(candidate.id),
-              label: candidate.name,
+            const isActive = line.key === searchKey;
+            const rowSearch = isActive ? search : '';
+            const source = rowSearch.trim() === '' ? line.candidates : searchResults;
+            const options = source.map((product) => ({
+              value: String(product.id),
+              label: product.name,
             }));
             const suggestedProduct = line.product;
             return (
@@ -97,52 +84,42 @@ export const PendingInvoiceLines = ({
                   )}
                 </Table.Td>
                 <Table.Td>
-                  <Stack gap="xs">
-                    <Group gap="xs">
-                      {suggestedProduct !== null && (
-                        <>
-                          <Text>{suggestedProduct.name}</Text>
-                          <Button size="xs" onClick={() => onConfirm(line.key, suggestedProduct)}>
-                            Підтвердити
-                          </Button>
-                        </>
-                      )}
-                      {suggestedProduct === null && candidateOptions.length > 0 && (
-                        <Select
-                          aria-label="Кандидати"
-                          placeholder="Оберіть товар"
-                          data={candidateOptions}
-                          value={null}
-                          onChange={(value) => {
-                            const chosen = line.candidates.find((candidate) => String(candidate.id) === value);
-                            if (chosen !== undefined) {
-                              onConfirm(line.key, chosen);
-                            }
-                          }}
-                        />
-                      )}
-                      <Button size="xs" variant="default" onClick={() => handleTogglePicker(line.key)}>
-                        Інший товар
-                      </Button>
-                      {line.status === 'notFound' && (
-                        <Button size="xs" variant="default" onClick={() => onCreateProduct(line.key)}>
-                          Створити товар
+                  <Group gap="xs">
+                    {suggestedProduct !== null && (
+                      <>
+                        <Text>{suggestedProduct.name}</Text>
+                        <Button size="xs" onClick={() => onConfirm(line.key, suggestedProduct)}>
+                          Підтвердити
                         </Button>
-                      )}
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onRemove(line.key)}>
-                        Видалити
-                      </Button>
-                    </Group>
-                    {pickerKey === line.key && (
-                      <ProductPicker
-                        search={search}
-                        onSearchChange={onSearchChange}
-                        results={searchResults}
-                        loading={searchLoading}
-                        onPick={(product) => handlePick(line.key, product)}
-                      />
+                      </>
                     )}
-                  </Stack>
+                    <Select
+                      aria-label="Інший товар"
+                      placeholder="Інший товар…"
+                      searchable
+                      data={options}
+                      value={null}
+                      searchValue={rowSearch}
+                      onSearchChange={(text) => onSearchChange(line.key, text)}
+                      filter={({ options: all }) => all}
+                      rightSection={isActive && searchLoading ? <Loader size="xs" /> : undefined}
+                      nothingFoundMessage={searchLoading && isActive ? 'Шукаю…' : 'Нічого не знайдено'}
+                      onChange={(value) => {
+                        const chosen = source.find((product) => String(product.id) === value);
+                        if (chosen !== undefined) {
+                          onConfirm(line.key, chosen);
+                        }
+                      }}
+                    />
+                    {line.status === 'notFound' && (
+                      <Button size="xs" variant="default" onClick={() => onCreateProduct(line.key)}>
+                        Створити товар
+                      </Button>
+                    )}
+                    <Button size="xs" variant="subtle" color="red" onClick={() => onRemove(line.key)}>
+                      Видалити
+                    </Button>
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             );
