@@ -38,6 +38,8 @@ import { receiptStatusColor, receiptStatusLabel, receiptStatusOptions } from '..
 /** Wait this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 300;
 const SEARCH_RESULTS = 8;
+/** Results in a pending row's search: a scrollable list, so one brand's whole range fits (8 cut some off). */
+const PENDING_SEARCH_RESULTS = 30;
 const DEFAULT_PAGE_SIZE = 50;
 
 /** The receipt shown in the editor. id is null until the draft is saved for the first time. */
@@ -101,7 +103,7 @@ export const ReceiptsPage = () => {
     if (!text) {
       return Promise.resolve(null);
     }
-    return getProducts({ q: text, pageSize: SEARCH_RESULTS });
+    return getProducts({ q: text, pageSize: PENDING_SEARCH_RESULTS });
   }, [debouncedPendingText]);
 
   const reloadList = () => setReloadKey((key) => key + 1);

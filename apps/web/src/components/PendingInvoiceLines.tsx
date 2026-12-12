@@ -97,6 +97,7 @@ export const PendingInvoiceLines = ({
                       aria-label="Інший товар"
                       placeholder="Інший товар…"
                       searchable
+                      maxDropdownHeight={300}
                       data={options}
                       value={null}
                       searchValue={rowSearch}

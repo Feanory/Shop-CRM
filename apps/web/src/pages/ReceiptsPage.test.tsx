@@ -427,7 +427,7 @@ describe('ReceiptsPage invoice recognition', () => {
       expect(rowSearch('D4')).toHaveValue('');
       expect(screen.getAllByRole('option', { name: 'Мило' })).toHaveLength(1);
       expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
-      expect(vi.mocked(getProducts).mock.lastCall?.[0]).toEqual({ q: 'мило', pageSize: 8 });
+      expect(vi.mocked(getProducts).mock.lastCall?.[0]).toEqual({ q: 'мило', pageSize: 30 });
     });
 
     it('typing in the main search does not fill any row search', async () => {
