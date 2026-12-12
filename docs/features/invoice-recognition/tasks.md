@@ -166,7 +166,7 @@ Definition of done: unit-тести правила (закінчується / �
 - [contracts.md#Веб] `recognizeInvoice(body, signal)` → `POST /receipts/recognize`; `createReceipt`/`updateReceipt` передають `itemMatches`; `createProduct` передає `invoiceLine`.
 - `invoiceFiles`: тип з `File.type`, якщо порожній — за розширенням (`.jpg`/`.jpeg` → `image/jpeg`, `.png`, `.webp`, `.heic`, `.pdf`).
 - `invoiceForm`: ті самі правила й тексти, що в DTO (T-08); сума `File.size` ≤ 10 485 760.
-- `notifyWarning(message)` — жовте сповіщення з `autoClose: false`.
+- `notifyWarning(message)` — жовте сповіщення з `autoClose: 15_000` (змінено після T-16).
 
 Чек-ліст: arrow functions · без `useMemo`/`useCallback` · API лише через `request.ts`.
 Definition of done: unit-тести кожного правила форми й файлів, `fileToBase64` без префікса `data:`, тіла запитів API.

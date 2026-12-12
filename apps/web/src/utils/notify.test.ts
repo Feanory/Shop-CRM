@@ -28,7 +28,7 @@ describe('notify', () => {
       color: 'yellow',
       title: 'Увага',
       message: 'Суми не збігаються',
-      autoClose: false,
+      autoClose: 15_000,
     });
   });
 });

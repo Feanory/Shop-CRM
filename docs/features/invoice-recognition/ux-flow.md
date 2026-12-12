@@ -32,7 +32,7 @@ flowchart TD
   - рядки `memory` → одразу в `lines` (з `itemNos`, `fromMemory: true`, `retailPrice: ''`), однакові товари об'єднуються (AC-18, AC-19, AC-20);
   - рядки `check` і `notFound` → `pendingLines` (AC-21…AC-23);
   - `recognition` ← `{ expectedTotal, differenceVisible: true }`;
-  - кожне попередження з `warnings` — `notifyWarning(text)` (жовте, не зникає саме), вікно закривається.
+  - кожне попередження з `warnings` — `notifyWarning(text)` (жовте, зникає через 15 с), вікно закривається.
 - **`PendingInvoiceLines`** — таблиця над `ReceiptLinesTable`, видно, поки є рядки. Колонки: назва з накладної («Mahogany Teakwood · PocketBac Hand Sanitizer · Item No 028004921»), кількість, ціна закупівлі, статус (`Badge` «Перевірте» жовтий / «Не знайдено» червоний), дії:
   - `check` з одним товаром: його назва і кнопка «Підтвердити»;
   - `check` з варіантами: `Select` з варіантами;
@@ -48,7 +48,7 @@ flowchart TD
 - Обробка: кнопка «Розпізнати» з `loading`, поля вікна неактивні.
 - Порожньо: `PendingInvoiceLines` не показується, коли рядків немає.
 - Помилка: `notifyError(error)` з текстом API (AC-12, AC-30, AC-31); вікно лишається відкритим з файлами.
-- Попередження: `notifyWarning(...)` — нова функція в `utils/notify.ts` (жовте, `autoClose: false`).
+- Попередження: `notifyWarning(...)` — нова функція в `utils/notify.ts` (жовте, закривається само через 15 с або хрестиком; постійне сповіщення перекривало кнопку «Зберегти чернетку», рішення власника 2026-12-12).
 - Успіх розпізнавання: `notifySuccess('Розпізнано рядків: 16')`. Збереження приходу — наявне повідомлення.
 
 ## Handoff
