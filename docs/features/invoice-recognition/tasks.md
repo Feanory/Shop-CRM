@@ -199,7 +199,7 @@ Definition of done: тести: обов'язкові поля, кожна по�
 
 ---
 
-### [ ] T-14 PendingInvoiceLines, editor button, memory badge
+### [x] T-14 PendingInvoiceLines, editor button, memory badge
 Залежить від: T-12 · Закриває: AC-1, AC-21, AC-22, AC-23 (UI), AC-20 (бейдж)
 Файли: новий `apps/web/src/components/PendingInvoiceLines.tsx` з тестом; `apps/web/src/components/ReceiptEditor.tsx`, `ReceiptLinesTable.tsx` з тестами
 

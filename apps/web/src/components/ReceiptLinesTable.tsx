@@ -1,4 +1,4 @@
-import { ActionIcon, NumberInput, ScrollArea, Table, Text } from '@mantine/core';
+import { ActionIcon, Badge, NumberInput, ScrollArea, Table, Text } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import type { ReceiptLine } from '../types/receipt';
 import { formatMoney } from '../utils/money';
@@ -54,6 +54,11 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
               <Table.Tr key={product.id}>
                 <Table.Td>
                   <Text>{product.name}</Text>
+                  {line.fromMemory && (
+                    <Badge size="xs" variant="light">
+                      З пам'яті
+                    </Badge>
+                  )}
                   <Text size="xs" c="dimmed" ff="monospace">
                     {product.sku}
                   </Text>
