@@ -1,33 +1,33 @@
-# Ретро: Авторизація «власник / продавець»
+# Retro: Owner / seller authorization
 
-Друга фіча через пайплайн (перша — `sale-returns`). Шлях hard: міграція і зміна автентифікації.
+The second feature through the pipeline (the first was `sale-returns`). Hard path: a migration and an authentication change.
 
-## Цифри
-- Документи: spec (42 AC), contracts, ux-flow, ADR 0003, tasks, test-plan, дві ітерації review.
-- 27 задач (25 за планом + 2 з рев'ю), 34 коміти в PR #16, 155 файлів, +8667 / −230 рядків.
-- Тести: ~425 нових (юніт, інтеграційні на Postgres, сторінки, e2e). Усі задачі пройшли «червоний → зелений».
-- Після злиття ще три PR, які спричинила ця фіча: #17 (MCP за basic auth), #18 (рулсет `production`), #19 (Semgrep).
+## Numbers
+- Documents: spec (42 AC), contracts, ux-flow, ADR 0003, tasks, test-plan, two review iterations.
+- 27 tasks (25 planned + 2 from the review), 34 commits in PR #16, 155 files, +8667 / −230 lines.
+- Tests: ~425 new (unit, integration on Postgres, pages, e2e). Every task went "red → green".
+- After the merge, three more PRs caused by this feature: #17 (MCP behind basic auth), #18 (the `production` ruleset), #19 (Semgrep).
 
-## Що спрацювало
-- **Рев'юер у чистому контексті знайшов справжню дірку.** MCP-токен діставався до `/api/USERS`: guard порівнював шлях з урахуванням регістру, а Express маршрутизує без нього. Ні тести, ні автор цього не помітили. Виправлено в T-26: блокування за декоратором контролера, а не за шляхом.
-- **Діапазони задач з паралельними агентами.** Задачі з окремими файлами йшли паралельно, кожна з окремим комітом. Ліміт використання посеред діапазону нічого не зламав: продовжили з наступної задачі.
-- **Інтерв'ю для spec.** Кілька пачок питань з варіантами відповідей закрили всі рішення до коду. Під час реалізації спеку не змінювали.
-- **Інтеграційні тести на справжньому Postgres** зловили те, що мок не показав би: P2002 під pg-адаптером має інший формат, а Decimal серіалізується як `"50"`, не як `"50.00"`.
+## What worked
+- **The reviewer in a clean context found a real hole.** The MCP token could reach `/api/USERS`: the guard compared the path case-sensitively, while Express routes case-insensitively. Neither the tests nor the author noticed. Fixed in T-26: blocking by the controller decorator, not by the path.
+- **Task ranges with parallel agents.** Tasks with separate files ran in parallel, each with its own commit. A usage limit in the middle of a range broke nothing: work went on from the next task.
+- **The spec interview.** A few batches of questions with suggested answers settled every decision before the code. The spec did not change during implementation.
+- **Integration tests on real Postgres** caught what a mock would not show: P2002 under the pg adapter has a different shape, and Decimal serializes as `"50"`, not `"50.00"`.
 
-## Що заважало
+## What got in the way
 
-| # | Проблема | Наслідок | Зміна |
+| # | Problem | Effect | Change |
 |---|---|---|---|
-| 1 | Хук `block-test-edits` блокував команду, якщо вона десь містила і запис, і шлях до тесту, навіть у різних частинах (`cat > a.ts <<EOF … && vitest run a.test.ts`) | Багато зайвих повторів в `implementer`; один агент обійшов блок скриптом, який редагував файли (тести він не зачепив) | Хук перевіряє кожну частину команди окремо (`&&`, `;`, `\|`, новий рядок) і не вважає `=>` перенаправленням. `implementer` змінює файли тільки через `Edit`/`Write`, а хибне спрацювання хука повідомляє, а не обходить |
-| 2 | `test-writer` позначав тести не тими AC | Ручна перевірка і повернення на переписування | `test-writer`: AC id лише з рядка «Закриває» задачі і лише коли тест перевіряє текст цього критерію |
-| 3 | `implementer` переформатував файли в подвійні лапки | Зайвий дифф, `refactorer` повертав стиль | `implementer`: зберігати форматування файлу і не чіпати рядків поза задачею |
-| 4 | Рев'юер порівнював з застарілим локальним `main` | У дифф потрапила вже змерджена `sale-returns` | `reviewer` і `/crm-review`: `git fetch` і порівняння з `origin/main` |
-| 5 | Ручна перевірка: API не стартував, бо до дев-бази не застосували міграцію, а в `.env` не було нових змінних | Зайве коло діагностики | `/crm-ship`: застосувати міграції, перелічити нові змінні з правилами формату, дати чекліст за spec |
-| 6 | Прод: 502, бо `OWNER_LOGIN` містив `@`, а помилка старту казала «змінні не задані» | Прод лежав, доки причину не знайшли через SSH | `/design`: для кожної змінної правила формату і окреме повідомлення на кожен невалідний випадок. `/crm-ship`: блок «Before deploying» у PR |
-| 7 | MCP не міг дістатися до проду: перед API стоїть nginx basic auth. Ні spec, ні contracts шлях до проду не розглядали | Довелося робити окремий PR #17 після релізу | `/design`: розділ про те, як кожен клієнт (браузер, MCP, CI) проходить nginx і Funnel |
-| 8 | Після злиття вважали, що Coolify задеплоїв сам, а на сервері були старі контейнери | Перевірка руками і ручний Redeploy | `/crm-ship`: після злиття перевірити CI на `main`, гілку `production` і контейнери на сервері |
+| 1 | The `block-test-edits` hook blocked a command if it contained both a write and a test path anywhere, even in different parts (`cat > a.ts <<EOF … && vitest run a.test.ts`) | Many needless retries in `implementer`; one agent got around the block with a script that edited files (it did not touch tests) | The hook checks each part of the command separately (`&&`, `;`, `\|`, newline) and does not treat `=>` as a redirect. `implementer` changes files only through `Edit`/`Write` and reports a false positive of the hook instead of getting around it |
+| 2 | `test-writer` tagged tests with the wrong AC | Manual checking and sending back for a rewrite | `test-writer`: AC ids only from the task's "Closes" line, and only when the test checks that criterion's text |
+| 3 | `implementer` reformatted files to double quotes | A needless diff; `refactorer` restored the style | `implementer`: keep the file's formatting and do not touch lines outside the task |
+| 4 | The reviewer compared with a stale local `main` | The already merged `sale-returns` got into the diff | `reviewer` and `/crm-review`: `git fetch` and compare with `origin/main` |
+| 5 | Manual check: the API did not start because the migration was not applied to the dev DB and `.env` lacked the new variables | An extra round of diagnosis | `/crm-ship`: apply migrations, list new variables with their format rules, give a checklist from the spec |
+| 6 | Production: 502, because `OWNER_LOGIN` contained `@`, and the startup error said "variables are not set" | Production was down until the cause was found over SSH | `/design`: format rules for every variable and a separate message for each invalid case. `/crm-ship`: a "Before deploying" block in the PR |
+| 7 | MCP could not reach production: nginx basic auth sits in front of the API. Neither spec nor contracts considered the production path | A separate PR #17 after the release | `/design`: a section on how each client (browser, MCP, CI) passes nginx and Funnel |
+| 8 | After the merge we assumed Coolify had deployed, but the server ran old containers | A manual check and a manual Redeploy | `/crm-ship`: after the merge, check CI on `main`, the `production` branch and the containers on the server |
 
-## Без змін
-- `refactorer` лише для диффів понад ~50 рядків: правило вже було (`36c3fd6`) і на маленьких задачах спрацювало як треба.
-- «₴» проти «грн» у UI — питання продукту, не пайплайну. Записати в беклог.
-- Автодеплой Coolify з гілки `production` — налаштування інфраструктури. Перевірити Auto Deploy і вебхук у Coolify окремо від пайплайну.
+## No change
+- `refactorer` only for diffs over ~50 lines: the rule already existed (`36c3fd6`) and worked as intended on small tasks.
+- "₴" vs "грн" in the UI is a product question, not a pipeline one. Add it to the backlog.
+- Coolify auto-deploy from the `production` branch is an infrastructure setting. Check Auto Deploy and the webhook in Coolify separately from the pipeline.

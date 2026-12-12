@@ -69,5 +69,6 @@ Templates are in [`docs/features/_template/`](features/_template/). After a feat
 `review.md` stay too, as the record of how it was built.
 
 After a hard feature ships, write `retro.md` in its folder: what worked, what got in the way, and
-the change to `.claude/` that each problem led to. The first one is
+the change to `.claude/` that each problem led to. Retros are written in English, like the code and
+the pipeline; feature documents (`spec.md` and the rest) stay in Ukrainian, like the UI. The first one is
 [`owner-seller-auth/retro.md`](features/owner-seller-auth/retro.md).
