@@ -31,7 +31,9 @@ export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersT
         </Table.Thead>
         <Table.Tbody>
           {suppliers.map((supplier) => (
-            <Table.Tr key={supplier.id} onClick={canEdit ? () => onOpen(supplier) : undefined}
+            <Table.Tr
+              key={supplier.id}
+              onClick={canEdit ? () => onOpen(supplier) : undefined}
               style={canEdit ? { cursor: 'pointer' } : undefined}
             >
               <Table.Td>

@@ -24,7 +24,10 @@ export class SaleItemDto {
 }
 
 export class CreateSaleDto {
-  @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => SaleItemDto)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => SaleItemDto)
   items: SaleItemDto[];
 
   @IsIn(['CASH', 'CARD']) paymentMethod: 'CASH' | 'CARD';

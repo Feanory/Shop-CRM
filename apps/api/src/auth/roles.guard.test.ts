@@ -85,9 +85,7 @@ describe('RolesGuard', () => {
       'AC-34: rejects GET %s on a @NoMcp() controller regardless of path casing',
       (path) => {
         expect(() =>
-          guard.canActivate(
-            contextFor({ principal: mcp, path }, NoMcpController.prototype.anything, NoMcpController),
-          ),
+          guard.canActivate(contextFor({ principal: mcp, path }, NoMcpController.prototype.anything, NoMcpController)),
         ).toThrow(FORBIDDEN);
       },
     );
@@ -182,9 +180,7 @@ describe('RolesGuard', () => {
     });
 
     it('AC-9a: rejects a seller with sort=purchasePrice in the query', () => {
-      expect(() =>
-        guard.canActivate(sellerOn({ method: 'GET', query: { sort: 'purchasePrice' } })),
-      ).toThrow(FORBIDDEN);
+      expect(() => guard.canActivate(sellerOn({ method: 'GET', query: { sort: 'purchasePrice' } }))).toThrow(FORBIDDEN);
     });
 
     it('lets a seller send a body without the forbidden key', () => {

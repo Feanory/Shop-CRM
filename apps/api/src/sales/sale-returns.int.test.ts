@@ -93,7 +93,11 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   beforeEach(async () => {
     await truncateAllTables(prisma);
     fiscalizeReturn = vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
-    service = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService, asReporter(createFakeReporter()));
+    service = new SaleReturnsService(
+      prisma,
+      { fiscalizeReturn } as unknown as FiscalService,
+      asReporter(createFakeReporter()),
+    );
   });
 
   it('AC-4: full return refunds 300.00 by card, stock 5 -> 7, RETURN movement +2 with sale link', async () => {
@@ -211,12 +215,16 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     ]);
 
     await expect(
-      service.create(sale.id, {
-        items: [
-          { saleItemId: items[0].id, quantity: 1 },
-          { saleItemId: items[1].id, quantity: 5 },
-        ],
-      }, null),
+      service.create(
+        sale.id,
+        {
+          items: [
+            { saleItemId: items[0].id, quantity: 1 },
+            { saleItemId: items[1].id, quantity: 5 },
+          ],
+        },
+        null,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
 
     expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
@@ -247,30 +255,33 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { name: '[foreign line, over-quantity line]', foreignFirst: true },
     ];
 
-    it.each(cases)('$name gives 400 "Позиція не з цього чека", not 409, and writes nothing', async ({ foreignFirst }) => {
-      const { sale, items, products } = await createSale([
-        { sku: 'A', name: 'Товар А', price: '10.00', quantity: 2, stock: 4 },
-      ]);
-      const other = await createSale([{ sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 6 }]);
-      const overQuantity = { saleItemId: items[0].id, quantity: 3 };
-      const foreign = { saleItemId: other.items[0].id, quantity: 1 };
-      const requestItems = foreignFirst ? [foreign, overQuantity] : [overQuantity, foreign];
+    it.each(cases)(
+      '$name gives 400 "Позиція не з цього чека", not 409, and writes nothing',
+      async ({ foreignFirst }) => {
+        const { sale, items, products } = await createSale([
+          { sku: 'A', name: 'Товар А', price: '10.00', quantity: 2, stock: 4 },
+        ]);
+        const other = await createSale([{ sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 6 }]);
+        const overQuantity = { saleItemId: items[0].id, quantity: 3 };
+        const foreign = { saleItemId: other.items[0].id, quantity: 1 };
+        const requestItems = foreignFirst ? [foreign, overQuantity] : [overQuantity, foreign];
 
-      const error = await service.create(sale.id, { items: requestItems }, null).catch((caught: unknown) => caught);
+        const error = await service.create(sale.id, { items: requestItems }, null).catch((caught: unknown) => caught);
 
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
-      expect((error as BadRequestException).getResponse()).toMatchObject({ message: 'Позиція не з цього чека' });
-      expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
-      const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
-      expect(product.stock).toBe(4);
-      const otherProduct = await prisma.product.findUniqueOrThrow({ where: { id: other.products[0].id } });
-      expect(otherProduct.stock).toBe(6);
-      const savedItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: items[0].id } });
-      expect(savedItem.returnedQuantity).toBe(0);
-      const otherItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: other.items[0].id } });
-      expect(otherItem.returnedQuantity).toBe(0);
-    });
+        expect(error).toBeInstanceOf(BadRequestException);
+        expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
+        expect((error as BadRequestException).getResponse()).toMatchObject({ message: 'Позиція не з цього чека' });
+        expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
+        const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
+        expect(product.stock).toBe(4);
+        const otherProduct = await prisma.product.findUniqueOrThrow({ where: { id: other.products[0].id } });
+        expect(otherProduct.stock).toBe(6);
+        const savedItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: items[0].id } });
+        expect(savedItem.returnedQuantity).toBe(0);
+        const otherItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: other.items[0].id } });
+        expect(otherItem.returnedQuantity).toBe(0);
+      },
+    );
   });
 
   it('stage 1: an empty request to a missing sale gets the request-shape error, not 404', async () => {
@@ -286,7 +297,10 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     ]);
     const body = { items: [{ saleItemId: items[0].id, quantity: 1 }] };
 
-    const results = await Promise.allSettled([service.create(sale.id, body, null), service.create(sale.id, body, null)]);
+    const results = await Promise.allSettled([
+      service.create(sale.id, body, null),
+      service.create(sale.id, body, null),
+    ]);
 
     const fulfilled = results.filter((result) => result.status === 'fulfilled');
     const rejected = results.filter((result) => result.status === 'rejected');
@@ -366,10 +380,14 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 },
     ]);
 
-    const result = await service.create(sale.id, {
-      items: [{ saleItemId: items[0].id, quantity: 1 }],
-      comment: 'Алергія',
-    }, null);
+    const result = await service.create(
+      sale.id,
+      {
+        items: [{ saleItemId: items[0].id, quantity: 1 }],
+        comment: 'Алергія',
+      },
+      null,
+    );
 
     expect(result.comment).toBe('Алергія');
     const saved = await prisma.saleReturn.findUniqueOrThrow({ where: { id: result.id } });
@@ -379,9 +397,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   });
 
   it('AC-18: without a comment, comment and note are null', async () => {
-    const { sale, items } = await createSale([
-      { sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 },
-    ]);
+    const { sale, items } = await createSale([{ sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 }]);
 
     const result = await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null);
 
@@ -396,12 +412,16 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'B', name: 'Товар Б', price: '100.00', quantity: 1, stock: 0 },
     ]);
 
-    const result = await service.create(sale.id, {
-      items: [
-        { saleItemId: items[0].id, quantity: 1 },
-        { saleItemId: items[1].id, quantity: 1 },
-      ],
-    }, null);
+    const result = await service.create(
+      sale.id,
+      {
+        items: [
+          { saleItemId: items[0].id, quantity: 1 },
+          { saleItemId: items[1].id, quantity: 1 },
+        ],
+      },
+      null,
+    );
 
     expect(Number(result.total).toFixed(2)).toBe('300.00');
     expect(result.items).toHaveLength(2);

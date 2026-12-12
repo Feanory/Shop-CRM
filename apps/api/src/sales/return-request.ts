@@ -34,7 +34,7 @@ const parseComment = (rawComment: unknown): string | null => {
   return trimmed;
 };
 
-export const validateReturnRequest= (body: unknown): ValidatedReturnRequest => {
+export const validateReturnRequest = (body: unknown): ValidatedReturnRequest => {
   const bodyRecord = isRecord(body) ? body : {};
   const rawItems = bodyRecord.items;
   if (!Array.isArray(rawItems) || rawItems.length === 0) {

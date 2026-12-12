@@ -11,7 +11,7 @@ interface LoadState<T> {
  * Loads data when `deps` change and tracks the loading flag. Errors go to notifyError.
  * Answers to outdated requests (deps changed meanwhile) are ignored.
  */
-export const useLoad = <T,>(load: () => Promise<T>, deps: DependencyList): LoadState<T> => {
+export const useLoad = <T>(load: () => Promise<T>, deps: DependencyList): LoadState<T> => {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
 

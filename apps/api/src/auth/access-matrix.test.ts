@@ -11,7 +11,13 @@ import { UsersController } from './users.controller.js';
 import { AuthController } from './auth.controller.js';
 import { EnvelopeController } from '../error-tracking/envelope.controller.js';
 import { AlertsController } from '../error-tracking/alerts.controller.js';
-import { IS_PUBLIC_KEY, NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
+import {
+  IS_PUBLIC_KEY,
+  NO_MCP_KEY,
+  ROLES_KEY,
+  SELLER_FORBIDS_KEY,
+  type SellerForbidsOptions,
+} from './auth.decorators.js';
 
 // Copy of contracts.md "Матриця доступу продавця до наявних роутів".
 // seller: 'allowed' = no Roles; 'owner' = Roles('OWNER') on handler or class.
@@ -24,13 +30,36 @@ interface Row {
 }
 
 const rows: Row[] = [
-  { route: 'GET /products', controller: ProductsController, handler: 'list', seller: 'allowed', forbids: { query: { sort: 'purchasePrice' } } },
-  { route: 'GET /products/filter-options', controller: ProductsController, handler: 'filterOptions', seller: 'allowed' },
+  {
+    route: 'GET /products',
+    controller: ProductsController,
+    handler: 'list',
+    seller: 'allowed',
+    forbids: { query: { sort: 'purchasePrice' } },
+  },
+  {
+    route: 'GET /products/filter-options',
+    controller: ProductsController,
+    handler: 'filterOptions',
+    seller: 'allowed',
+  },
   { route: 'GET /products/:id', controller: ProductsController, handler: 'get', seller: 'allowed' },
   { route: 'GET /products/barcode/:code', controller: ProductsController, handler: 'byBarcode', seller: 'allowed' },
   { route: 'GET /products/:id/movements', controller: ProductsController, handler: 'movements', seller: 'allowed' },
-  { route: 'POST /products', controller: ProductsController, handler: 'create', seller: 'allowed', forbids: { body: ['purchasePrice', 'invoiceLine'] } },
-  { route: 'PATCH /products/:id', controller: ProductsController, handler: 'update', seller: 'allowed', forbids: { body: ['purchasePrice'] } },
+  {
+    route: 'POST /products',
+    controller: ProductsController,
+    handler: 'create',
+    seller: 'allowed',
+    forbids: { body: ['purchasePrice', 'invoiceLine'] },
+  },
+  {
+    route: 'PATCH /products/:id',
+    controller: ProductsController,
+    handler: 'update',
+    seller: 'allowed',
+    forbids: { body: ['purchasePrice'] },
+  },
   { route: 'POST /products/:id/write-off', controller: ProductsController, handler: 'writeOff', seller: 'allowed' },
   { route: 'POST /products/:id/inventory', controller: ProductsController, handler: 'inventory', seller: 'owner' },
   { route: 'POST /products/receipts', controller: ProductsController, handler: 'receive', seller: 'owner' },
@@ -47,8 +76,18 @@ const rows: Row[] = [
   { route: 'GET /stocktakes/:id', controller: StocktakesController, handler: 'get', seller: 'owner' },
   { route: 'POST /stocktakes', controller: StocktakesController, handler: 'create', seller: 'owner' },
   { route: 'POST /stocktakes/:id/scan', controller: StocktakesController, handler: 'scan', seller: 'owner' },
-  { route: 'PUT /stocktakes/:id/items/:productId', controller: StocktakesController, handler: 'setCount', seller: 'owner' },
-  { route: 'DELETE /stocktakes/:id/items/:productId', controller: StocktakesController, handler: 'removeItem', seller: 'owner' },
+  {
+    route: 'PUT /stocktakes/:id/items/:productId',
+    controller: StocktakesController,
+    handler: 'setCount',
+    seller: 'owner',
+  },
+  {
+    route: 'DELETE /stocktakes/:id/items/:productId',
+    controller: StocktakesController,
+    handler: 'removeItem',
+    seller: 'owner',
+  },
   { route: 'DELETE /stocktakes/:id', controller: StocktakesController, handler: 'remove', seller: 'owner' },
   { route: 'POST /stocktakes/:id/post', controller: StocktakesController, handler: 'post', seller: 'owner' },
 

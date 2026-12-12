@@ -78,7 +78,9 @@ describe('buildHistory', () => {
   });
 
   it('keeps an item with a table and an error, using the marker alone as the answer', () => {
-    const items = [item({ question: 'Що замовити?', answer: null, error: 'Вичерпано ліміт', orderList: list({ brand: 'Kallos' }) })];
+    const items = [
+      item({ question: 'Що замовити?', answer: null, error: 'Вичерпано ліміт', orderList: list({ brand: 'Kallos' }) }),
+    ];
 
     expect(buildHistory(items)).toEqual([
       { question: 'Що замовити?', answer: '[Показано список замовлення: запас на 14 днів, бренд Kallos]' },

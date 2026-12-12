@@ -62,39 +62,62 @@ describe('readAlertsConfig', () => {
   });
 
   it('a secret shorter than 32 characters is rejected with its line', () => {
-    const { config, log } = read({ ERROR_ALERT_SECRET: 'a'.repeat(31), TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT_ID });
+    const { config, log } = read({
+      ERROR_ALERT_SECRET: 'a'.repeat(31),
+      TELEGRAM_BOT_TOKEN: TOKEN,
+      TELEGRAM_CHAT_ID: CHAT_ID,
+    });
     expect(config.secret).toBe('');
-    expect(log.mock.calls).toEqual([['ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off']]);
+    expect(log.mock.calls).toEqual([
+      ['ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off'],
+    ]);
   });
 
   it('a secret of exactly 32 characters is accepted', () => {
-    const { config } = read({ ERROR_ALERT_SECRET: 'a'.repeat(32), TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT_ID });
+    const { config } = read({
+      ERROR_ALERT_SECRET: 'a'.repeat(32),
+      TELEGRAM_BOT_TOKEN: TOKEN,
+      TELEGRAM_CHAT_ID: CHAT_ID,
+    });
     expect(config.secret).toBe('a'.repeat(32));
   });
 
   it.each(['a'.repeat(31) + '/', 'a'.repeat(31) + ' ', 'a'.repeat(31) + 'ї', 'a'.repeat(31) + '.'])(
     'a secret with a character outside A-Za-z0-9_- is rejected (%s)',
     (secret) => {
-      const { config, log } = read({ ERROR_ALERT_SECRET: secret, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT_ID });
+      const { config, log } = read({
+        ERROR_ALERT_SECRET: secret,
+        TELEGRAM_BOT_TOKEN: TOKEN,
+        TELEGRAM_CHAT_ID: CHAT_ID,
+      });
       expect(config.secret).toBe('');
-      expect(log.mock.calls).toEqual([['ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off']]);
+      expect(log.mock.calls).toEqual([
+        ['ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off'],
+      ]);
     },
   );
 
   it.each(['no-colon-token', 'abc:' + 'a'.repeat(30), '123:' + 'a'.repeat(29), '123:' + 'a'.repeat(29) + '!'])(
     'a bot token with a wrong format is rejected with its line (%s)',
     (token) => {
-      const { config, log } = read({ ERROR_ALERT_SECRET: SECRET, TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: CHAT_ID });
+      const { config, log } = read({
+        ERROR_ALERT_SECRET: SECRET,
+        TELEGRAM_BOT_TOKEN: token,
+        TELEGRAM_CHAT_ID: CHAT_ID,
+      });
       expect(config.telegram).toBeUndefined();
       expect(log.mock.calls).toEqual([['TELEGRAM_BOT_TOKEN has a wrong format; Telegram alerts are off']]);
     },
   );
 
-  it.each(['abc', '12.5', '--5', '12 3', '@channel'])('a chat id that is not an integer is rejected with its line (%s)', (chatId) => {
-    const { config, log } = read({ ERROR_ALERT_SECRET: SECRET, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: chatId });
-    expect(config.telegram).toBeUndefined();
-    expect(log.mock.calls).toEqual([['TELEGRAM_CHAT_ID must be a number; Telegram alerts are off']]);
-  });
+  it.each(['abc', '12.5', '--5', '12 3', '@channel'])(
+    'a chat id that is not an integer is rejected with its line (%s)',
+    (chatId) => {
+      const { config, log } = read({ ERROR_ALERT_SECRET: SECRET, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: chatId });
+      expect(config.telegram).toBeUndefined();
+      expect(log.mock.calls).toEqual([['TELEGRAM_CHAT_ID must be a number; Telegram alerts are off']]);
+    },
+  );
 
   it('a wrong secret does not turn Telegram off', () => {
     const { config } = read({ ERROR_ALERT_SECRET: 'short', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT_ID });
@@ -102,7 +125,11 @@ describe('readAlertsConfig', () => {
   });
 
   it('never logs a value', () => {
-    const { log } = read({ ERROR_ALERT_SECRET: 'bad secret!', TELEGRAM_BOT_TOKEN: '999:bad token', TELEGRAM_CHAT_ID: 'bad chat' });
+    const { log } = read({
+      ERROR_ALERT_SECRET: 'bad secret!',
+      TELEGRAM_BOT_TOKEN: '999:bad token',
+      TELEGRAM_CHAT_ID: 'bad chat',
+    });
     const logged = log.mock.calls.map((call) => String(call[0])).join('\n');
     expect(logged).not.toContain('bad secret');
     expect(logged).not.toContain('bad token');
@@ -110,6 +137,11 @@ describe('readAlertsConfig', () => {
   });
 
   it('never throws', () => {
-    expect(() => readAlertsConfig({ ERROR_ALERT_SECRET: undefined, TELEGRAM_BOT_TOKEN: '\u0000', TELEGRAM_CHAT_ID: '💥' }, () => {})).not.toThrow();
+    expect(() =>
+      readAlertsConfig(
+        { ERROR_ALERT_SECRET: undefined, TELEGRAM_BOT_TOKEN: '\u0000', TELEGRAM_CHAT_ID: '💥' },
+        () => {},
+      ),
+    ).not.toThrow();
   });
 });

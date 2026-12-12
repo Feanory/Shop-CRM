@@ -1,16 +1,5 @@
 import { NoMcp, Roles } from '../auth/auth.decorators.js';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { RecognizeInvoiceDto } from './invoice-recognition/invoice-recognition.dto.js';
 import { InvoiceRecognitionService } from './invoice-recognition/invoice-recognition.service.js';
 import { ListReceiptsQueryDto, SaveReceiptDto } from './receipts.dto.js';

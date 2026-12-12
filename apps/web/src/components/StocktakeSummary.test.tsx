@@ -8,7 +8,12 @@ describe('StocktakeSummary', () => {
   it('shows shortage, surplus and uncounted lines', () => {
     const items = [
       makeStocktakeItem({ productId: 1, counted: 7, expected: 10 }),
-      makeStocktakeItem({ productId: 2, counted: 3, expected: 1, product: makeProduct({ id: 2, purchasePrice: '10.00' }) }),
+      makeStocktakeItem({
+        productId: 2,
+        counted: 3,
+        expected: 1,
+        product: makeProduct({ id: 2, purchasePrice: '10.00' }),
+      }),
       makeStocktakeItem({ productId: 3, counted: null }),
     ];
     render(<StocktakeSummary items={items} />);

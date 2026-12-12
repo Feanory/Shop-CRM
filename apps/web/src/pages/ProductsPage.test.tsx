@@ -42,15 +42,21 @@ const page = (items: Product[], total = items.length) => ({ items, total, page: 
 const soap = makeProduct({ id: 1, name: 'Мило', stock: 10 });
 
 beforeEach(() => {
-  vi.mocked(getProducts).mockReset().mockResolvedValue(page([soap], 120));
-  vi.mocked(getProduct).mockReset().mockResolvedValue({ ...soap, stock: 8 });
+  vi.mocked(getProducts)
+    .mockReset()
+    .mockResolvedValue(page([soap], 120));
+  vi.mocked(getProduct)
+    .mockReset()
+    .mockResolvedValue({ ...soap, stock: 8 });
   vi.mocked(getProductFilterOptions)
     .mockReset()
     .mockResolvedValue({ brands: [{ value: 'BBW', count: 3 }], categories: [] });
   vi.mocked(getProductMovements).mockReset().mockResolvedValue([]);
   vi.mocked(createProduct).mockReset().mockResolvedValue(makeProduct());
   vi.mocked(updateProduct).mockReset();
-  vi.mocked(writeOffProduct).mockReset().mockResolvedValue({ ...soap, stock: 8 });
+  vi.mocked(writeOffProduct)
+    .mockReset()
+    .mockResolvedValue({ ...soap, stock: 8 });
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
 });

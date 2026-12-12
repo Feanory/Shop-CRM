@@ -1,4 +1,10 @@
-import { expect, type APIRequestContext, type BrowserContext, type Page, type PlaywrightWorkerArgs } from '@playwright/test';
+import {
+  expect,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+  type PlaywrightWorkerArgs,
+} from '@playwright/test';
 import { E2E_OWNER, WEB_URL } from './stand.js';
 
 /** API client logged in as the e2e owner; sends the CSRF header the API requires on every request. */

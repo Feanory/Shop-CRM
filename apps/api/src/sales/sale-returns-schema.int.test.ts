@@ -61,9 +61,9 @@ describe('sale returns schema (PostgreSQL)', () => {
   it('AC-10: rejects returnedQuantity above quantity on the CHECK constraint', async () => {
     const { item } = await createSaleWithItem(3);
 
-    await expect(
-      prisma.saleItem.update({ where: { id: item.id }, data: { returnedQuantity: 4 } }),
-    ).rejects.toThrow(/check/i);
+    await expect(prisma.saleItem.update({ where: { id: item.id }, data: { returnedQuantity: 4 } })).rejects.toThrow(
+      /check/i,
+    );
 
     const saved = await prisma.saleItem.findUniqueOrThrow({ where: { id: item.id } });
     expect(saved.returnedQuantity).toBe(0);
@@ -72,9 +72,9 @@ describe('sale returns schema (PostgreSQL)', () => {
   it('AC-14: rejects a negative returnedQuantity on the CHECK constraint', async () => {
     const { item } = await createSaleWithItem(3);
 
-    await expect(
-      prisma.saleItem.update({ where: { id: item.id }, data: { returnedQuantity: -1 } }),
-    ).rejects.toThrow(/check/i);
+    await expect(prisma.saleItem.update({ where: { id: item.id }, data: { returnedQuantity: -1 } })).rejects.toThrow(
+      /check/i,
+    );
   });
 
   it('allows returnedQuantity equal to quantity (boundary)', async () => {

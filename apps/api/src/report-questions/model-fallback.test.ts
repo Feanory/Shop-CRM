@@ -87,9 +87,11 @@ describe('onEachModel', () => {
   });
 
   it('lets an exception from an attempt through', async () => {
-    await expect(onEachModel(['a'], async () => {
-      throw new TypeError('boom');
-    })).rejects.toThrow('boom');
+    await expect(
+      onEachModel(['a'], async () => {
+        throw new TypeError('boom');
+      }),
+    ).rejects.toThrow('boom');
   });
 });
 

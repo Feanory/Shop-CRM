@@ -1,7 +1,13 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { CreateStocktakeDto, ListStocktakesQueryDto, PostStocktakeDto, ScanDto, SetCountDto } from './stocktakes.dto.js';
+import {
+  CreateStocktakeDto,
+  ListStocktakesQueryDto,
+  PostStocktakeDto,
+  ScanDto,
+  SetCountDto,
+} from './stocktakes.dto.js';
 
 function invalidFields(dtoClass: new () => object, body: object): string[] {
   const errors = validateSync(plainToInstance(dtoClass, body));

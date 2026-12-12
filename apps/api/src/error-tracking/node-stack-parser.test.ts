@@ -3,9 +3,7 @@ import { parseNodeStackLine } from './node-stack-parser.js';
 
 describe('parseNodeStackLine', () => {
   it('parses `at fn (file:line:col)` with a file:// URL (Node 22 ESM)', () => {
-    const frame = parseNodeStackLine(
-      '    at SalesService.create (file:///app/dist/sales/sales.service.js:45:20)',
-    );
+    const frame = parseNodeStackLine('    at SalesService.create (file:///app/dist/sales/sales.service.js:45:20)');
 
     expect(frame).toEqual({
       filename: '/app/dist/sales/sales.service.js',
@@ -72,7 +70,9 @@ describe('parseNodeStackLine', () => {
   });
 
   it('marks frames from node_modules as not in_app', () => {
-    const frame = parseNodeStackLine('    at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)');
+    const frame = parseNodeStackLine(
+      '    at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)',
+    );
 
     expect(frame).toMatchObject({
       filename: '/app/node_modules/express/lib/router/layer.js',
@@ -113,7 +113,12 @@ describe('parseNodeStackLine', () => {
   it('parses a node: frame without a function name', () => {
     const frame = parseNodeStackLine('    at node:internal/process/task_queues:105:5');
 
-    expect(frame).toMatchObject({ filename: 'node:internal/process/task_queues', lineno: 105, colno: 5, in_app: false });
+    expect(frame).toMatchObject({
+      filename: 'node:internal/process/task_queues',
+      lineno: 105,
+      colno: 5,
+      in_app: false,
+    });
   });
 
   it('returns undefined for the error message line', () => {

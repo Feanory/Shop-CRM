@@ -45,7 +45,7 @@ describe('ReportExceptionsFilter (HTTP)', () => {
     await app.close();
   });
 
-  it('AC-1: a thrown Error gives Nest\'s default 500 body and one event tagged with the route template', async () => {
+  it("AC-1: a thrown Error gives Nest's default 500 body and one event tagged with the route template", async () => {
     const response = await fetch(`${baseUrl}/api/sales/42/returns?x=1`, { method: 'POST' });
 
     expect(response.status).toBe(500);

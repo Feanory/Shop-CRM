@@ -52,11 +52,7 @@ export const ChangePasswordForm = ({ onSubmit }: ChangePasswordFormProps) => {
           {...form.getInputProps('newPassword')}
           aria-invalid={Boolean(form.errors.newPassword)}
         />
-        <PasswordInput
-          label="Повторіть новий пароль"
-          autoComplete="new-password"
-          {...form.getInputProps('repeat')}
-        />
+        <PasswordInput label="Повторіть новий пароль" autoComplete="new-password" {...form.getInputProps('repeat')} />
         <Button type="submit" loading={loading}>
           Зберегти
         </Button>

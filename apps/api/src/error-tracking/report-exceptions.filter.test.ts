@@ -45,7 +45,11 @@ describe('ReportExceptionsFilter', () => {
     reply = vi.fn();
     filter = new ReportExceptionsFilter(asReporter(reporter));
     // Nest gives BaseExceptionFilter the HTTP adapter through DI; here it is a stub that records the reply.
-    (filter as unknown as { applicationRef: unknown }).applicationRef = { reply, end: vi.fn(), isHeadersSent: () => false };
+    (filter as unknown as { applicationRef: unknown }).applicationRef = {
+      reply,
+      end: vi.fn(),
+      isHeadersSent: () => false,
+    };
   });
 
   describe('what is reported', () => {

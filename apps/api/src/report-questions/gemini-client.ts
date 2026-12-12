@@ -1,5 +1,11 @@
 import type { GeminiConfig } from './gemini-config.js';
-import { GeminiError, GEMINI_MESSAGES, errorCodeFromBody, kindForHttpError, messageForHttpError } from './gemini-errors.js';
+import {
+  GeminiError,
+  GEMINI_MESSAGES,
+  errorCodeFromBody,
+  kindForHttpError,
+  messageForHttpError,
+} from './gemini-errors.js';
 
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 

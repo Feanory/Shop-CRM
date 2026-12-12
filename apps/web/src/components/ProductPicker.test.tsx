@@ -64,7 +64,15 @@ describe('ProductPicker', () => {
     const { purchasePrice: _hidden, ...rest } = soap;
     const sellerProduct = rest as Product;
     const onPick = vi.fn();
-    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[sellerProduct]} onPick={onPick} showCost={false} />);
+    render(
+      <ProductPicker
+        search="мило"
+        onSearchChange={vi.fn()}
+        results={[sellerProduct]}
+        onPick={onPick}
+        showCost={false}
+      />,
+    );
 
     expect(screen.queryByText(/NaN|undefined|грн/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('Мило'));
@@ -84,7 +92,14 @@ describe('ProductPicker', () => {
 
     it('AC-4: shows brand, SKU and stock under the name and the retail price on the right', () => {
       render(
-        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[mousse]} onPick={vi.fn()} price="retail" showBrand />,
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[mousse]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+        />,
       );
 
       expect(screen.getByText('Мус для волосся Kallos')).toBeInTheDocument();
@@ -95,7 +110,14 @@ describe('ProductPicker', () => {
     it('AC-4: a product without a brand shows "KL-101 · залишок 4" with no stray separator', () => {
       const noBrand = makeProduct({ ...mousse, brand: null });
       render(
-        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[noBrand]} onPick={vi.fn()} price="retail" showBrand />,
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[noBrand]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+        />,
       );
 
       expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
@@ -104,7 +126,14 @@ describe('ProductPicker', () => {
     it('AC-4: an empty brand is skipped as well', () => {
       const emptyBrand = makeProduct({ ...mousse, brand: '' });
       render(
-        <ProductPicker search="мус" onSearchChange={vi.fn()} results={[emptyBrand]} onPick={vi.fn()} price="retail" showBrand />,
+        <ProductPicker
+          search="мус"
+          onSearchChange={vi.fn()}
+          results={[emptyBrand]}
+          onPick={vi.fn()}
+          price="retail"
+          showBrand
+        />,
       );
 
       expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
@@ -162,7 +191,14 @@ describe('ProductPicker', () => {
   });
 
   it('AC-27: by default the brand is not shown and the purchase price stays on the right', () => {
-    const withBrand = makeProduct({ id: 3, sku: 'KL-101', brand: 'Kallos', stock: 4, purchasePrice: '77.00', retailPrice: '189.00' });
+    const withBrand = makeProduct({
+      id: 3,
+      sku: 'KL-101',
+      brand: 'Kallos',
+      stock: 4,
+      purchasePrice: '77.00',
+      retailPrice: '189.00',
+    });
     render(<ProductPicker search="мус" onSearchChange={vi.fn()} results={[withBrand]} onPick={vi.fn()} />);
 
     expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();

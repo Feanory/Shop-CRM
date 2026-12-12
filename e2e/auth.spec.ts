@@ -8,7 +8,10 @@ const openFromMenu = async (page: Page, label: string) => {
   await page.getByRole('navigation').getByText(label, { exact: true }).click();
 };
 
-test('owner creates a seller, seller sells without cost access, owner disables her', async ({ browser, playwright }) => {
+test('owner creates a seller, seller sells without cost access, owner disables her', async ({
+  browser,
+  playwright,
+}) => {
   const stamp = Date.now();
   const barcode = `4${String(stamp).slice(-12)}`;
   const productName = `E2E Крем ${stamp}`;
@@ -68,7 +71,11 @@ test('owner creates a seller, seller sells without cost access, owner disables h
 
   // Sale card shows the seller.
   await openFromMenu(sellerPage, 'Продажі');
-  await sellerPage.getByRole('row').filter({ hasText: /150,00/ }).first().click();
+  await sellerPage
+    .getByRole('row')
+    .filter({ hasText: /150,00/ })
+    .first()
+    .click();
   await expect(sellerPage.getByText('Продавець: Олена')).toBeVisible();
 
   // Scenario 3: owner disables Olena; her next action sends her to the login page.

@@ -55,12 +55,9 @@ describe('RecognizeInvoiceDto', () => {
   });
 
   describe('rate', () => {
-    it.each(['41,50', '41.5', '0,0001', '1000', '1000,0000', '1', '0.5', '999'])(
-      'AC-4: accepts %s',
-      async (rate) => {
-        expect((await check({ rate })).messages).toEqual([]);
-      },
-    );
+    it.each(['41,50', '41.5', '0,0001', '1000', '1000,0000', '1', '0.5', '999'])('AC-4: accepts %s', async (rate) => {
+      expect((await check({ rate })).messages).toEqual([]);
+    });
 
     it.each([
       ['0'],

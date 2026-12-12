@@ -4,7 +4,11 @@ import { ErrorReporter } from './error-reporter.js';
 
 const enabledConfig = (extra: Record<string, string> = {}) =>
   readErrorTrackingConfig(
-    { ERROR_TRACKING_DSN: 'https://abc123key@errors.example.com/7', ERROR_TRACKING_URL: 'http://glitchtip:8000', ...extra },
+    {
+      ERROR_TRACKING_DSN: 'https://abc123key@errors.example.com/7',
+      ERROR_TRACKING_URL: 'http://glitchtip:8000',
+      ...extra,
+    },
     vi.fn(),
   );
 
@@ -19,8 +23,10 @@ const hangingFetch = () =>
       }),
   );
 
-const makeReporter = (fetchFn: ReturnType<typeof okFetch> | ReturnType<typeof hangingFetch>, extra: Record<string, string> = {}) =>
-  new ErrorReporter(enabledConfig(extra), { fetch: fetchFn as unknown as typeof fetch });
+const makeReporter = (
+  fetchFn: ReturnType<typeof okFetch> | ReturnType<typeof hangingFetch>,
+  extra: Record<string, string> = {},
+) => new ErrorReporter(enabledConfig(extra), { fetch: fetchFn as unknown as typeof fetch });
 
 interface Posted {
   url: string;
@@ -160,7 +166,11 @@ describe('ErrorReporter', () => {
     it('puts route, section and tool into tags', async () => {
       const fetchFn = okFetch();
       const reporter = makeReporter(fetchFn);
-      reporter.report(errorWithStack('boom'), { route: 'POST /api/sales/:id/return', section: 'sales', tool: 'find_product' });
+      reporter.report(errorWithStack('boom'), {
+        route: 'POST /api/sales/:id/return',
+        section: 'sales',
+        tool: 'find_product',
+      });
       await reporter.flush(1000);
 
       const { tags } = posted(fetchFn).event;
@@ -183,7 +193,10 @@ describe('ErrorReporter', () => {
     it('AC-3: sends level warning with the message, the error text and the context', async () => {
       const fetchFn = okFetch();
       const reporter = makeReporter(fetchFn);
-      reporter.warn('Fiscalization failed', errorWithStack('PRRO is down', 'Error'), { kind: 'sale', number: 'S-000123' });
+      reporter.warn('Fiscalization failed', errorWithStack('PRRO is down', 'Error'), {
+        kind: 'sale',
+        number: 'S-000123',
+      });
       await reporter.flush(1000);
 
       const request = posted(fetchFn);
@@ -278,7 +291,15 @@ describe('ErrorReporter', () => {
       await reporter.flush(1000);
 
       const request = posted(fetchFn);
-      for (const forbidden of ['BODYVALUE', 'QUERYVALUE', 'COOKIEVALUE', 'AUTHVALUE', 'APITOKENVALUE', '10.9.8.7', 'URLQUERY']) {
+      for (const forbidden of [
+        'BODYVALUE',
+        'QUERYVALUE',
+        'COOKIEVALUE',
+        'AUTHVALUE',
+        'APITOKENVALUE',
+        '10.9.8.7',
+        'URLQUERY',
+      ]) {
         expect(request.text).not.toContain(forbidden);
       }
       expect(request.event.request).toBeUndefined();
@@ -388,9 +409,13 @@ describe('ErrorReporter', () => {
   describe('AC-24: disabled', () => {
     it('sends nothing, never throws, and flush resolves', async () => {
       const fetchFn = okFetch();
-      const reporter = new ErrorReporter(readErrorTrackingConfig({}, vi.fn()), { fetch: fetchFn as unknown as typeof fetch });
+      const reporter = new ErrorReporter(readErrorTrackingConfig({}, vi.fn()), {
+        fetch: fetchFn as unknown as typeof fetch,
+      });
       expect(() => reporter.report(new Error('x'), {})).not.toThrow();
-      expect(() => reporter.warn('Fiscalization failed', new Error('x'), { kind: 'sale', number: 'S-1' })).not.toThrow();
+      expect(() =>
+        reporter.warn('Fiscalization failed', new Error('x'), { kind: 'sale', number: 'S-1' }),
+      ).not.toThrow();
       await expect(reporter.flush(2000)).resolves.not.toThrow();
       await vi.advanceTimersByTimeAsync(10_000);
       expect(fetchFn).not.toHaveBeenCalled();

@@ -275,7 +275,9 @@ describe('OrderListService (PostgreSQL)', () => {
     });
 
     it('AC-19: a brand with a backslash matches only itself', async () => {
-      expect(await stockedBrands(['Back\\slash', 'BackXslash', 'Back\\\\slash'], 'Back\\slash')).toEqual(['P Back\\slash']);
+      expect(await stockedBrands(['Back\\slash', 'BackXslash', 'Back\\\\slash'], 'Back\\slash')).toEqual([
+        'P Back\\slash',
+      ]);
     });
 
     it('AC-19: wildcard brands are still case-insensitive', async () => {

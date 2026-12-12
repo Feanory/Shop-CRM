@@ -213,7 +213,9 @@ describe('ReceiptEditor', () => {
   it('confirms a pending line through onConfirmPending', async () => {
     const onConfirmPending = vi.fn();
     const suggested = { ...pendingLine, status: 'check' as const, product: soap };
-    render(<Harness initial={{ ...emptyReceiptDraft, pendingLines: [suggested] }} onConfirmPending={onConfirmPending} />);
+    render(
+      <Harness initial={{ ...emptyReceiptDraft, pendingLines: [suggested] }} onConfirmPending={onConfirmPending} />,
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }));
 

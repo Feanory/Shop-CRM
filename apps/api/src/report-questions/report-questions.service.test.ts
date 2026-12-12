@@ -18,7 +18,18 @@ const THOUGHT = { type: 'thought', signature: 'sig-1' };
 const LIST: OrderList = {
   days: 7,
   brand: 'Kallos',
-  items: [{ productId: 1, sku: 'KL-101', name: 'Мус для волосся', brand: 'Kallos', stock: 4, sold: 30, order: 3, sum: '360.00' }],
+  items: [
+    {
+      productId: 1,
+      sku: 'KL-101',
+      name: 'Мус для волосся',
+      brand: 'Kallos',
+      stock: 4,
+      sold: 30,
+      order: 3,
+      sum: '360.00',
+    },
+  ],
   total: '360.00',
 };
 const okOutcome = (rows: Record<string, unknown>[] = [{ name: 'Мус' }], orderList?: OrderList): ToolOutcome => ({
@@ -264,10 +275,7 @@ describe('ReportQuestionsService', () => {
           { steps: [call('c2', 'order_list', { days: 14 })] },
           { steps: [text('ok')] },
         ],
-        [
-          okOutcome(undefined, LIST),
-          okOutcome(undefined, second),
-        ],
+        [okOutcome(undefined, LIST), okOutcome(undefined, second)],
       );
 
       const response = await service.ask({ question: 'q' }, NOW);
@@ -277,11 +285,7 @@ describe('ReportQuestionsService', () => {
 
     it('keeps the list when a later tool call has none', async () => {
       const { service } = setup(
-        [
-          { steps: [call('c1', 'order_list')] },
-          { steps: [call('c2', 'products')] },
-          { steps: [text('ok')] },
-        ],
+        [{ steps: [call('c1', 'order_list')] }, { steps: [call('c2', 'products')] }, { steps: [text('ok')] }],
         [okOutcome(undefined, LIST), okOutcome()],
       );
 
@@ -325,13 +329,16 @@ describe('ReportQuestionsService', () => {
   });
 
   describe('errors', () => {
-    it.each(Object.entries(GEMINI_MESSAGES))('turns GeminiError (%s) into error with a normal result', async (_key, message) => {
-      const { service } = setup([new GeminiError(message)]);
+    it.each(Object.entries(GEMINI_MESSAGES))(
+      'turns GeminiError (%s) into error with a normal result',
+      async (_key, message) => {
+        const { service } = setup([new GeminiError(message)]);
 
-      const response = await service.ask({ question: 'q' }, NOW);
+        const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: message });
-    });
+        expect(response).toEqual({ answer: null, orderList: null, error: message });
+      },
+    );
 
     it('lets any other exception through as a real failure', async () => {
       const { service } = setup([new TypeError('boom')]);
@@ -360,8 +367,10 @@ describe('ReportQuestionsService', () => {
   });
 
   describe('explainOrderList', () => {
-    const explain = (replies: Reply[], outcome: ToolOutcome = okOutcome([{ name: 'Мус для волосся', sku: 'KL-101', order: 10 }], LIST)) =>
-      setup(replies, [outcome]);
+    const explain = (
+      replies: Reply[],
+      outcome: ToolOutcome = okOutcome([{ name: 'Мус для волосся', sku: 'KL-101', order: 10 }], LIST),
+    ) => setup(replies, [outcome]);
 
     it('AC-15: runs order_list for 14 days and puts its result in the one request, without tools', async () => {
       const { service, requests, run, createInteraction } = explain([{ steps: [text('Замовте мус')] }]);
@@ -571,7 +580,12 @@ describe('ReportQuestionsService', () => {
 
       it('AC-33: the fallback asks for its own list and then fails: its own list is returned', async () => {
         const { service } = setup(
-          [primaryAsksForList(), overloaded(), { steps: [call('c2', 'order_list')] }, new GeminiError(GEMINI_MESSAGES.unavailable)],
+          [
+            primaryAsksForList(),
+            overloaded(),
+            { steps: [call('c2', 'order_list')] },
+            new GeminiError(GEMINI_MESSAGES.unavailable),
+          ],
           [okOutcome([{ name: 'Мус' }], LIST), okOutcome([{ name: 'Мус' }], LIST_B)],
         );
 
@@ -598,10 +612,7 @@ describe('ReportQuestionsService', () => {
     });
 
     it('AC-35: explainOrderList with both models down shows the fallback error', async () => {
-      const { service, createInteraction } = setup(
-        [limited(), overloaded()],
-        [okOutcome([{ name: 'Мус' }], LIST)],
-      );
+      const { service, createInteraction } = setup([limited(), overloaded()], [okOutcome([{ name: 'Мус' }], LIST)]);
 
       const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
 

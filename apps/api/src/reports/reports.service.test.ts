@@ -66,7 +66,9 @@ describe('ReportsService', () => {
   });
 
   it('salesByDay: one raw query returning the rows as-is, by local day within the period', async () => {
-    const rows = [{ day: '2026-11-01', receipts: 2, discount: '0.00', revenue: '100.00', cost: '60.00', profit: '40.00' }];
+    const rows = [
+      { day: '2026-11-01', receipts: 2, discount: '0.00', revenue: '100.00', cost: '60.00', profit: '40.00' },
+    ];
     prisma.$queryRaw.mockResolvedValue(rows);
     const from = new Date('2026-11-01T00:00:00Z');
     const to = new Date('2026-11-02T00:00:00Z');
@@ -88,7 +90,9 @@ describe('ReportsService', () => {
     const rows = [{ group: 'Brand', quantity: 1, discount: '0.00', revenue: '10.00', cost: '5.00', profit: '5.00' }];
     prisma.$queryRaw.mockResolvedValue(rows);
 
-    await expect(service.salesByGroup('category', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toEqual(rows);
+    await expect(service.salesByGroup('category', '2026-11-01T00:00:00Z', '2026-11-02T00:00:00Z')).resolves.toEqual(
+      rows,
+    );
     await service.salesByGroup(undefined);
 
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);

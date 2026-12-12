@@ -1,12 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import type {
-  FiscalStatus,
-  PaymentMethod,
-  ReturnStatus,
-  SaleDetail,
-  SaleListItem,
-  SaleSource,
-} from '@crm/shared';
+import type { FiscalStatus, PaymentMethod, ReturnStatus, SaleDetail, SaleListItem, SaleSource } from '@crm/shared';
 import { lineAmount } from './return-amount.js';
 
 export function returnStatusOf(items: { quantity: number; returnedQuantity: number }[]): ReturnStatus {

@@ -190,7 +190,13 @@ describe('SalesService (PostgreSQL)', () => {
   describe('list by Kyiv day', () => {
     const createSaleAt = (createdAt: string) =>
       prisma.sale.create({
-        data: { subtotal: '10.00', total: '10.00', paymentMethod: 'CASH', source: 'IMPORT', createdAt: new Date(createdAt) },
+        data: {
+          subtotal: '10.00',
+          total: '10.00',
+          paymentMethod: 'CASH',
+          source: 'IMPORT',
+          createdAt: new Date(createdAt),
+        },
       });
 
     it('AC-1: a sale at 23:30 Kyiv time (21:30Z) belongs to its own day, not the next one', async () => {
@@ -221,7 +227,12 @@ describe('SalesService (PostgreSQL)', () => {
       const result = await service.list('2026-12-01');
 
       expect(result.map((item) => item.id)).toEqual([newer.id, older.id]);
-      expect(result[0]).toMatchObject({ source: 'IMPORT', total: '10.00', paymentMethod: 'CASH', returnStatus: 'NONE' });
+      expect(result[0]).toMatchObject({
+        source: 'IMPORT',
+        total: '10.00',
+        paymentMethod: 'CASH',
+        returnStatus: 'NONE',
+      });
     });
   });
 
@@ -265,7 +276,11 @@ describe('SalesService (PostgreSQL)', () => {
       );
       const saleItem = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.id } });
 
-      const created = await returnsService.create(sale.id, { items: [{ saleItemId: saleItem.id, quantity: 1 }] }, ivan.id);
+      const created = await returnsService.create(
+        sale.id,
+        { items: [{ saleItemId: saleItem.id, quantity: 1 }] },
+        ivan.id,
+      );
 
       expect(created.userName).toBe('Іван');
       const savedReturn = await prisma.saleReturn.findUniqueOrThrow({ where: { id: created.id } });

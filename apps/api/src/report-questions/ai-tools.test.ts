@@ -32,7 +32,15 @@ describe('AI_TOOL_DEFINITIONS', () => {
   it('lists the seven tools in the Gemini function shape', () => {
     const names = AI_TOOL_DEFINITIONS.map((tool) => tool.name).sort();
     expect(names).toEqual(
-      ['dead_stock', 'order_list', 'product_sales', 'products', 'sales_by_day', 'sales_by_group', 'sales_summary'].sort(),
+      [
+        'dead_stock',
+        'order_list',
+        'product_sales',
+        'products',
+        'sales_by_day',
+        'sales_by_group',
+        'sales_summary',
+      ].sort(),
     );
     for (const tool of AI_TOOL_DEFINITIONS) {
       expect(tool.type).toBe('function');
@@ -145,9 +153,7 @@ describe('AiToolsService', () => {
     });
 
     it('orders rows by the largest order first', async () => {
-      orderListService.orderList.mockResolvedValue(
-        orderListOf([orderItem(1, 2), orderItem(2, 9), orderItem(3, 5)]),
-      );
+      orderListService.orderList.mockResolvedValue(orderListOf([orderItem(1, 2), orderItem(2, 9), orderItem(3, 5)]));
 
       const outcome = await service.run('order_list', {}, NOW);
 
@@ -213,7 +219,15 @@ describe('AiToolsService', () => {
       expect(outcome.ok && outcome.result).toEqual({
         total: 1,
         rows: [
-          { name: 'Мус', sku: 'K-1', brand: 'Kallos', category: 'Волосся', stock: 4, minStock: 2, retailPrice: '200.00' },
+          {
+            name: 'Мус',
+            sku: 'K-1',
+            brand: 'Kallos',
+            category: 'Волосся',
+            stock: 4,
+            minStock: 2,
+            retailPrice: '200.00',
+          },
         ],
       });
     });
@@ -351,7 +365,11 @@ describe('AiToolsService', () => {
 
     it('rows from AiSalesService are capped at 100 with the total kept', async () => {
       const rows = Array.from({ length: 130 }, (_, index) => ({
-        name: `n${index}`, sku: `s${index}`, brand: null, stock: 1, lastSaleAt: null,
+        name: `n${index}`,
+        sku: `s${index}`,
+        brand: null,
+        stock: 1,
+        lastSaleAt: null,
       }));
       aiSales.deadStock.mockResolvedValue({ total: 130, rows });
 

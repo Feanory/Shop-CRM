@@ -11,7 +11,9 @@ const URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const KEY = 'SECRET-KEY-123';
 const okConfig: GeminiConfig = { apiKey: KEY, model: 'gemini-3.8-flash', keyStatus: 'ok' };
 
-const tools = [{ type: 'function', name: 'order_list', description: 'd', parameters: { type: 'object', properties: {} } }];
+const tools = [
+  { type: 'function', name: 'order_list', description: 'd', parameters: { type: 'object', properties: {} } },
+];
 const input = [{ type: 'user_input', content: [{ type: 'text', text: 'SECRET-QUESTION' }] }];
 
 const jsonResponse = (status: number, body: unknown) =>
@@ -147,10 +149,11 @@ describe('createGeminiClient errors', () => {
   });
 
   it('AC-26: an aborted signal (timeout) rejects with the unavailable message', async () => {
-    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
-      new Promise((_resolve, reject) => {
-        init.signal.addEventListener('abort', () => reject(init.signal.reason));
-      }),
+    const fetchMock = vi.fn(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(init.signal.reason));
+        }),
     );
     const controller = new AbortController();
     const { call } = setup(fetchMock);
@@ -179,9 +182,7 @@ describe('createGeminiClient errors', () => {
 
 describe('createGeminiClient logging', () => {
   it('logs only the HTTP status and error code, never key, question, system text or body', async () => {
-    const body = [
-      { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'SECRET-BODY-TEXT', details: [] } },
-    ];
+    const body = [{ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'SECRET-BODY-TEXT', details: [] } }];
     const { call, logger } = setup(vi.fn().mockResolvedValue(jsonResponse(429, body)));
     await expect(call()).rejects.toBeInstanceOf(GeminiError);
 
@@ -245,10 +246,11 @@ describe('createGeminiClient models and fallbackMayHelp', () => {
   });
 
   it('AC-35: a timeout says another model will not help', async () => {
-    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
-      new Promise((_resolve, reject) => {
-        init.signal.addEventListener('abort', () => reject(init.signal.reason));
-      }),
+    const fetchMock = vi.fn(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(init.signal.reason));
+        }),
     );
     const controller = new AbortController();
     const { call } = setup(fetchMock);
@@ -307,10 +309,11 @@ describe('createGeminiClient GeminiError.kind', () => {
   });
 
   it('AC-31: a timeout (aborted signal) is overloaded', async () => {
-    const fetchMock = vi.fn((_url: string, init: { signal: AbortSignal }) =>
-      new Promise((_resolve, reject) => {
-        init.signal.addEventListener('abort', () => reject(init.signal.reason));
-      }),
+    const fetchMock = vi.fn(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(init.signal.reason));
+        }),
     );
     const controller = new AbortController();
     const { call } = setup(fetchMock);

@@ -34,7 +34,9 @@ describe('readGeminiConfig', () => {
       const logger = makeLogger();
       const config = readGeminiConfig({ GEMINI_API_KEY: key }, logger);
       expect(config.keyStatus).toBe('malformed');
-      expect(logger.error).toHaveBeenCalledWith('GEMINI_API_KEY contains spaces or line breaks; AI questions will fail');
+      expect(logger.error).toHaveBeenCalledWith(
+        'GEMINI_API_KEY contains spaces or line breaks; AI questions will fail',
+      );
       const logged = JSON.stringify([...logger.error.mock.calls, ...logger.warn.mock.calls]);
       expect(logged).not.toContain('abc123');
     },
@@ -52,8 +54,6 @@ describe('readGeminiConfig', () => {
   );
 
   it('does not throw on wrong values (the API must still start)', () => {
-    expect(() =>
-      readGeminiConfig({ GEMINI_API_KEY: 'a b', GEMINI_MODEL: 'Bad Model' }, makeLogger()),
-    ).not.toThrow();
+    expect(() => readGeminiConfig({ GEMINI_API_KEY: 'a b', GEMINI_MODEL: 'Bad Model' }, makeLogger())).not.toThrow();
   });
 });

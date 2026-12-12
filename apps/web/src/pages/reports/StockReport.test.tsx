@@ -15,7 +15,9 @@ beforeEach(() => {
       { group: 'BBW', products: 2, units: 5, costValue: '300.00', retailValue: '500.00' },
       { group: 'VS', products: 1, units: 1, costValue: '100.00', retailValue: '200.00' },
     ]);
-  vi.mocked(getLowStock).mockReset().mockResolvedValue([{ id: 2, name: 'Крем', stock: 0, minStock: 2 }]);
+  vi.mocked(getLowStock)
+    .mockReset()
+    .mockResolvedValue([{ id: 2, name: 'Крем', stock: 0, minStock: 2 }]);
 });
 
 describe('StockReport', () => {

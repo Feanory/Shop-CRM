@@ -6,7 +6,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 const SESSION_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-
 export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 @Injectable()

@@ -33,11 +33,7 @@ describe('SupplierForm', () => {
   it('edits an existing supplier', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(
-      <SupplierForm
-        onSubmit={onSubmit}
-        initialValues={supplierToFormValues(makeSupplier())}
-        submitLabel="Зберегти"
-      />,
+      <SupplierForm onSubmit={onSubmit} initialValues={supplierToFormValues(makeSupplier())} submitLabel="Зберегти" />,
     );
 
     await userEvent.type(screen.getByLabelText('Нотатка'), 'Доставка по вівторках');

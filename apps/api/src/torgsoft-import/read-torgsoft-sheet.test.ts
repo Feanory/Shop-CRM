@@ -28,7 +28,13 @@ describe('readTorgsoftSheet', () => {
     const rows = await readTorgsoftSheet(file);
 
     expect(rows).toEqual([
-      { title: 'BBW A Thousand Wishes 07207 lotion', barcode: '667559286066', retailPrice: 490, quantity: 5, costPrice: 256.4 },
+      {
+        title: 'BBW A Thousand Wishes 07207 lotion',
+        barcode: '667559286066',
+        retailPrice: 490,
+        quantity: 5,
+        costPrice: 256.4,
+      },
       { title: 'VS Coco Mist 05009 mists', barcode: '0667559259008', retailPrice: 440, quantity: 1, costPrice: 271 },
     ]);
   });

@@ -93,7 +93,17 @@ export const ProductsPage = () => {
     return () => {
       current = false;
     };
-  }, [debouncedSearch, filters.brand, filters.category, filters.stock, filters.status, sort, page, pageSize, reloadKey]);
+  }, [
+    debouncedSearch,
+    filters.brand,
+    filters.category,
+    filters.stock,
+    filters.status,
+    sort,
+    page,
+    pageSize,
+    reloadKey,
+  ]);
 
   const loadOptions = () => {
     getProductFilterOptions().then(setOptions).catch(notifyError);
@@ -250,7 +260,13 @@ export const ProductsPage = () => {
           </Stack>
         ) : (
           <Stack>
-            <ProductsTable products={list.items} sort={sort} onSortChange={handleSortChange} onOpen={handleOpen} showCost={showCost} />
+            <ProductsTable
+              products={list.items}
+              sort={sort}
+              onSortChange={handleSortChange}
+              onOpen={handleOpen}
+              showCost={showCost}
+            />
             <TablePager
               page={page}
               pageSize={pageSize}

@@ -44,19 +44,31 @@ describe('parseSalesReport', () => {
   });
 
   it('fails when the lines do not add up to the report total', () => {
-    const rows = [...header, saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '1', '310', '310', 'Чек №1'), ...footer('300')];
+    const rows = [
+      ...header,
+      saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '1', '310', '310', 'Чек №1'),
+      ...footer('300'),
+    ];
 
     expect(() => parseSalesReport(rows)).toThrow('Lines add up to 310.00, but the report total is 300.00');
   });
 
   it('refuses documents other than checks', () => {
-    const rows = [...header, saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '1', '310', '310', 'Возврат №5'), ...footer('310')];
+    const rows = [
+      ...header,
+      saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '1', '310', '310', 'Возврат №5'),
+      ...footer('310'),
+    ];
 
     expect(() => parseSalesReport(rows)).toThrow('Unsupported document "Возврат №5" on 2026-09-01');
   });
 
   it('refuses fractional quantities', () => {
-    const rows = [...header, saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '0.5', '310', '155', 'Чек №1'), ...footer('155')];
+    const rows = [
+      ...header,
+      saleRow('01.09.2026', 'BBW Soap 09032 hand soap', '0.5', '310', '155', 'Чек №1'),
+      ...footer('155'),
+    ];
 
     expect(() => parseSalesReport(rows)).toThrow('Bad quantity "0.5"');
   });

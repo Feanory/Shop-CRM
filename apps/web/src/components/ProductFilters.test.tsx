@@ -46,7 +46,9 @@ describe('ProductFilters', () => {
     const { rerender } = render(<ProductFilters values={emptyProductFilters} options={options} onChange={onChange} />);
     expect(screen.queryByRole('button', { name: 'Скинути' })).not.toBeInTheDocument();
 
-    rerender(<ProductFilters values={{ ...emptyProductFilters, brand: 'BBW' }} options={options} onChange={onChange} />);
+    rerender(
+      <ProductFilters values={{ ...emptyProductFilters, brand: 'BBW' }} options={options} onChange={onChange} />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Скинути' }));
 
     expect(onChange).toHaveBeenCalledWith(emptyProductFilters);

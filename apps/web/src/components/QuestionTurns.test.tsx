@@ -9,7 +9,18 @@ import { QuestionTurns } from './QuestionTurns';
 const orderList: OrderList = {
   days: 14,
   brand: null,
-  items: [{ productId: 1, sku: 'KL-101', name: 'Мус для волосся', brand: 'Kallos', stock: 4, sold: 30, order: 10, sum: '1200.00' }],
+  items: [
+    {
+      productId: 1,
+      sku: 'KL-101',
+      name: 'Мус для волосся',
+      brand: 'Kallos',
+      stock: 4,
+      sold: 30,
+      order: 10,
+      sum: '1200.00',
+    },
+  ],
   total: '1200.00',
 };
 
@@ -80,10 +91,7 @@ describe('QuestionTurns', () => {
 
   it('shows the order table between the question and the answer', () => {
     render(
-      <QuestionTurns
-        items={[item({ question: 'Що замовити?', answer: 'Замовте мус', orderList })]}
-        onCopy={vi.fn()}
-      />,
+      <QuestionTurns items={[item({ question: 'Що замовити?', answer: 'Замовте мус', orderList })]} onCopy={vi.fn()} />,
     );
 
     const table = screen.getByRole('table');
@@ -124,12 +132,7 @@ describe('QuestionTurns', () => {
   });
 
   it('AC-16: shows the error in red under the table', () => {
-    render(
-      <QuestionTurns
-        items={[item({ answer: null, error: 'AI не налаштований', orderList })]}
-        onCopy={vi.fn()}
-      />,
-    );
+    render(<QuestionTurns items={[item({ answer: null, error: 'AI не налаштований', orderList })]} onCopy={vi.fn()} />);
 
     const error = screen.getByText('AI не налаштований');
 

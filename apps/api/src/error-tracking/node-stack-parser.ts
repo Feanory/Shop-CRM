@@ -11,7 +11,10 @@ const NAMED_LOCATION = /^(.*?)\s+\((.+)\)$/;
 const POSITION = /^(.+):(\d+):(\d+)$/;
 
 const cleanFunctionName = (name: string): string | undefined => {
-  const cleaned = name.replace(/^async\s+/, '').replace(/^new\s+/, '').trim();
+  const cleaned = name
+    .replace(/^async\s+/, '')
+    .replace(/^new\s+/, '')
+    .trim();
   if (cleaned === '') {
     return undefined;
   }

@@ -15,7 +15,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "test:hooks": "node --test \".claude/hooks/*.test.mjs\""
+    "test:hooks": "node --test \".claude/hooks/*.test.mjs\"",
+    "format": "prettier --write \"**/*.{ts,tsx,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,mjs}\""
   },
   "workspaces": [
     "packages/*",
@@ -23,7 +25,8 @@
   ],
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.0.7",
+    "prettier": "3.10.2"
   },
   "allowScripts": {
     "prisma": true,

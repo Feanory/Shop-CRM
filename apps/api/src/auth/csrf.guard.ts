@@ -14,7 +14,12 @@ export class CsrfGuard implements CanActivate {
     if (SAFE_METHODS.includes(request.method)) {
       return true;
     }
-    if (this.reflector.getAllAndOverride<boolean | undefined>(SKIP_CSRF_KEY, [context.getHandler(), context.getClass()]) === true) {
+    if (
+      this.reflector.getAllAndOverride<boolean | undefined>(SKIP_CSRF_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) === true
+    ) {
       return true;
     }
     if (request.headers['x-api-token'] !== undefined) {

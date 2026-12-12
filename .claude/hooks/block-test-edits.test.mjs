@@ -45,7 +45,14 @@ describe('findBlockReason', () => {
   });
 
   it('allows writing a source file and running its test in one command', () => {
-    assert.equal(findBlockReason(bash('cat > src/auth/roles.guard.ts <<\'EOF\'\nexport const x = 1;\nEOF\nnpx vitest run src/auth/roles.guard.test.ts')), null);
+    assert.equal(
+      findBlockReason(
+        bash(
+          "cat > src/auth/roles.guard.ts <<'EOF'\nexport const x = 1;\nEOF\nnpx vitest run src/auth/roles.guard.test.ts",
+        ),
+      ),
+      null,
+    );
     assert.equal(findBlockReason(bash("sed -i '' 's/a/b/' src/a.ts && npx vitest run src/a.test.ts")), null);
     assert.equal(findBlockReason(bash('node -e "[1].map((x) => x)" && npx vitest run src/a.test.ts')), null);
     assert.equal(findBlockReason(bash('cp src/a.ts src/b.ts; npx vitest run src/b.test.ts | tail -5')), null);

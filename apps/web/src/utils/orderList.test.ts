@@ -20,7 +20,10 @@ describe('orderListText', () => {
   });
 
   it('AC-13: puts one product per line, in the given order', () => {
-    const text = orderListText([item({}), item({ productId: 2, sku: 'AB-1', name: 'Шампунь', brand: null, order: 3, sum: null })]);
+    const text = orderListText([
+      item({}),
+      item({ productId: 2, sku: 'AB-1', name: 'Шампунь', brand: null, order: 3, sum: null }),
+    ]);
 
     expect(text).toBe('Мус для волосся (KL-101) — 10 шт\nШампунь (AB-1) — 3 шт');
   });

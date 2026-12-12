@@ -37,7 +37,9 @@ export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
           {receipts.map((receipt) => (
             <Table.Tr key={receipt.id} onClick={() => onOpen(receipt)} style={{ cursor: 'pointer' }}>
               <Table.Td ff="monospace">{receipt.id}</Table.Td>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(receipt.postedAt ?? receipt.createdAt)}</Table.Td>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                {formatDateTime(receipt.postedAt ?? receipt.createdAt)}
+              </Table.Td>
               <Table.Td>{receipt.supplier?.name ?? '—'}</Table.Td>
               <Table.Td c="dimmed">{receipt.invoiceNumber}</Table.Td>
               <Table.Td ta="right">{receipt.itemCount}</Table.Td>

@@ -82,7 +82,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
 
   const visibleNavItems = navItems.filter((item) => !item.ownerOnly || user.role === 'OWNER');
 
-  const openPage =(id: PageId) => {
+  const openPage = (id: PageId) => {
     setPage(id);
     menu.close();
   };

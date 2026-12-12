@@ -1,7 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { adjustment, costTotals, movementsAfter, stockAtCount, type CostLine, type TimedMovement } from './stocktake-math.js';
+import {
+  adjustment,
+  costTotals,
+  movementsAfter,
+  stockAtCount,
+  type CostLine,
+  type TimedMovement,
+} from './stocktake-math.js';
 import { CreateStocktakeDto, ListStocktakesQueryDto, type UncountedAction } from './stocktakes.dto.js';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -169,7 +176,9 @@ export class StocktakesService {
     }
 
     const movements = await this.movementsDuring(tx, stocktake);
-    const products = await tx.product.findMany({ where: { id: { in: stocktake.items.map((item) => item.productId) } } });
+    const products = await tx.product.findMany({
+      where: { id: { in: stocktake.items.map((item) => item.productId) } },
+    });
     const productsById = new Map(products.map((product) => [product.id, product]));
     const costLines: CostLine[] = [];
 

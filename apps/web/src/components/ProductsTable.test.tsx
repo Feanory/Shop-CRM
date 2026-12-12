@@ -83,7 +83,13 @@ describe('ProductsTable', () => {
 
   it('AC-11: showCost={false} hides the purchase price even if the data carries it', () => {
     render(
-      <ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} showCost={false} />,
+      <ProductsTable
+        products={[makeProduct()]}
+        sort={byName}
+        onSortChange={vi.fn()}
+        onOpen={vi.fn()}
+        showCost={false}
+      />,
     );
 
     expect(screen.queryByText(/30,00 грн/)).not.toBeInTheDocument();

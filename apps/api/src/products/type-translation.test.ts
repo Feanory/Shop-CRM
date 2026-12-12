@@ -12,7 +12,10 @@ describe('deriveTypeTranslation', () => {
   });
 
   it('AC-26: matches the scent ignoring case', () => {
-    const result = deriveTypeTranslation('Санітайзер MAHOGANY teakwood', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' });
+    const result = deriveTypeTranslation('Санітайзер MAHOGANY teakwood', {
+      type: 'Hand Sanitizer',
+      scent: 'Mahogany Teakwood',
+    });
 
     expect(result).toEqual({ source: 'hand sanitizer', target: 'Санітайзер' });
   });
@@ -27,13 +30,19 @@ describe('deriveTypeTranslation', () => {
   });
 
   it('AC-26: returns null when the name does not end with the scent', () => {
-    expect(deriveTypeTranslation('Mahogany Teakwood Санітайзер', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' })).toBeNull();
+    expect(
+      deriveTypeTranslation('Mahogany Teakwood Санітайзер', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' }),
+    ).toBeNull();
     expect(deriveTypeTranslation('Санітайзер', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' })).toBeNull();
   });
 
   it('AC-26: returns null when nothing stands before the scent', () => {
-    expect(deriveTypeTranslation('Mahogany Teakwood', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' })).toBeNull();
-    expect(deriveTypeTranslation('   mahogany   teakwood ', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' })).toBeNull();
+    expect(
+      deriveTypeTranslation('Mahogany Teakwood', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' }),
+    ).toBeNull();
+    expect(
+      deriveTypeTranslation('   mahogany   teakwood ', { type: 'Hand Sanitizer', scent: 'Mahogany Teakwood' }),
+    ).toBeNull();
   });
 
   it('AC-26: returns null when the scent or the type is blank', () => {

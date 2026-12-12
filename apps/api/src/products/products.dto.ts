@@ -73,7 +73,9 @@ export class ReceiptItemDto {
 export class CreateReceiptDto {
   @IsOptional() @IsInt() supplierId?: number;
   @IsOptional() @IsString() note?: string;
-  @IsArray() @ValidateNested({ each: true }) @Type(() => ReceiptItemDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptItemDto)
   items: ReceiptItemDto[];
 }
 

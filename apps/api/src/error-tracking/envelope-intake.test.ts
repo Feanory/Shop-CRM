@@ -8,7 +8,10 @@ interface Item {
   payload: Record<string, unknown>;
 }
 
-const buildEnvelope = (items: Item[], header: Record<string, unknown> = { dsn: BROWSER_DSN, sdk: { name: 'sentry.javascript.browser' } }): string => {
+const buildEnvelope = (
+  items: Item[],
+  header: Record<string, unknown> = { dsn: BROWSER_DSN, sdk: { name: 'sentry.javascript.browser' } },
+): string => {
   const lines = [JSON.stringify(header)];
   for (const item of items) {
     lines.push(JSON.stringify(item.header));
@@ -24,7 +27,10 @@ const parseBody = (body: string): { header: Record<string, unknown>; items: Item
   const header = JSON.parse(lines[0]) as Record<string, unknown>;
   const items: Item[] = [];
   for (let i = 1; i < lines.length; i += 2) {
-    items.push({ header: JSON.parse(lines[i]) as Record<string, unknown>, payload: JSON.parse(lines[i + 1]) as Record<string, unknown> });
+    items.push({
+      header: JSON.parse(lines[i]) as Record<string, unknown>,
+      payload: JSON.parse(lines[i + 1]) as Record<string, unknown>,
+    });
   }
   return { header, items };
 };
@@ -107,7 +113,11 @@ describe('intakeEnvelope', () => {
     const text = buildEnvelope([
       eventItem({
         message: 'call +380671234567 now',
-        exception: { values: [{ type: 'Error', value: 'mail anna@example.com failed', stacktrace: { frames: [{ filename: 'app.js' }] } }] },
+        exception: {
+          values: [
+            { type: 'Error', value: 'mail anna@example.com failed', stacktrace: { frames: [{ filename: 'app.js' }] } },
+          ],
+        },
         tags: { section: 'reports', who: '0671234567' },
         extra: { list: ['380671234567', 'ok'], deep: { email: 'a@b.ua' } },
       }),
@@ -147,7 +157,10 @@ describe('intakeEnvelope', () => {
 
   it('AC-19: keeps only id and role of the user', () => {
     const text = buildEnvelope([
-      eventItem({ message: 'x', user: { id: '5', role: 'SELLER', email: 'a@b.ua', username: 'olena', ip_address: '1.2.3.4', name: 'Олена' } }),
+      eventItem({
+        message: 'x',
+        user: { id: '5', role: 'SELLER', email: 'a@b.ua', username: 'olena', ip_address: '1.2.3.4', name: 'Олена' },
+      }),
     ]);
 
     const payload = parseBody(accept(text).body as string).items[0].payload;

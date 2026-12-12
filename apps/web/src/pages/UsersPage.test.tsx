@@ -45,8 +45,12 @@ beforeEach(() => {
   vi.mocked(getUsers).mockReset().mockResolvedValue([owner, ivan]);
   vi.mocked(createUser).mockReset().mockResolvedValue(ivan);
   vi.mocked(updateUser).mockReset().mockResolvedValue(ivan);
-  vi.mocked(setUserPassword).mockReset().mockResolvedValue({ ok: true } as never);
-  vi.mocked(deleteUser).mockReset().mockResolvedValue({ ok: true } as never);
+  vi.mocked(setUserPassword)
+    .mockReset()
+    .mockResolvedValue({ ok: true } as never);
+  vi.mocked(deleteUser)
+    .mockReset()
+    .mockResolvedValue({ ok: true } as never);
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
 });

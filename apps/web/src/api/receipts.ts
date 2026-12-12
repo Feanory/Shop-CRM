@@ -42,5 +42,8 @@ export const deleteReceipt = (id: number): Promise<{ deleted: boolean }> =>
 export const postReceipt = (id: number): Promise<Receipt> => request(`/receipts/${id}/post`, { method: 'POST' });
 
 /** Sends invoice photos or a PDF to the AI and returns the recognized lines. Nothing is saved. */
-export const recognizeInvoice = (body: RecognizeInvoiceRequest, signal?: AbortSignal): Promise<RecognizeInvoiceResponse> =>
+export const recognizeInvoice = (
+  body: RecognizeInvoiceRequest,
+  signal?: AbortSignal,
+): Promise<RecognizeInvoiceResponse> =>
   request('/receipts/recognize', { method: 'POST', body: JSON.stringify(body), signal });

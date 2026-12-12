@@ -16,7 +16,12 @@ describe('supplierForm', () => {
 
     const values = supplierToFormValues(supplier);
 
-    expect(values).toEqual({ name: 'Аромат ТОВ', phone: '', email: 'office@example.ua', note: 'Доставка по вівторках' });
+    expect(values).toEqual({
+      name: 'Аромат ТОВ',
+      phone: '',
+      email: 'office@example.ua',
+      note: 'Доставка по вівторках',
+    });
     expect(toNewSupplier(values)).toEqual({
       name: 'Аромат ТОВ',
       phone: null,

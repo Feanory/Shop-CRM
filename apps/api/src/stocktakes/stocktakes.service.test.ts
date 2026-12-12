@@ -172,7 +172,11 @@ describe('StocktakesService', () => {
 
     const result = await service.scan(1, '482');
 
-    expect(prisma.stocktakeItem.upsert.mock.calls[0][0].create).toMatchObject({ stocktakeId: 1, productId: 5, counted: 1 });
+    expect(prisma.stocktakeItem.upsert.mock.calls[0][0].create).toMatchObject({
+      stocktakeId: 1,
+      productId: 5,
+      counted: 1,
+    });
     expect(result.addedOutsideScope).toBe(true);
   });
 

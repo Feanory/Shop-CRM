@@ -19,9 +19,7 @@ describe('scrub', () => {
   });
 
   it('AC-16: replaces several values and keeps the rest of the text', () => {
-    expect(scrub('a@b.ua called 0671234567 and +380501112233')).toBe(
-      '[прибрано] called [прибрано] and [прибрано]',
-    );
+    expect(scrub('a@b.ua called 0671234567 and +380501112233')).toBe('[прибрано] called [прибрано] and [прибрано]');
   });
 
   it('leaves a 13-digit barcode untouched', () => {

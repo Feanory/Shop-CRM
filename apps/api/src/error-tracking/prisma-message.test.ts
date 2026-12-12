@@ -12,7 +12,7 @@ const fullMessage = [
   '  }',
   '}',
   '',
-  "Unique constraint failed on the fields: (`number`)",
+  'Unique constraint failed on the fields: (`number`)',
   '',
 ].join('\n');
 
@@ -46,7 +46,8 @@ describe('shortenPrismaMessage', () => {
   it('works without any code', () => {
     const error = {
       name: 'PrismaClientValidationError',
-      message: 'Invalid `prisma.sale.create()` invocation:\n\n{ data: { note: "hidden" } }\n\nArgument `total` is missing.',
+      message:
+        'Invalid `prisma.sale.create()` invocation:\n\n{ data: { note: "hidden" } }\n\nArgument `total` is missing.',
     };
 
     const result = shortenPrismaMessage(error);

@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { Product, Receipt, RecognizeInvoiceRequest, RecognizeInvoiceResponse, SaveReceiptRequest } from '@crm/shared';
+import type {
+  Product,
+  Receipt,
+  RecognizeInvoiceRequest,
+  RecognizeInvoiceResponse,
+  SaveReceiptRequest,
+} from '@crm/shared';
 import { apiContext, loginBrowser } from './auth.js';
 
 const PENDING_MESSAGE = 'Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»';

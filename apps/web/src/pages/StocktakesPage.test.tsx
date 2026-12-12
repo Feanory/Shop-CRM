@@ -41,7 +41,10 @@ const posted = makeStocktake({
   ...counted,
   status: 'POSTED',
   postedAt: '2026-11-19T12:00:00.000Z',
-  items: [{ ...soapLine, counted: 7, unitCost: '30.00' }, { ...creamLine, counted: 0, unitCost: '30.00' }],
+  items: [
+    { ...soapLine, counted: 7, unitCost: '30.00' },
+    { ...creamLine, counted: 0, unitCost: '30.00' },
+  ],
 });
 
 const page = <T,>(items: T[]) => ({ items, total: items.length, page: 1, pageSize: 50 });
@@ -50,19 +53,24 @@ beforeEach(() => {
   vi.mocked(getStocktakes).mockReset().mockResolvedValue(page([]));
   vi.mocked(getStocktake).mockReset().mockResolvedValue(counted);
   vi.mocked(createStocktake).mockReset().mockResolvedValue(started);
-  vi.mocked(scanStocktake).mockReset().mockResolvedValue({ item: { ...soapLine, counted: 1 }, addedOutsideScope: false });
-  vi.mocked(setStocktakeCount).mockReset().mockResolvedValue({ item: { ...soapLine, counted: 7 }, addedOutsideScope: false });
+  vi.mocked(scanStocktake)
+    .mockReset()
+    .mockResolvedValue({ item: { ...soapLine, counted: 1 }, addedOutsideScope: false });
+  vi.mocked(setStocktakeCount)
+    .mockReset()
+    .mockResolvedValue({ item: { ...soapLine, counted: 7 }, addedOutsideScope: false });
   vi.mocked(removeStocktakeLine).mockReset().mockResolvedValue({ deleted: true });
   vi.mocked(postStocktake).mockReset().mockResolvedValue(posted);
   vi.mocked(deleteStocktake).mockReset().mockResolvedValue({ deleted: true });
   vi.mocked(getProductFilterOptions).mockReset().mockResolvedValue({ brands: [], categories: [] });
-  vi.mocked(getProducts).mockReset().mockResolvedValue(page([soap]));
+  vi.mocked(getProducts)
+    .mockReset()
+    .mockResolvedValue(page([soap]));
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
 });
 
-const scan = (barcode: string) =>
-  userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
+const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
 
 const startWholeStore = async () => {
   render(<StocktakesPage />);
@@ -111,9 +119,7 @@ describe('StocktakesPage', () => {
 
     await scan('111');
 
-    await vi.waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith('«Гель» не було в списку ревізії: товар додано'),
-    );
+    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('«Гель» не було в списку ревізії: товар додано'));
     expect(screen.getByLabelText('Пораховано: Гель')).toHaveValue('1');
   });
 
