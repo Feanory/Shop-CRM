@@ -63,6 +63,9 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
 
   beforeAll(async () => {
     process.env.MCP_API_TOKEN = MCP_TOKEN;
+    // The app creates the first owner on start when the database has no users; CI has no .env.
+    process.env.OWNER_LOGIN = 'int-owner';
+    process.env.OWNER_PASSWORD = 'int-owner-password';
     prisma = createTestPrisma();
     await prisma.$connect();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
