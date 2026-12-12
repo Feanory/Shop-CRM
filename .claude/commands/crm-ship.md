@@ -18,7 +18,7 @@ Named `crm-ship` so it does not clash with the built-in `/ship`.
 2. Prepare the dev stand before the owner walks through the feature:
    - if the branch adds migrations (`git diff --name-only origin/main...HEAD -- apps/api/prisma/migrations`), apply them with `npm run db:migrate`;
    - list every new env var from `.env.example` and `contracts.md` with its format rules (length, allowed characters) and ask the owner to add them to `.env`;
-   - give the owner a short checklist built from the spec's main flow.
+   - give the owner a short checklist built from the spec's main flow. Name the data the flow needs (an active supplier, a product to match) and check the dev database has it; if not, tell the owner what to create first.
    Then ask the owner to walk through the feature by hand (`npm run dev`) and confirm it works. Do not continue without that confirmation. Note what they checked.
 3. Add an entry to `CHANGELOG.md` under `## Unreleased` (create the file with that heading if missing): one line per user-visible change, in Ukrainian, plus the slug. Commit it (`<slug>: changelog`).
 4. Push the branch and open a PR to `main` with `gh pr create`. Title: the feature name in English. Body:

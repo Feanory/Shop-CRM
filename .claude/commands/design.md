@@ -13,7 +13,7 @@ Turn the approved spec into a design the tasks can be cut from. Do not write pro
 1. Read `docs/features/$ARGUMENTS/spec.md` and `triage.md`, `CLAUDE.md`, `docs/architecture-map.md`, `docs/design-system.md`, the ADRs in `docs/adr/`, and the code the triage lists. Use the `scout` subagent for anything you need to locate.
 2. Write `docs/features/$ARGUMENTS/contracts.md` from the template:
    - Prisma changes: models, fields, enums, indexes, and what the migration does to existing rows.
-   - Every endpoint: method, path, request DTO, response JSON (money as strings), status codes and error messages for each failure criterion.
+   - Every endpoint: method, path, request DTO, response JSON (money as strings), status codes and error messages for each failure criterion. For every optional request field, say what the client sends when the input is empty (leave the key out, not `""`), so a page test can check it against the DTO default.
    - Shared types that go into `packages/shared`.
    - Production path: how each client (browser, MCP server, CI, scripts) reaches the API in production, through nginx basic auth and Tailscale Funnel, and what each layer needs from it.
    - Every new env var: format rules and what happens when it is missing or invalid. Each invalid case gets its own startup error message, so a misconfigured deploy says what is wrong.

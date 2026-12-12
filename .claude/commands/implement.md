@@ -20,7 +20,7 @@ One task = one commit, always, also inside a range. You coordinate; the subagent
    - If it reports a new untested source file: run `test-writer` for that file, then confirm green again.
    - Tell both agents to run only their task's tests; you run the full checks in step 5.
 4. **Refactor**, only when the task changed more than ~50 lines of source (`git diff --stat`, tests excluded): run the `refactorer` subagent with the changed files. For smaller changes read the diff yourself; if it already follows `CLAUDE.md`, skip the step and say so.
-5. **Checks.** Run `npm run typecheck` and `npm test`. If the task touched `apps/api` data access or migrations, also `npm run test:int -w api` (needs Docker). Everything must be green.
+5. **Checks.** Run `npm run typecheck` and `npm test`. If the task touched `apps/api` data access, migrations or a `*.module.ts`, also `npm run test:int -w api` (needs Docker): unit tests never boot Nest modules, so an import cycle shows up only there. Everything must be green. A test that fails once and passes on a rerun is flaky: find the cause and fix it before the commit, do not just rerun.
 6. **Commit.** Mark the task `[x]` in `tasks.md`. Stage only the task's files and `tasks.md` (never `git add -A`; never `package-lock.json` unless the task added a dependency). Commit with:
    ```
    <slug> T-xx: <task title in English>
