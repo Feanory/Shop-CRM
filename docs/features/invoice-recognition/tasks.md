@@ -158,7 +158,7 @@ Definition of done: unit-тести правила (закінчується / �
 
 ---
 
-### [ ] T-11 Web API modules and form helpers
+### [x] T-11 Web API modules and form helpers
 Залежить від: T-01 · Закриває: AC-4, AC-5 (веб)
 Файли: `apps/web/src/api/receipts.ts`, `apps/web/src/api/products.ts`, нові `apps/web/src/utils/fileToBase64.ts`, `invoiceFiles.ts`, `invoiceForm.ts`; `apps/web/src/utils/notify.ts` — усе з тестами
 

@@ -1,4 +1,12 @@
-import type { Page, Receipt, ReceiptListQuery, ReceiptSummary, SaveReceiptRequest } from '@crm/shared';
+import type {
+  Page,
+  Receipt,
+  ReceiptListQuery,
+  ReceiptSummary,
+  RecognizeInvoiceRequest,
+  RecognizeInvoiceResponse,
+  SaveReceiptRequest,
+} from '@crm/shared';
 import { request } from './request';
 
 const toQueryString = (query: ReceiptListQuery): string => {
@@ -32,3 +40,7 @@ export const deleteReceipt = (id: number): Promise<{ deleted: boolean }> =>
 
 /** Posts a draft: adds the stock. Cannot be undone. */
 export const postReceipt = (id: number): Promise<Receipt> => request(`/receipts/${id}/post`, { method: 'POST' });
+
+/** Sends invoice photos or a PDF to the AI and returns the recognized lines. Nothing is saved. */
+export const recognizeInvoice = (body: RecognizeInvoiceRequest, signal?: AbortSignal): Promise<RecognizeInvoiceResponse> =>
+  request('/receipts/recognize', { method: 'POST', body: JSON.stringify(body), signal });

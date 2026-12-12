@@ -10,3 +10,8 @@ export const notifySuccess = (message: string) => {
 export const notifyError = (error: unknown) => {
   notifications.show({ color: 'red', title: 'Помилка', message: errorMessage(error) });
 };
+
+/** Yellow pop-up that stays until the user closes it, e.g. when invoice totals do not match. */
+export const notifyWarning = (message: string) => {
+  notifications.show({ color: 'yellow', title: 'Увага', message, autoClose: false });
+};

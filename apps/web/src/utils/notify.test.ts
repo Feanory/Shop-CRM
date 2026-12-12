@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications';
 import { describe, expect, it, vi } from 'vitest';
-import { notifyError, notifySuccess } from './notify';
+import { notifyError, notifySuccess, notifyWarning } from './notify';
 
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }));
 
@@ -18,6 +18,17 @@ describe('notify', () => {
       color: 'red',
       title: 'Помилка',
       message: 'Not enough stock',
+    });
+  });
+
+  it('notifyWarning shows a yellow notification that stays until closed', () => {
+    notifyWarning('Суми не збігаються');
+
+    expect(notifications.show).toHaveBeenCalledWith({
+      color: 'yellow',
+      title: 'Увага',
+      message: 'Суми не збігаються',
+      autoClose: false,
     });
   });
 });
