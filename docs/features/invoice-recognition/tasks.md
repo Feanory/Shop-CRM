@@ -90,7 +90,7 @@ Definition of done: unit-тести з усіма 16 рядками зразка
 
 ---
 
-### [ ] T-06 Matching: item memory, type translation, name search
+### [x] T-06 Matching: item memory, type translation, name search
 Залежить від: T-01, T-03 · Закриває: AC-20, AC-21, AC-22, AC-23, AC-24
 Файли: нові `apps/api/src/receipts/invoice-recognition/line-matching.ts` (чиста логіка статусів) і `line-matching.repository.ts` (запити) з тестами; `line-matching.int.test.ts`
 
