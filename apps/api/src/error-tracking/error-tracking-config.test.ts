@@ -55,14 +55,16 @@ describe('readErrorTrackingConfig', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it.each(['garbage', 'https://errors.example.com/7', 'https://abc123key@errors.example.com', 'https://abc123key@errors.example.com/'])(
-    'AC-24: invalid DSN %j turns tracking off with the DSN line',
-    (dsn) => {
-      const { config, log } = read({ ERROR_TRACKING_DSN: dsn, ERROR_TRACKING_URL: VALID_URL });
-      expect(config.enabled).toBe(false);
-      expect(log.mock.calls).toEqual([['ERROR_TRACKING_DSN is not a valid DSN; error tracking is off']]);
-    },
-  );
+  it.each([
+    'garbage',
+    'https://errors.example.com/7',
+    'https://abc123key@errors.example.com',
+    'https://abc123key@errors.example.com/',
+  ])('AC-24: invalid DSN %j turns tracking off with the DSN line', (dsn) => {
+    const { config, log } = read({ ERROR_TRACKING_DSN: dsn, ERROR_TRACKING_URL: VALID_URL });
+    expect(config.enabled).toBe(false);
+    expect(log.mock.calls).toEqual([['ERROR_TRACKING_DSN is not a valid DSN; error tracking is off']]);
+  });
 
   it.each(['glitchtip', 'not a url'])('AC-24: invalid URL %j turns tracking off with the URL line', (url) => {
     const { config, log } = read({ ERROR_TRACKING_DSN: VALID_DSN, ERROR_TRACKING_URL: url });

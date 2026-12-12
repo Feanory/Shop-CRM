@@ -32,7 +32,14 @@ import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
 import { pendingLineToFormValues, toProductForPendingLine } from '../utils/pendingProduct';
 import { emptyProductForm } from '../utils/productForm';
 import type { ProductFormValues } from '../utils/productForm';
-import { addLine, draftProblem, draftTotal, emptyReceiptDraft, receiptToDraft, toSaveRequest } from '../utils/receiptDraft';
+import {
+  addLine,
+  draftProblem,
+  draftTotal,
+  emptyReceiptDraft,
+  receiptToDraft,
+  toSaveRequest,
+} from '../utils/receiptDraft';
 import { receiptStatusColor, receiptStatusLabel, receiptStatusOptions } from '../utils/receiptStatus';
 
 /** Wait this long after the last keystroke before searching. */

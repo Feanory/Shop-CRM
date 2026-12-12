@@ -91,9 +91,7 @@ describe('AiSalesService', () => {
 
       const result = await service.deadStock({ days: 60 }, now);
 
-      expect(result.rows).toEqual([
-        { name: 'Крем', sku: 'C-1', brand: null, stock: 12, lastSaleAt: '2026-12-03' },
-      ]);
+      expect(result.rows).toEqual([{ name: 'Крем', sku: 'C-1', brand: null, stock: 12, lastSaleAt: '2026-12-03' }]);
     });
 
     it('gives lastSaleAt null for a product that was never sold', async () => {

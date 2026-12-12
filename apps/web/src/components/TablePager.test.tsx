@@ -25,7 +25,13 @@ describe('TablePager', () => {
     const onPageChange = vi.fn();
     const onPageSizeChange = vi.fn();
     render(
-      <TablePager page={1} pageSize={50} total={1050} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />,
+      <TablePager
+        page={1}
+        pageSize={50}
+        total={1050}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />,
     );
 
     await userEvent.click(screen.getByRole('button', { name: '2' }));

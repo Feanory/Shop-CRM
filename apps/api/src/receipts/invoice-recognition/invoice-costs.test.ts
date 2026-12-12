@@ -186,9 +186,7 @@ describe('calculateInvoiceCosts: warnings', () => {
 
   it('AC-11: only order discount is mentioned', () => {
     const result = calc([mk(1, '5.00')], '0', { ...emptyHeader, orderDiscount: '10.00' });
-    expect(result.warnings).toEqual([
-      'У накладній є знижка на замовлення $10.00. У ціну закупівлі вони не враховані',
-    ]);
+    expect(result.warnings).toEqual(['У накладній є знижка на замовлення $10.00. У ціну закупівлі вони не враховані']);
   });
 
   it('AC-11: zero tax and zero discount give no warning', () => {

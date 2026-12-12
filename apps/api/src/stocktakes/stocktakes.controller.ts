@@ -1,6 +1,12 @@
 import { Roles } from '../auth/auth.decorators.js';
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
-import { CreateStocktakeDto, ListStocktakesQueryDto, PostStocktakeDto, ScanDto, SetCountDto } from './stocktakes.dto.js';
+import {
+  CreateStocktakeDto,
+  ListStocktakesQueryDto,
+  PostStocktakeDto,
+  ScanDto,
+  SetCountDto,
+} from './stocktakes.dto.js';
 import { StocktakesService } from './stocktakes.service.js';
 
 /** Stocktakes: count the goods, check the differences, post to fix the stock. */

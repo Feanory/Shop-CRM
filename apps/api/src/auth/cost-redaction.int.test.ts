@@ -66,7 +66,9 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
   });
 
   it('AC-9: products list has no cost keys after redactCost, other fields survive', async () => {
-    const list = redactCost(await products.list({})) as { items: { sku: string; retailPrice: { toFixed: (n: number) => string } }[] };
+    const list = redactCost(await products.list({})) as {
+      items: { sku: string; retailPrice: { toFixed: (n: number) => string } }[];
+    };
     expect(costKeysIn(list)).toEqual([]);
     expect(list.items[0].sku).toBe('SOAP-1');
     expect(list.items[0].retailPrice.toFixed(2)).toBe('50.00');
@@ -104,7 +106,11 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
       const sale = await sales.create({ items: [{ productId, quantity: 3 }], paymentMethod: 'CASH' }, null);
       const saleItem = await prisma.saleItem.findFirstOrThrow({ where: { saleId: sale.id } });
       const fiscalizeReturn = vi.fn().mockResolvedValue({ status: 'SKIPPED', fiscalId: null });
-      const returns = new SaleReturnsService(prisma, { fiscalizeReturn } as unknown as FiscalService, asReporter(createFakeReporter()));
+      const returns = new SaleReturnsService(
+        prisma,
+        { fiscalizeReturn } as unknown as FiscalService,
+        asReporter(createFakeReporter()),
+      );
       await returns.create(sale.id, { items: [{ saleItemId: saleItem.id, quantity: 1 }] }, null);
       return sale;
     };

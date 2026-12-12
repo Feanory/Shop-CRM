@@ -31,7 +31,8 @@ export function createServer(get: CrmGet): McpServer {
   server.registerTool(
     'sales_summary',
     {
-      description: 'Net revenue (after returns), returns total, receipt count and top products for a period. Dates are ISO strings.',
+      description:
+        'Net revenue (after returns), returns total, receipt count and top products for a period. Dates are ISO strings.',
       inputSchema: {
         from: z.string().optional().describe('Start, e.g. 2026-11-01'),
         to: z.string().optional().describe('End, e.g. 2026-11-30'),

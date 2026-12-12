@@ -52,7 +52,9 @@ beforeEach(() => {
   vi.mocked(deleteReceipt).mockReset().mockResolvedValue({ deleted: true });
   vi.mocked(getSuppliers).mockReset().mockResolvedValue([makeSupplier()]);
   vi.mocked(getProductFilterOptions).mockReset().mockResolvedValue({ brands: [], categories: [] });
-  vi.mocked(getProducts).mockReset().mockResolvedValue({ items: [soap], total: 1, page: 1, pageSize: 8 });
+  vi.mocked(getProducts)
+    .mockReset()
+    .mockResolvedValue({ items: [soap], total: 1, page: 1, pageSize: 8 });
   vi.mocked(getProductByBarcode).mockReset().mockResolvedValue(soap);
   vi.mocked(createProduct).mockReset();
   vi.mocked(notifyError).mockReset();
@@ -61,8 +63,7 @@ beforeEach(() => {
   vi.mocked(recognizeInvoice).mockReset();
 });
 
-const scan = (barcode: string) =>
-  userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
+const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
 
 const confirm = async (questionText: RegExp | string, buttonName: string) => {
   const question = await screen.findByText(questionText);
@@ -235,7 +236,10 @@ const secondNotFoundLine = makeRecognized({
   unitCost: '5.50',
 });
 
-const makeResponse = (lines: RecognizedLine[], overrides: Partial<RecognizeInvoiceResponse> = {}): RecognizeInvoiceResponse => ({
+const makeResponse = (
+  lines: RecognizedLine[],
+  overrides: Partial<RecognizeInvoiceResponse> = {},
+): RecognizeInvoiceResponse => ({
   invoiceNumber: 'INV-7',
   note: 'Курс 41,5',
   brand: 'PocketBac',
@@ -287,7 +291,9 @@ describe('ReceiptsPage invoice recognition', () => {
   });
 
   it('AC-9: sends the form to recognizeInvoice, applies the lines, shows warnings and closes the modal', async () => {
-    const response = makeResponse([memoryLine, checkLine, notFoundLine], { warnings: ['Перше попередження', 'Друге попередження'] });
+    const response = makeResponse([memoryLine, checkLine, notFoundLine], {
+      warnings: ['Перше попередження', 'Друге попередження'],
+    });
     vi.mocked(recognizeInvoice).mockResolvedValue(response);
     await fillRecognizeModal();
 
@@ -298,7 +304,9 @@ describe('ReceiptsPage invoice recognition', () => {
       { supplierId: 1, rate: '41,5', delivery: '12,5', files: [{ mimeType: 'image/png', data: 'YWJj' }] },
       expect.any(AbortSignal),
     );
-    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument(),
+    );
     // The remembered line is a normal line with the memory badge.
     expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('3');
     expect(screen.getByText("З пам'яті")).toBeInTheDocument();
@@ -329,7 +337,9 @@ describe('ReceiptsPage invoice recognition', () => {
     await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Скасувати' }));
 
     expect(signal.aborted).toBe(true);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument(),
+    );
     resolveRequest(makeResponse([memoryLine, notFoundLine], { warnings: ['Пізнє попередження'] }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -402,7 +412,13 @@ describe('ReceiptsPage invoice recognition', () => {
   });
 
   it('AC-25: "Створити товар" opens the product form prefilled and the new product fills THAT pending line', async () => {
-    const vanilla = makeProduct({ id: 3, sku: 'V1', name: 'Мило Vanilla', purchasePrice: '5.50', retailPrice: '30.00' });
+    const vanilla = makeProduct({
+      id: 3,
+      sku: 'V1',
+      name: 'Мило Vanilla',
+      purchasePrice: '5.50',
+      retailPrice: '30.00',
+    });
     vi.mocked(createProduct).mockResolvedValue(vanilla);
     await recognizeWith(makeResponse([notFoundLine, secondNotFoundLine]));
 
@@ -476,18 +492,21 @@ describe('ReceiptsPage invoice recognition', () => {
   it.each([
     ['Зберегти чернетку', 'save'],
     ['Провести', 'post'],
-  ])('AC-27: "%s" with pending lines is blocked with an error, no request and no confirm dialog', async (buttonName) => {
-    await recognizeWith(makeResponse([memoryLine, notFoundLine]));
+  ])(
+    'AC-27: "%s" with pending lines is blocked with an error, no request and no confirm dialog',
+    async (buttonName) => {
+      await recognizeWith(makeResponse([memoryLine, notFoundLine]));
 
-    await userEvent.click(screen.getByRole('button', { name: buttonName }));
+      await userEvent.click(screen.getByRole('button', { name: buttonName }));
 
-    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(PENDING_MESSAGE));
-    expect(createReceipt).not.toHaveBeenCalled();
-    expect(updateReceipt).not.toHaveBeenCalled();
-    expect(postReceipt).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
-  });
+      await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(PENDING_MESSAGE));
+      expect(createReceipt).not.toHaveBeenCalled();
+      expect(updateReceipt).not.toHaveBeenCalled();
+      expect(postReceipt).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
+    },
+  );
 
   it('AC-27: "Провести" with only pending lines gives the pending error, not the empty-receipt one', async () => {
     await recognizeWith(makeResponse([notFoundLine]));

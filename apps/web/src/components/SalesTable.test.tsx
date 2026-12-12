@@ -66,10 +66,7 @@ describe('SalesTable', () => {
   });
 
   it('AC-17: shows a «Продавець» column with the seller name of each sale', () => {
-    const sales = [
-      makeSaleListItem({ id: 1, sellerName: 'Олена' }),
-      makeSaleListItem({ id: 2, sellerName: 'Іван' }),
-    ];
+    const sales = [makeSaleListItem({ id: 1, sellerName: 'Олена' }), makeSaleListItem({ id: 2, sellerName: 'Іван' })];
     render(<SalesTable sales={sales} onOpen={vi.fn()} />);
 
     expect(screen.getByRole('columnheader', { name: 'Продавець' })).toBeInTheDocument();

@@ -64,6 +64,11 @@ describe('OrderListService', () => {
   it('defaults to 14 days and a null brand', async () => {
     const { service } = setup([], []);
 
-    expect(await service.orderList(undefined, undefined, NOW)).toEqual({ days: 14, brand: null, items: [], total: null });
+    expect(await service.orderList(undefined, undefined, NOW)).toEqual({
+      days: 14,
+      brand: null,
+      items: [],
+      total: null,
+    });
   });
 });

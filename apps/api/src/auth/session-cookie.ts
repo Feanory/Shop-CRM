@@ -36,5 +36,4 @@ export const sessionCookie = (token: string, options: { secure: boolean }): stri
 };
 
 /** `Set-Cookie` value that removes the session cookie. */
-export const clearedSessionCookie = (): string =>
-  `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api; Max-Age=0`;
+export const clearedSessionCookie = (): string => `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api; Max-Age=0`;

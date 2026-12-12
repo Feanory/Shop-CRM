@@ -37,12 +37,7 @@ export const DiscountInput = ({ discount, onChange, error, label = 'Знижка
 
   return (
     <Group gap="xs" wrap="nowrap" align="flex-start" w={{ base: '100%', sm: 'auto' }}>
-      <SegmentedControl
-        aria-label="Тип знижки"
-        data={MODES}
-        value={discount.mode}
-        onChange={handleModeChange}
-      />
+      <SegmentedControl aria-label="Тип знижки" data={MODES} value={discount.mode} onChange={handleModeChange} />
       <NumberInput
         flex={1}
         w={{ sm: 140 }}

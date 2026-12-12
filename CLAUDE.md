@@ -29,6 +29,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 - `npm run db:up` / `npm run db:migrate` / `npm run db:studio` (Docker Postgres is on host port 5433)
 - `npm run dev` — api + web
 - `npm run typecheck`
+- `npm run format` — Prettier (`.prettierrc.json`: single quotes, 120 columns); CI runs `npm run format:check`
 - `npm test` — Vitest in every app (`npm run test:watch -w web` for watch mode)
 - `npm run test:int -w api` — API integration tests (`*.int.test.ts`) against real PostgreSQL 16 via Testcontainers; needs Docker. Helpers in `apps/api/src/test/`.
 - `npm run test:e2e` — Playwright end-to-end (`e2e/`): own Postgres via Testcontainers, API on :3100, Vite on :5174; needs Docker, never touches the dev DB.
@@ -52,4 +53,4 @@ Features go through `/triage` → `/spec` → `/design` → `/tasks` → `/imple
 - AI features must not write to the DB without explicit user confirmation in the UI.
 - Auth: every `/api` route requires login except those marked `@Public()`; owner-only routes use `@Roles('OWNER')`; cost fields are stripped for sellers by `CostRedactionInterceptor` (keys in `auth/cost-redaction.ts`).
 - Keep MCP tools read-only unless asked otherwise.
-- Prefer small PR-sized changes; run `npm run typecheck` and `npm test` before finishing.
+- Prefer small PR-sized changes; run `npm run format`, `npm run typecheck` and `npm test` before finishing.

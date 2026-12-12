@@ -79,11 +79,7 @@ export class SaleReturnsService {
     return this.fiscalize(saved.id);
   }
 
-  async saveReturn(
-    saleId: number,
-    request: ValidatedReturnRequest,
-    userId: number | null,
-  ): Promise<{ id: number }> {
+  async saveReturn(saleId: number, request: ValidatedReturnRequest, userId: number | null): Promise<{ id: number }> {
     return this.prisma.$transaction(async (tx) => {
       const sale = await this.findReturnableSale(tx, saleId);
 

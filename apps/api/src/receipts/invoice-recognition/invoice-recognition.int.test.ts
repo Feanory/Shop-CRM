@@ -22,7 +22,10 @@ const SUPPLIER_TEXT = 'Виберіть постачальника';
 const createInteraction = vi.fn(async () => ({
   steps: [
     { type: 'user_input', content: [] },
-    { type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ header: SAMPLE_HEADER, lines: SAMPLE_LINES }) }] },
+    {
+      type: 'model_output',
+      content: [{ type: 'text', text: JSON.stringify({ header: SAMPLE_HEADER, lines: SAMPLE_LINES }) }],
+    },
   ],
 }));
 const fakeGemini = { models: ['fake-model'], createInteraction };
@@ -136,7 +139,9 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
   });
 
   it('AC-4: an archived supplier gives 400 "Виберіть постачальника"', async () => {
-    const response = await post('/api/receipts/recognize', request({ supplierId: archivedSupplierId }), { Cookie: ownerCookie });
+    const response = await post('/api/receipts/recognize', request({ supplierId: archivedSupplierId }), {
+      Cookie: ownerCookie,
+    });
     expect(response.status).toBe(400);
     expect(JSON.stringify(await response.json())).toContain(SUPPLIER_TEXT);
     expect(createInteraction).not.toHaveBeenCalled();

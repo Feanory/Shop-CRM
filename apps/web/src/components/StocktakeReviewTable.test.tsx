@@ -5,9 +5,24 @@ import { makeProduct, makeStocktakeItem } from '../test/fixtures';
 import { render } from '../test/render';
 import { StocktakeReviewTable } from './StocktakeReviewTable';
 
-const missing = makeStocktakeItem({ productId: 1, counted: 7, expected: 10, product: makeProduct({ id: 1, name: 'Мило' }) });
-const same = makeStocktakeItem({ productId: 2, counted: 4, expected: 4, product: makeProduct({ id: 2, name: 'Крем' }) });
-const notCounted = makeStocktakeItem({ productId: 3, counted: null, expected: 2, product: makeProduct({ id: 3, name: 'Гель' }) });
+const missing = makeStocktakeItem({
+  productId: 1,
+  counted: 7,
+  expected: 10,
+  product: makeProduct({ id: 1, name: 'Мило' }),
+});
+const same = makeStocktakeItem({
+  productId: 2,
+  counted: 4,
+  expected: 4,
+  product: makeProduct({ id: 2, name: 'Крем' }),
+});
+const notCounted = makeStocktakeItem({
+  productId: 3,
+  counted: null,
+  expected: 2,
+  product: makeProduct({ id: 3, name: 'Гель' }),
+});
 
 describe('StocktakeReviewTable', () => {
   it('shows only lines that need attention', () => {

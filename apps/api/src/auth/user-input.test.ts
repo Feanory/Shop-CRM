@@ -131,9 +131,9 @@ describe('parseCreateUser', () => {
     expect(messageOf(() => parseCreateUser(allBad))).toBe(NAME_REQUIRED);
     expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван' }))).toBe(LOGIN_INVALID);
     expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван', login: 'ivan' }))).toBe(PASSWORD_SHORT);
-    expect(
-      messageOf(() => parseCreateUser({ ...allBad, name: 'Іван', login: 'ivan', password: '12345678' })),
-    ).toBe(ROLE_UNKNOWN);
+    expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван', login: 'ivan', password: '12345678' }))).toBe(
+      ROLE_UNKNOWN,
+    );
   });
 
   it('rejects a non-object body with a BadRequestException', () => {

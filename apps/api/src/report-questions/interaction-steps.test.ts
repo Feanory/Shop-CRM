@@ -48,7 +48,13 @@ describe('answerText', () => {
 
   it('ignores non-text parts and non-model_output steps', () => {
     const steps = [
-      { type: 'model_output', content: [{ type: 'image', data: 'x' }, { type: 'text', text: 'Текст' }] },
+      {
+        type: 'model_output',
+        content: [
+          { type: 'image', data: 'x' },
+          { type: 'text', text: 'Текст' },
+        ],
+      },
       textStep('user_input', 'не це'),
     ];
 

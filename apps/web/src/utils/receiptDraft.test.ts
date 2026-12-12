@@ -115,7 +115,11 @@ describe('receipt <-> draft', () => {
   it('AC-28: toSaveRequest sends itemMatches for all Item Nos of all lines with a product', () => {
     const draft = {
       ...emptyReceiptDraft,
-      lines: [line({ itemNos: ['A', 'B'] }), line({ product: cream, itemNos: ['C'] }), line({ product: cart, itemNos: [] })],
+      lines: [
+        line({ itemNos: ['A', 'B'] }),
+        line({ product: cream, itemNos: ['C'] }),
+        line({ product: cart, itemNos: [] }),
+      ],
     };
 
     expect(toSaveRequest(draft).itemMatches).toEqual([

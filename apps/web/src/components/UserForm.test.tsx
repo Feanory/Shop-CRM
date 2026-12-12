@@ -73,12 +73,7 @@ describe('UserForm', () => {
 
   it('AC-28: the role control is disabled when editing yourself', () => {
     render(
-      <UserForm
-        mode="edit"
-        isSelf
-        initialValues={{ ...userToFormValues(ivan), role: 'OWNER' }}
-        onSubmit={vi.fn()}
-      />,
+      <UserForm mode="edit" isSelf initialValues={{ ...userToFormValues(ivan), role: 'OWNER' }} onSubmit={vi.fn()} />,
     );
 
     expect(screen.getByRole('radio', { name: 'Власник' })).toBeDisabled();

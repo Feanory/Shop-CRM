@@ -32,14 +32,7 @@ export interface Page<T> {
 }
 
 export type ProductSortField =
-  | 'name'
-  | 'sku'
-  | 'brand'
-  | 'category'
-  | 'retailPrice'
-  | 'purchasePrice'
-  | 'stock'
-  | 'createdAt';
+  'name' | 'sku' | 'brand' | 'category' | 'retailPrice' | 'purchasePrice' | 'stock' | 'createdAt';
 export type StockFilter = 'all' | 'in' | 'low' | 'out';
 export type ProductStatus = 'active' | 'archived';
 export type SortOrder = 'asc' | 'desc';

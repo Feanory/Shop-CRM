@@ -6,19 +6,39 @@ const D = (value: string) => new Prisma.Decimal(value);
 
 describe('returnStatusOf', () => {
   it('AC-13: NONE when nothing is returned', () => {
-    expect(returnStatusOf([{ quantity: 3, returnedQuantity: 0 }, { quantity: 2, returnedQuantity: 0 }])).toBe('NONE');
+    expect(
+      returnStatusOf([
+        { quantity: 3, returnedQuantity: 0 },
+        { quantity: 2, returnedQuantity: 0 },
+      ]),
+    ).toBe('NONE');
   });
 
   it('AC-13: PARTIAL when some pieces are returned', () => {
-    expect(returnStatusOf([{ quantity: 3, returnedQuantity: 1 }, { quantity: 2, returnedQuantity: 0 }])).toBe('PARTIAL');
+    expect(
+      returnStatusOf([
+        { quantity: 3, returnedQuantity: 1 },
+        { quantity: 2, returnedQuantity: 0 },
+      ]),
+    ).toBe('PARTIAL');
   });
 
   it('AC-13: PARTIAL when one line is fully returned but another is not', () => {
-    expect(returnStatusOf([{ quantity: 3, returnedQuantity: 3 }, { quantity: 2, returnedQuantity: 0 }])).toBe('PARTIAL');
+    expect(
+      returnStatusOf([
+        { quantity: 3, returnedQuantity: 3 },
+        { quantity: 2, returnedQuantity: 0 },
+      ]),
+    ).toBe('PARTIAL');
   });
 
   it('AC-13: FULL when every piece of every line is returned', () => {
-    expect(returnStatusOf([{ quantity: 3, returnedQuantity: 3 }, { quantity: 2, returnedQuantity: 2 }])).toBe('FULL');
+    expect(
+      returnStatusOf([
+        { quantity: 3, returnedQuantity: 3 },
+        { quantity: 2, returnedQuantity: 2 },
+      ]),
+    ).toBe('FULL');
   });
 });
 
@@ -75,8 +95,24 @@ describe('toSaleListItem', () => {
 });
 
 describe('toSaleDetail', () => {
-  const shampoo = { id: 501, productId: 7, quantity: 3, returnedQuantity: 1, price: D('150.00'), discount: D('10.00'), product: { name: 'Шампунь', sku: 'SH-01' } };
-  const cream = { id: 502, productId: 8, quantity: 2, returnedQuantity: 0, price: D('150.00'), discount: D('0'), product: { name: 'Крем', sku: 'CR-01' } };
+  const shampoo = {
+    id: 501,
+    productId: 7,
+    quantity: 3,
+    returnedQuantity: 1,
+    price: D('150.00'),
+    discount: D('10.00'),
+    product: { name: 'Шампунь', sku: 'SH-01' },
+  };
+  const cream = {
+    id: 502,
+    productId: 8,
+    quantity: 2,
+    returnedQuantity: 0,
+    price: D('150.00'),
+    discount: D('0'),
+    product: { name: 'Крем', sku: 'CR-01' },
+  };
 
   const baseSale = {
     id: 101,
@@ -237,7 +273,10 @@ describe('toSaleDetail', () => {
   });
 
   it('AC-19: userName of a return is null when the return has no author', () => {
-    const detail = toSaleDetail({ ...baseSale, returns: [{ ...returnRow(12, '2026-12-03T09:00:00.000Z'), user: null }] });
+    const detail = toSaleDetail({
+      ...baseSale,
+      returns: [{ ...returnRow(12, '2026-12-03T09:00:00.000Z'), user: null }],
+    });
 
     expect(detail.returns[0].userName).toBeNull();
   });

@@ -1,12 +1,4 @@
-export const COST_KEYS = [
-  'purchasePrice',
-  'unitCost',
-  'cost',
-  'profit',
-  'costValue',
-  'shortageCost',
-  'surplusCost',
-];
+export const COST_KEYS = ['purchasePrice', 'unitCost', 'cost', 'profit', 'costValue', 'shortageCost', 'surplusCost'];
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) {

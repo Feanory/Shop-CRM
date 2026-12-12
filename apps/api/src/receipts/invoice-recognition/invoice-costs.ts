@@ -74,18 +74,10 @@ export const calculateInvoiceCosts = ({ lines, header, delivery, rate }: Invoice
     if (deliveryDistributed) {
       share = delivery.times(sum).div(linesSum);
     }
-    return sum
-      .plus(share)
-      .times(rate)
-      .div(line.quantity)
-      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
-      .toFixed(2);
+    return sum.plus(share).times(rate).div(line.quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP).toFixed(2);
   });
 
-  const expectedTotal = linesSum
-    .plus(distributedDelivery)
-    .times(rate)
-    .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+  const expectedTotal = linesSum.plus(distributedDelivery).times(rate).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
   return {
     unitCosts,

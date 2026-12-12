@@ -35,16 +35,18 @@ describe('AiToolsService (PostgreSQL)', () => {
   let service: AiToolsService;
   let counter = 0;
 
-  const createProduct = (options: {
-    name?: string;
-    brand?: string | null;
-    category?: string | null;
-    stock?: number;
-    minStock?: number;
-    purchasePrice?: string;
-    retailPrice?: string;
-    isActive?: boolean;
-  } = {}) => {
+  const createProduct = (
+    options: {
+      name?: string;
+      brand?: string | null;
+      category?: string | null;
+      stock?: number;
+      minStock?: number;
+      purchasePrice?: string;
+      retailPrice?: string;
+      isActive?: boolean;
+    } = {},
+  ) => {
     counter += 1;
     return prisma.product.create({
       data: {
@@ -276,9 +278,7 @@ describe('AiToolsService (PostgreSQL)', () => {
 
     const outcome = await run('order_list', { days: 7, brand: 'kallos' });
 
-    expect(outcome.result.rows).toEqual([
-      { name: 'Мус', sku: 'SKU-1', brand: 'Kallos', stock: 0, sold: 0, order: 4 },
-    ]);
+    expect(outcome.result.rows).toEqual([{ name: 'Мус', sku: 'SKU-1', brand: 'Kallos', stock: 0, sold: 0, order: 4 }]);
     expect(outcome.orderList?.days).toBe(7);
     expect(outcome.orderList?.items[0].sum).toBe('480.00');
   });
@@ -374,7 +374,9 @@ describe('AiToolsService (PostgreSQL)', () => {
       }
       expect(json).not.toContain('777');
       expect(json).not.toContain('666');
-      expect(json).not.toMatch(/purchasePrice|unitCost|"cost|costValue|profit|"sum"|customer|supplier|"user|note|comment|phone/i);
+      expect(json).not.toMatch(
+        /purchasePrice|unitCost|"cost|costValue|profit|"sum"|customer|supplier|"user|note|comment|phone/i,
+      );
     });
   });
 });

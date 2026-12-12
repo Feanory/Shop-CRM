@@ -237,9 +237,7 @@ describe('ReceiptsService', () => {
   it('quickReceive: 404 for an unknown product', async () => {
     prisma.product.findMany.mockResolvedValue([]);
 
-    await expect(service.quickReceive({ items: [{ productId: 1, quantity: 2 }] })).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(service.quickReceive({ items: [{ productId: 1, quantity: 2 }] })).rejects.toThrow(NotFoundException);
     expect(prisma.receipt.create).not.toHaveBeenCalled();
   });
 

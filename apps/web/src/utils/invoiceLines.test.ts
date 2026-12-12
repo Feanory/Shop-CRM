@@ -27,7 +27,10 @@ const recognized = (overrides: Partial<RecognizedLine> = {}): RecognizedLine => 
   ...overrides,
 });
 
-const response = (lines: RecognizedLine[], overrides: Partial<RecognizeInvoiceResponse> = {}): RecognizeInvoiceResponse => ({
+const response = (
+  lines: RecognizedLine[],
+  overrides: Partial<RecognizeInvoiceResponse> = {},
+): RecognizeInvoiceResponse => ({
   invoiceNumber: 'INV-1',
   note: 'Нотатка',
   brand: 'Bath & Body Works',
@@ -155,7 +158,10 @@ describe('applyRecognition', () => {
 
 describe('mergeLines (AC-18)', () => {
   it('averages the cost in whole kopecks: (5 x 40,82 + 3 x 42,10) / 8 = 41,30', () => {
-    const merged = mergeLines(line({ quantity: 5, unitCost: 40.82 }), line({ quantity: 3, unitCost: 42.1, itemNos: ['B'] }));
+    const merged = mergeLines(
+      line({ quantity: 5, unitCost: 40.82 }),
+      line({ quantity: 3, unitCost: 42.1, itemNos: ['B'] }),
+    );
 
     expect(merged.quantity).toBe(8);
     expect(merged.unitCost).toBe(41.3);

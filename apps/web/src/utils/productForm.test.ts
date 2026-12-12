@@ -31,7 +31,14 @@ describe('toNewProduct', () => {
   });
 
   it('turns empty optional fields into null and empty numbers into 0', () => {
-    const product = toNewProduct({ ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: 10, barcode: ' ', minStock: '' });
+    const product = toNewProduct({
+      ...emptyProductForm,
+      sku: 'A1',
+      name: 'Мило',
+      retailPrice: 10,
+      barcode: ' ',
+      minStock: '',
+    });
 
     expect(product.barcode).toBeNull();
     expect(product.brand).toBeNull();
@@ -54,7 +61,10 @@ describe('toNewProduct without cost (seller)', () => {
   });
 
   it('AC-12: showCost=true keeps purchasePrice', () => {
-    const body = toNewProduct({ ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: 10, purchasePrice: '30' }, { showCost: true });
+    const body = toNewProduct(
+      { ...emptyProductForm, sku: 'A1', name: 'Мило', retailPrice: 10, purchasePrice: '30' },
+      { showCost: true },
+    );
 
     expect(body.purchasePrice).toBe(30);
   });

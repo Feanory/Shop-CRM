@@ -16,9 +16,7 @@ export interface ToolResult {
   rows: Record<string, unknown>[];
 }
 
-export type ToolOutcome =
-  | { ok: true; result: ToolResult; orderList?: OrderList }
-  | { ok: false; error: string };
+export type ToolOutcome = { ok: true; result: ToolResult; orderList?: OrderList } | { ok: false; error: string };
 
 type MoneyValue = Prisma.Decimal | string | number;
 

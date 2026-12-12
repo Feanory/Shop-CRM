@@ -15,7 +15,9 @@ const writeOff: MovementRow = {
 
 describe('MovementsTable', () => {
   it('shows operation, signed quantity, cost and note', () => {
-    render(<MovementsTable movements={[writeOff, { ...writeOff, id: 2, type: 'RECEIPT', quantity: 5, unitCost: null }]} />);
+    render(
+      <MovementsTable movements={[writeOff, { ...writeOff, id: 2, type: 'RECEIPT', quantity: 5, unitCost: null }]} />,
+    );
 
     expect(screen.getByText('Списання')).toBeInTheDocument();
     expect(screen.getByText('-2')).toBeInTheDocument();
@@ -39,7 +41,11 @@ describe('MovementsTable', () => {
   });
 
   it('AC-4: shows the receipt number before the note', () => {
-    render(<MovementsTable movements={[{ ...writeOff, type: 'RETURN' as MovementRow['type'], saleId: 101, note: 'Алергія' }]} />);
+    render(
+      <MovementsTable
+        movements={[{ ...writeOff, type: 'RETURN' as MovementRow['type'], saleId: 101, note: 'Алергія' }]}
+      />,
+    );
 
     expect(screen.getByText('Чек №101 · Алергія')).toBeInTheDocument();
   });

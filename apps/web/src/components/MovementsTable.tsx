@@ -37,7 +37,12 @@ interface MovementsTableProps {
 }
 
 /** Stock ledger: date, operation, signed quantity, cost and comment. */
-export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400, showCost = true }: MovementsTableProps) => {
+export const MovementsTable = ({
+  movements,
+  withProduct = false,
+  maxHeight = 400,
+  showCost = true,
+}: MovementsTableProps) => {
   if (movements.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="lg">
@@ -83,7 +88,9 @@ export const MovementsTable = ({ movements, withProduct = false, maxHeight = 400
                 </Table.Td>
                 {showCost && (
                   <Table.Td ta="right">
-                    {movement.unitCost === null || movement.unitCost === undefined ? '—' : formatMoney(movement.unitCost)}
+                    {movement.unitCost === null || movement.unitCost === undefined
+                      ? '—'
+                      : formatMoney(movement.unitCost)}
                   </Table.Td>
                 )}
                 <Table.Td c="dimmed">{movementComment(movement)}</Table.Td>

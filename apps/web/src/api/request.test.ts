@@ -137,4 +137,3 @@ describe('request: ApiError', () => {
     expect(error.message).toBe('Failed to fetch');
   });
 });
-

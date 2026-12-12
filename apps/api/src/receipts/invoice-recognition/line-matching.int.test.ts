@@ -72,7 +72,9 @@ describe('LineMatchingRepository (PostgreSQL)', () => {
   it('AC-20: memory is per supplier', async () => {
     const product = await addProduct('Антисептик Mahogany Teakwood');
     const other = await prisma.supplier.create({ data: { name: 'Other' } });
-    await prisma.supplierItemMatch.create({ data: { supplierId: other.id, itemNo: '028004921', productId: product.id } });
+    await prisma.supplierItemMatch.create({
+      data: { supplierId: other.id, itemNo: '028004921', productId: product.id },
+    });
 
     const result = await matchOne(line({ itemNo: '028004921' }));
 
@@ -113,7 +115,11 @@ describe('LineMatchingRepository (PostgreSQL)', () => {
       ],
     });
 
-    const result = await repository.matchLines(supplierId, [line({ itemNo: '2' }), line({ itemNo: '1' }), line({ itemNo: '3' })]);
+    const result = await repository.matchLines(supplierId, [
+      line({ itemNo: '2' }),
+      line({ itemNo: '1' }),
+      line({ itemNo: '3' }),
+    ]);
 
     expect(result.map((r) => r.status)).toEqual(['memory', 'memory', 'notFound']);
     expect(result[0].product).toEqual(expect.objectContaining({ id: b.id }));
@@ -288,7 +294,14 @@ describe('LineMatchingRepository (PostgreSQL)', () => {
 
       const result = await matchOne(line({ scent: 'Mahogany Teakwood', type: 'x', typeUk: 'Антисептик' }));
 
-      expect(result.product).toMatchObject({ id: seeded.id, sku: seeded.sku, brand: 'Bath & Body Works', stock: 7, minStock: 2, isActive: true });
+      expect(result.product).toMatchObject({
+        id: seeded.id,
+        sku: seeded.sku,
+        brand: 'Bath & Body Works',
+        stock: 7,
+        minStock: 2,
+        isActive: true,
+      });
       expect(String(result.product?.retailPrice)).toBe('123.45');
       expect(result.product).toHaveProperty('createdAt');
     });
@@ -318,7 +331,9 @@ describe('LineMatchingRepository (PostgreSQL)', () => {
 
     it('AC-24: typeUk of the match is the stored translation when one exists', async () => {
       await addProduct('Антисептик Mahogany Teakwood');
-      await prisma.productTypeTranslation.create({ data: { source: 'pocketbac hand sanitizer', target: 'Антисептик' } });
+      await prisma.productTypeTranslation.create({
+        data: { source: 'pocketbac hand sanitizer', target: 'Антисептик' },
+      });
 
       const result = await matchOne(
         line({ scent: 'Mahogany Teakwood', type: ' PocketBac  Hand Sanitizer', typeUk: 'Гель' }),

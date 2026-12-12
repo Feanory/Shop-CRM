@@ -15,7 +15,8 @@ export class SalesController {
 
   @Post(':id/returns')
   createReturn(
-    @Param('id', ParseIntPipe) id: number, @Body() body: CreateSaleReturnDto,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: CreateSaleReturnDto,
     @CurrentUser() user: CurrentUserType,
   ) {
     return this.saleReturns.create(id, body, user.id);

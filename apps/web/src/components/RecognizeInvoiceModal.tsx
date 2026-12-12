@@ -60,10 +60,7 @@ export const RecognizeInvoiceModal = ({
     .map((supplier) => ({ value: String(supplier.id), label: supplier.name }));
 
   const handleSubmit = (values: FormValues) => {
-    onSubmit(
-      { supplierId: Number(values.supplierId), rate: values.rate, delivery: values.delivery },
-      values.files,
-    );
+    onSubmit({ supplierId: Number(values.supplierId), rate: values.rate, delivery: values.delivery }, values.files);
   };
 
   return (

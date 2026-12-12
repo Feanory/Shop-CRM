@@ -49,7 +49,13 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
   let prisma: PrismaService;
   let counter = 0;
 
-  const createProduct = (options: { name: string; brand?: string; category?: string; stock: number; minStock?: number }) => {
+  const createProduct = (options: {
+    name: string;
+    brand?: string;
+    category?: string;
+    stock: number;
+    minStock?: number;
+  }) => {
     counter += 1;
     return prisma.product.create({
       data: {
@@ -81,7 +87,13 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
     const supplier = await prisma.supplier.create({
       data: { name: SECRETS.supplierName, phone: '+380501234567', note: SECRETS.supplierNote },
     });
-    const product = await createProduct({ name: 'Мус Kallos', brand: 'Kallos', category: 'Волосся', stock: 3, minStock: 10 });
+    const product = await createProduct({
+      name: 'Мус Kallos',
+      brand: 'Kallos',
+      category: 'Волосся',
+      stock: 3,
+      minStock: 10,
+    });
     const sale = await prisma.sale.create({
       data: {
         source: 'POS',
@@ -93,7 +105,9 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
         customerId: customer.id,
         userId: seller.id,
         items: {
-          create: [{ productId: product.id, quantity: 2, price: '200.00', unitCost: SECRETS.unitCost, discount: '0.00' }],
+          create: [
+            { productId: product.id, quantity: 2, price: '200.00', unitCost: SECRETS.unitCost, discount: '0.00' },
+          ],
         },
       },
       include: { items: true },
@@ -106,7 +120,9 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
         comment: SECRETS.returnComment,
         userId: seller.id,
         createdAt: SALE_AT,
-        items: { create: [{ saleItemId: sale.items[0].id, quantity: 1, amount: '200.00', unitCost: SECRETS.unitCost }] },
+        items: {
+          create: [{ saleItemId: sale.items[0].id, quantity: 1, amount: '200.00', unitCost: SECRETS.unitCost }],
+        },
       },
     });
     const receipt = await prisma.receipt.create({
@@ -184,7 +200,9 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
     const snapshot: Record<string, string> = {};
     for (const { tablename } of tables) {
       const rows = await prisma.$queryRawUnsafe(`SELECT * FROM "public"."${tablename}" ORDER BY 1`);
-      snapshot[tablename] = JSON.stringify(rows, (_key, value) => (typeof value === 'bigint' ? value.toString() : value));
+      snapshot[tablename] = JSON.stringify(rows, (_key, value) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      );
     }
     return snapshot;
   };

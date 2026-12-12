@@ -22,7 +22,15 @@ const noSecret: AlertsConfig = { secret: '', telegram: { token: TOKEN, chatId: '
 
 const webhook = {
   text: 'GlitchTip Alert',
-  attachments: [{ title: 'TypeError: x is undefined', title_link: 'https://gt.example/issues/5', text: 'at foo', color: '#e52b50', fields: [] }],
+  attachments: [
+    {
+      title: 'TypeError: x is undefined',
+      title_link: 'https://gt.example/issues/5',
+      text: 'at foo',
+      color: '#e52b50',
+      fields: [],
+    },
+  ],
 };
 
 describe('AlertsController (HTTP)', () => {
@@ -49,8 +57,11 @@ describe('AlertsController (HTTP)', () => {
     base = `${await app.getUrl()}/api/errors/alerts`.replace('[::1]', 'localhost');
   };
 
-  const post = (secret: string, body: unknown = webhook, headers: Record<string, string> = { 'Content-Type': 'application/json' }) =>
-    fetch(`${base}/${secret}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  const post = (
+    secret: string,
+    body: unknown = webhook,
+    headers: Record<string, string> = { 'Content-Type': 'application/json' },
+  ) => fetch(`${base}/${secret}`, { method: 'POST', headers, body: JSON.stringify(body) });
 
   const logged = () => log.mock.calls.map((call) => String(call[0])).join('\n');
 
@@ -97,7 +108,8 @@ describe('AlertsController (HTTP)', () => {
 
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const text = (JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { text: string }).text;
+    const text = (JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { text: string })
+      .text;
     expect(text).toContain('T1');
     expect(text).toContain('T3');
   });
@@ -107,11 +119,14 @@ describe('AlertsController (HTTP)', () => {
 
     const response = await post(SECRET, {
       text: 'GlitchTip Alert',
-      attachments: [{ title: 'GlitchTip Test Notification', title_link: '', text: 'Test notification for project crm' }],
+      attachments: [
+        { title: 'GlitchTip Test Notification', title_link: '', text: 'Test notification for project crm' },
+      ],
     });
 
     expect(response.status).toBe(200);
-    const text = (JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { text: string }).text;
+    const text = (JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string) as { text: string })
+      .text;
     expect(text).toBe('Нова помилка в CRM\nGlitchTip Test Notification\nTest notification for project crm');
   });
 
@@ -164,7 +179,9 @@ describe('AlertsController (HTTP)', () => {
   it('AC-21: with no ERROR_ALERT_SECRET configured every value answers 404, including an empty-looking one', async () => {
     await start(noSecret);
 
-    const statuses = [await post(SECRET), await post('undefined'), await post('%20'), await post('null')].map((r) => r.status);
+    const statuses = [await post(SECRET), await post('undefined'), await post('%20'), await post('null')].map(
+      (r) => r.status,
+    );
 
     expect(statuses).toEqual([404, 404, 404, 404]);
     expect(fetchMock).not.toHaveBeenCalled();

@@ -5,7 +5,14 @@ import { pendingLineToFormValues, toProductForPendingLine } from './pendingProdu
 import { emptyProductForm } from './productForm';
 
 const line = (overrides: Partial<PendingInvoiceLine> = {}): PendingInvoiceLine =>
-  ({ key: 'p1', type: 'EDP', typeUk: 'Парфумована вода', scent: 'Rose', unitCost: '12.5', ...overrides }) as PendingInvoiceLine;
+  ({
+    key: 'p1',
+    type: 'EDP',
+    typeUk: 'Парфумована вода',
+    scent: 'Rose',
+    unitCost: '12.5',
+    ...overrides,
+  }) as PendingInvoiceLine;
 
 describe('pendingLineToFormValues', () => {
   it('prefills name, brand and cost', () => {
