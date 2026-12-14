@@ -21,3 +21,24 @@
 npm run typecheck: ok · npm test: 2264 passed (api 1416, mcp 15, web 833) · npm run test:int -w api: 220 passed
 
 ## Вердикт: approve
+
+## Ітерація 2 (2026-12-14, 13bd1c7)
+| Критерій | Код | Тест | Статус |
+|---|---|---|---|
+| AC-1 | apps/api/src/products/product-search.ts:30-40, :55, :58-62 | apps/api/src/products/product-search.test.ts:54, :63, :76 | ок |
+| AC-2 | apps/api/src/products/product-search.ts:53-57 | apps/api/src/products/product-search.test.ts:31, :48, :83, :102 | ок |
+| AC-3 | apps/api/src/products/product-search.ts:53-54 | apps/api/src/products/product-search.test.ts:108 | ок |
+| AC-4 | apps/api/src/products/product-search.ts:58-62 | apps/api/src/products/product-search.test.ts:89, :95 | ок |
+
+Контракт `GET /products?q=` без змін (зачеплено лише `product-search.ts` і його тест). Гроші, склад, фіскалізація, AI, авторизація — не зачіпаються. T-01 (`ef66fac`) і T-02 (`13bd1c7`) позначені `[x]`, кожна має окремий коміт.
+
+## Попередні зауваження
+- [1.1] fixed: для запиту з 2+ слів умова тепер `OR` з `{ AND: [OR_слово...] }` та `{ scentNotes: { has: words.join(' ').toLowerCase() } }` (product-search.ts:60-62); повторні пробіли зведені через `split(/\s+/)` + `join(' ')`; покрито тестами product-search.test.ts:89 («  White  Tea » -> `'white tea'`) і :95 (альтернатива, а не додаткова вимога). Запит з одного слова не змінився (:102).
+
+## Нові зауваження
+—
+
+## Перевірки
+npm run typecheck: ok · npm test: 2267 passed (api 1419, mcp 15, web 833) · npm run test:int -w api: 220 passed
+
+## Вердикт: approve
