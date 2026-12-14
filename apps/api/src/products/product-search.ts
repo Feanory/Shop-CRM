@@ -26,6 +26,19 @@ export interface ProductListFilter {
   status?: ProductStatus;
 }
 
+/** One search word must match name, brand, sku, barcode or a scent note. */
+function buildWordCondition(word: string): Prisma.ProductWhereInput {
+  return {
+    OR: [
+      { name: { contains: word, mode: 'insensitive' } },
+      { brand: { contains: word, mode: 'insensitive' } },
+      { sku: { contains: word, mode: 'insensitive' } },
+      { barcode: word },
+      { scentNotes: { has: word.toLowerCase() } },
+    ],
+  };
+}
+
 /**
  * Builds the `where` filter for the product list.
  * `minStockField` is Prisma's reference to the minStock column, needed to compare two columns
@@ -39,15 +52,12 @@ export function buildProductFilter(
 
   const text = filter.q?.trim();
   if (text) {
-    conditions.push({
-      OR: [
-        { name: { contains: text, mode: 'insensitive' } },
-        { brand: { contains: text, mode: 'insensitive' } },
-        { sku: { contains: text, mode: 'insensitive' } },
-        { barcode: text },
-        { scentNotes: { has: text.toLowerCase() } },
-      ],
-    });
+    const words = text.split(/\s+/);
+    if (words.length === 1) {
+      conditions.push(buildWordCondition(words[0]));
+    } else {
+      conditions.push({ AND: words.map(buildWordCondition) });
+    }
   }
   if (filter.brand) {
     conditions.push({ brand: filter.brand });

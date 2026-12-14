@@ -4,6 +4,16 @@ import { buildProductFilter, buildProductOrder, normalizeScentNotes } from './pr
 
 const minStockField = { name: 'minStock' } as unknown as Prisma.FieldRef<'Product', 'Int'>;
 
+const wordCondition = (word: string): Prisma.ProductWhereInput => ({
+  OR: [
+    { name: { contains: word, mode: 'insensitive' } },
+    { brand: { contains: word, mode: 'insensitive' } },
+    { sku: { contains: word, mode: 'insensitive' } },
+    { barcode: word },
+    { scentNotes: { has: word.toLowerCase() } },
+  ],
+});
+
 describe('buildProductFilter', () => {
   it('returns only active products when nothing is set', () => {
     expect(buildProductFilter({})).toEqual({ isActive: true });
@@ -14,7 +24,7 @@ describe('buildProductFilter', () => {
     expect(buildProductFilter({ status: 'archived' })).toEqual({ isActive: false });
   });
 
-  it('searches by name, brand, sku, barcode and scent note', () => {
+  it('AC-2: a single word is searched by name, brand, sku, barcode and scent note', () => {
     expect(buildProductFilter({ q: '  Vanilla ' })).toEqual({
       AND: [
         { isActive: true },
@@ -28,6 +38,61 @@ describe('buildProductFilter', () => {
           ],
         },
       ],
+    });
+  });
+
+  it('AC-2: a barcode with surrounding spaces gives one OR for the trimmed barcode', () => {
+    expect(buildProductFilter({ q: ' 4820000000017  ' })).toEqual({
+      AND: [{ isActive: true }, wordCondition('4820000000017')],
+    });
+  });
+
+  it('AC-1: requires every word, each with its own OR, in the order typed', () => {
+    expect(buildProductFilter({ q: 'sanitizer a thousand WISHES' })).toEqual({
+      AND: [
+        { isActive: true },
+        {
+          AND: [wordCondition('sanitizer'), wordCondition('a'), wordCondition('thousand'), wordCondition('WISHES')],
+        },
+      ],
+    });
+  });
+
+  it('AC-1: the same words in another order give the same set of word conditions', () => {
+    const forward = buildProductFilter({ q: 'a thousand wishes sanitizer' });
+    const shuffled = buildProductFilter({ q: 'sanitizer a thousand wishes' });
+    const wordsOf = (where: Prisma.ProductWhereInput) => {
+      const text = (where.AND as Prisma.ProductWhereInput[])[1];
+      return text.AND as Prisma.ProductWhereInput[];
+    };
+    expect(wordsOf(forward)).toHaveLength(4);
+    expect(wordsOf(shuffled)).toHaveLength(4);
+    expect(wordsOf(shuffled)).toEqual(expect.arrayContaining(wordsOf(forward)));
+  });
+
+  it('AC-1: lower-cases each word for the scent note match only', () => {
+    const where = buildProductFilter({ q: 'Vanilla AMBER' });
+    expect(where).toEqual({
+      AND: [{ isActive: true }, { AND: [wordCondition('Vanilla'), wordCondition('AMBER')] }],
+    });
+  });
+
+  it('AC-2: repeated spaces, tabs and edge spaces between words give no empty words', () => {
+    expect(buildProductFilter({ q: '  vanilla \t  amber   ' })).toEqual({
+      AND: [{ isActive: true }, { AND: [wordCondition('vanilla'), wordCondition('amber')] }],
+    });
+  });
+
+  it('AC-3: a query of only whitespace adds no text condition', () => {
+    expect(buildProductFilter({ q: ' \t  ' })).toEqual({ isActive: true });
+    expect(buildProductFilter({ q: '   ', brand: 'BBW' })).toEqual({
+      AND: [{ isActive: true }, { brand: 'BBW' }],
+    });
+  });
+
+  it('keeps the other filters next to a multi-word search', () => {
+    expect(buildProductFilter({ q: 'red rose', brand: 'BBW' })).toEqual({
+      AND: [{ isActive: true }, { AND: [wordCondition('red'), wordCondition('rose')] }, { brand: 'BBW' }],
     });
   });
 

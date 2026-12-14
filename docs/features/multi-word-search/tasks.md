@@ -1,6 +1,6 @@
 # Задачі: Пошук товарів зі словами в будь-якому порядку
 
-### [ ] T-01 Match every query word in any order
+### [x] T-01 Match every query word in any order
 Залежить від: — · Закриває: AC-1, AC-2, AC-3
 Файли: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
 Контекст (з triage.md):
