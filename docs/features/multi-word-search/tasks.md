@@ -10,7 +10,7 @@
 Чек-ліст: чиста функція, без змін контракту `GET /products`; тести — unit на форму `where` у `product-search.test.ts`.
 Definition of done: unit-тести AC-1..AC-3 у `product-search.test.ts` зелені; typecheck і `npm test` зелені.
 
-### [ ] T-02 (review 1.1) Match a multi-word scent note by the whole query
+### [x] T-02 (review 1.1) Match a multi-word scent note by the whole query
 Залежить від: T-01 · Закриває: AC-4
 Файли: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
 Контекст (з review.md, ітерація 1, зауваження 1):

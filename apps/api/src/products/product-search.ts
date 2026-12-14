@@ -56,7 +56,10 @@ export function buildProductFilter(
     if (words.length === 1) {
       conditions.push(buildWordCondition(words[0]));
     } else {
-      conditions.push({ AND: words.map(buildWordCondition) });
+      // Either every word matches somewhere, or the whole query is one multi-word scent note.
+      conditions.push({
+        OR: [{ AND: words.map(buildWordCondition) }, { scentNotes: { has: words.join(' ').toLowerCase() } }],
+      });
     }
   }
   if (filter.brand) {
