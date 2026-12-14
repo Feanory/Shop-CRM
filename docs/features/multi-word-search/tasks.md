@@ -10,4 +10,13 @@
 Чек-ліст: чиста функція, без змін контракту `GET /products`; тести — unit на форму `where` у `product-search.test.ts`.
 Definition of done: unit-тести AC-1..AC-3 у `product-search.test.ts` зелені; typecheck і `npm test` зелені.
 
+### [ ] T-02 (review 1.1) Match a multi-word scent note by the whole query
+Залежить від: T-01 · Закриває: AC-4
+Файли: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
+Контекст (з review.md, ітерація 1, зауваження 1):
+- AC-4. Дано товар з нотою аромату «white tea» (у назві, бренді й артикулі цих слів немає). Коли шукають «White  Tea». Тоді товар знаходиться: для запиту з 2+ слів текстова умова — `OR` з двох варіантів: `{ AND: [OR_слово1, OR_слово2, ...] }` (як у T-01) або `{ scentNotes: { has: 'white tea' } }` (весь обрізаний запит у нижньому регістрі, повторні пробіли зведені до одного).
+- Запит з одного слова не змінюється (AC-2).
+Чек-ліст: чиста функція, без змін контракту `GET /products`.
+Definition of done: unit-тест AC-4 у `product-search.test.ts` зелений; тести AC-1..AC-3 оновлені під нову форму й зелені; typecheck і `npm test` зелені.
+
 ## Handoff
