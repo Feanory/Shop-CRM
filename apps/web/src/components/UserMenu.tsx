@@ -1,4 +1,4 @@
-import { Button, Menu } from '@mantine/core';
+import { Button, Menu, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { IconKey, IconLogout, IconUser } from '@tabler/icons-react';
 
@@ -15,8 +15,10 @@ export const UserMenu = ({ name, onChangePassword, onLogout }: UserMenuProps) =>
   return (
     <Menu position="bottom-end">
       <Menu.Target>
-        <Button variant="subtle" leftSection={<IconUser size={18} />}>
-          {name}
+        <Button variant="subtle" leftSection={<IconUser size={18} />} maw={{ base: 160, sm: 280 }}>
+          <Text span truncate fz="inherit" fw="inherit">
+            {name}
+          </Text>
         </Button>
       </Menu.Target>
       <Menu.Dropdown>

@@ -54,4 +54,18 @@ describe('UserMenu', () => {
     expect(await screen.findByRole('menuitem', { name: /Змінити пароль/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Вийти/ })).toBeInTheDocument();
   });
+
+  it('truncates a long name with an ellipsis, keeps the full name accessible and the menu working', async () => {
+    const longName = 'Олена-Марія Власниця-Ковальчук Другоїпрізвище Тест';
+    expect(longName).toHaveLength(50);
+    render(<UserMenu name={longName} onChangePassword={vi.fn()} onLogout={vi.fn()} />);
+
+    const button = screen.getByRole('button', { name: longName });
+    const nameElement = screen.getByText(longName);
+    expect(nameElement).toHaveAttribute('data-truncate', 'end');
+    expect(button).toContainElement(nameElement);
+
+    await userEvent.click(button);
+    expect(await screen.findByRole('menuitem', { name: /Log out/ })).toBeInTheDocument();
+  });
 });
