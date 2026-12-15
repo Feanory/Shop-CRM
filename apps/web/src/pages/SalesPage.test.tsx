@@ -84,20 +84,20 @@ afterEach(() => {
 });
 
 // Page contract for the implementer:
-// - date field: TextInput type="date", label "Дата"
-// - search field: TextInput, label "Номер чека", digits only; button "Знайти"; Enter also searches
-// - back button: "← До списку" (accessible name contains "До списку")
-const dateInput = () => screen.getByLabelText('Дата') as HTMLInputElement;
-const searchInput = () => screen.getByLabelText('Номер чека') as HTMLInputElement;
+// - date field: TextInput type="date", label "Date"
+// - search field: TextInput, label "Sale number", digits only; button "Find"; Enter also searches
+// - back button: "Back to the list" (accessible name contains it)
+const dateInput = () => screen.getByLabelText('Date') as HTMLInputElement;
+const searchInput = () => screen.getByLabelText('Sale number') as HTMLInputElement;
 
 const openCard = async () => {
   await userEvent.click(await screen.findByText('101'));
-  await screen.findByText('Чек № 101');
+  await screen.findByText('Sale #101');
 };
 
 const openReturnForm = async () => {
   await openCard();
-  await userEvent.click(screen.getByRole('button', { name: 'Повернення' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Return' }));
   return screen.findByRole('dialog');
 };
 
@@ -126,7 +126,7 @@ describe('SalesPage', () => {
     await openCard();
 
     expect(getSale).toHaveBeenCalledWith(101);
-    expect(screen.getByRole('button', { name: 'Повернення' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Return' })).toBeInTheDocument();
   });
 
   it('AC-2: finds a sale by number with the button and keeps the date', async () => {
@@ -134,13 +134,13 @@ describe('SalesPage', () => {
     await screen.findByText('101');
 
     await userEvent.type(searchInput(), '101');
-    await userEvent.click(screen.getByRole('button', { name: 'Знайти' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Find' }));
 
-    expect(await screen.findByText('Чек № 101')).toBeInTheDocument();
+    expect(await screen.findByText('Sale #101')).toBeInTheDocument();
     expect(getSale).toHaveBeenCalledWith(101);
 
-    await userEvent.click(screen.getByRole('button', { name: /До списку/ }));
-    expect(await screen.findByLabelText('Дата')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Back to the list/ }));
+    expect(await screen.findByLabelText('Date')).toBeInTheDocument();
     expect(dateInput().value).toBe('2026-11-30');
   });
 
@@ -150,7 +150,7 @@ describe('SalesPage', () => {
 
     await userEvent.type(searchInput(), '101{Enter}');
 
-    expect(await screen.findByText('Чек № 101')).toBeInTheDocument();
+    expect(await screen.findByText('Sale #101')).toBeInTheDocument();
     expect(getSale).toHaveBeenCalledWith(101);
   });
 
@@ -172,18 +172,18 @@ describe('SalesPage', () => {
     await userEvent.type(searchInput(), '999{Enter}');
 
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
-    expect(screen.queryByText(/Чек № 999/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Дата')).toBeInTheDocument();
+    expect(screen.queryByText(/Sale #999/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Date')).toBeInTheDocument();
   });
 
-  it('AC-2: "← До списку" goes back from the card to the list', async () => {
+  it('AC-2: "Back to the list" goes back from the card to the list', async () => {
     render(<SalesPage />);
     await openCard();
 
-    await userEvent.click(screen.getByRole('button', { name: /До списку/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Back to the list/ }));
 
-    expect(await screen.findByLabelText('Дата')).toBeInTheDocument();
-    expect(screen.queryByText('Чек № 101')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Date')).toBeInTheDocument();
+    expect(screen.queryByText('Sale #101')).not.toBeInTheDocument();
   });
 
   it('AC-4: a successful return shows the amount, closes the form and reloads card and list', async () => {
@@ -192,11 +192,10 @@ describe('SalesPage', () => {
     const salesCalls = vi.mocked(getSales).mock.calls.length;
     const saleCalls = vi.mocked(getSale).mock.calls.length;
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Return all' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
-    // Plain space before ₴, comma as the decimal separator.
-    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено'));
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Return of 300.00 UAH completed'));
     expect(createSaleReturn).toHaveBeenCalledWith(101, { items: [{ saleItemId: 1, quantity: 2 }] });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(vi.mocked(getSale).mock.calls.length).toBeGreaterThan(saleCalls));
@@ -209,11 +208,13 @@ describe('SalesPage', () => {
     render(<SalesPage />);
     const dialog = await openReturnForm();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Return all' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено. Чек повернення не фіскалізовано'),
+      expect(notifySuccess).toHaveBeenCalledWith(
+        'Return of 300.00 UAH completed. The return receipt was not fiscalized',
+      ),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -224,13 +225,13 @@ describe('SalesPage', () => {
     render(<SalesPage />);
     const dialog = await openReturnForm();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Return all' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Підтвердити' })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
   });
 
   it('AC-4: success notice is shown and the form closes when reloading the card fails afterwards', async () => {
@@ -239,10 +240,10 @@ describe('SalesPage', () => {
     const dialog = await openReturnForm();
     vi.mocked(getSale).mockReset().mockRejectedValue(reloadError);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Return all' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено'));
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Return of 300.00 UAH completed'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
     expect(createSaleReturn).toHaveBeenCalledTimes(1);
@@ -255,13 +256,84 @@ describe('SalesPage', () => {
     const dialog = await openReturnForm();
     vi.mocked(getSale).mockReset().mockRejectedValue(reloadError);
 
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Return all' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() =>
+      expect(notifySuccess).toHaveBeenCalledWith(
+        'Return of 300.00 UAH completed. The return receipt was not fiscalized',
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
+  });
+
+  it('shows the English page texts', async () => {
+    render(<SalesPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Find' })).toBeInTheDocument();
+    expect(await screen.findByText('Seller')).toBeInTheDocument();
+  });
+
+  it('the return modal has the English title', async () => {
+    render(<SalesPage />);
+
+    const dialog = await openReturnForm();
+
+    expect(within(dialog).getByText('Return')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Return all' })).toBeInTheDocument();
+  });
+
+  it('shows the list in Ukrainian', async () => {
+    render(<SalesPage />, { language: 'uk' });
+
+    expect(await screen.findByRole('heading', { name: 'Продажі' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Дата')).toBeInTheDocument();
+    expect(screen.getByLabelText('Номер чека')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Знайти' })).toBeInTheDocument();
+    expect(await screen.findByText('101')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Оплата' })).toBeInTheDocument();
+    expect(screen.getByText('Каса')).toBeInTheDocument();
+  });
+
+  it('shows the empty list text in Ukrainian', async () => {
+    vi.mocked(getSales).mockResolvedValue([]);
+    render(<SalesPage />, { language: 'uk' });
+
+    expect(await screen.findByText('За цей день чеків немає')).toBeInTheDocument();
+  });
+
+  it('shows the card, the back button and the return modal in Ukrainian', async () => {
+    render(<SalesPage />, { language: 'uk' });
+    await userEvent.click(await screen.findByText('101'));
+
+    expect(await screen.findByText('Чек № 101')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /До списку/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Повернення' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(within(dialog).getByText('Повернення')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Крем (макс. 2)')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Підтвердити' })).toBeDisabled();
+  });
+
+  it('the return toast is in Ukrainian with the Ukrainian money format', async () => {
+    vi.mocked(createSaleReturn).mockResolvedValue(makeReturn({ total: '1234.50', fiscalStatus: 'FAILED' }));
+    render(<SalesPage />, { language: 'uk' });
+    await userEvent.click(await screen.findByText('101'));
+    await screen.findByText('Чек № 101');
+    await userEvent.click(screen.getByRole('button', { name: 'Повернення' }));
+    const dialog = await screen.findByRole('dialog');
+
     await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
 
     await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith('Повернення на 300,00 ₴ проведено. Чек повернення не фіскалізовано'),
+      expect(notifySuccess).toHaveBeenCalledWith(
+        'Повернення на 1\u00a0234,50 грн проведено. Чек повернення не фіскалізовано',
+      ),
     );
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
   });
 });

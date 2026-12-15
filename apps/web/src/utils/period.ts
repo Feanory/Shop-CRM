@@ -1,3 +1,6 @@
+import type { Language } from '@crm/shared';
+import { i18n } from '../i18n';
+
 export type PeriodPreset = 'today' | 'week' | 'month' | 'thisMonth' | 'quarter';
 
 export interface Period {
@@ -5,13 +8,16 @@ export interface Period {
   to: string;
 }
 
-export const periodPresets: { value: PeriodPreset; label: string }[] = [
-  { value: 'today', label: 'Сьогодні' },
-  { value: 'week', label: '7 днів' },
-  { value: 'month', label: '30 днів' },
-  { value: 'thisMonth', label: 'Цей місяць' },
-  { value: 'quarter', label: '90 днів' },
-];
+export const periodPresets = (language: Language): { value: PeriodPreset; label: string }[] => {
+  const t = i18n.getFixedT(language);
+  return [
+    { value: 'today', label: t('reports.presetToday') },
+    { value: 'week', label: t('reports.presetWeek') },
+    { value: 'month', label: t('reports.presetMonth') },
+    { value: 'thisMonth', label: t('reports.presetThisMonth') },
+    { value: 'quarter', label: t('reports.presetQuarter') },
+  ];
+};
 
 const startOfDay = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 

@@ -1,4 +1,4 @@
-import { BadRequestException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
@@ -8,6 +8,7 @@ import { FiscalService } from '../sales/fiscal.service.js';
 import { SaleReturnsService } from '../sales/sale-returns.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { StocktakesService } from '../stocktakes/stocktakes.service.js';
+import { expectCoded } from '../test/expect-coded.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
 import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { ProductsService } from './products.service.js';
@@ -148,9 +149,9 @@ describe('Negative stock (PostgreSQL)', () => {
   it('AC-22 (existing behaviour): write-off of 1 from stock 0 is rejected, stock stays 0', async () => {
     const cream = await createCream(0);
 
-    const error = await products.writeOff(cream.id, { quantity: 1, reason: 'Брак' }).catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(BadRequestException);
+    await expectCoded(() => products.writeOff(cream.id, { quantity: 1, reason: 'Брак' }), 'NOT_ENOUGH_STOCK', {
+      stock: 0,
+    });
     expect(await stockOf(cream.id)).toBe(0);
     expect(await prisma.stockMovement.count()).toBe(0);
   });

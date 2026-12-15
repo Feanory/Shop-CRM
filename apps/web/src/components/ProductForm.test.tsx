@@ -7,12 +7,12 @@ import { productToFormValues } from '../utils/productForm';
 import { ProductForm } from './ProductForm';
 
 const fillRequiredFields = async () => {
-  await userEvent.type(screen.getByLabelText(/Артикул/), 'A1');
-  await userEvent.type(screen.getByLabelText(/Назва/), 'Мило');
-  await userEvent.type(screen.getByLabelText(/Роздрібна ціна/), '49.9');
+  await userEvent.type(screen.getByLabelText(/SKU/), 'A1');
+  await userEvent.type(screen.getByLabelText(/Name/), 'Мило');
+  await userEvent.type(screen.getByLabelText(/Retail price/), '49.9');
 };
 
-const submit = (label = 'Додати товар') => userEvent.click(screen.getByRole('button', { name: label }));
+const submit = (label = 'Add product') => userEvent.click(screen.getByRole('button', { name: label }));
 
 describe('ProductForm', () => {
   it('submits the product and clears the form when saved', async () => {
@@ -20,8 +20,8 @@ describe('ProductForm', () => {
     render(<ProductForm onSubmit={onSubmit} />);
 
     await fillRequiredFields();
-    await userEvent.type(screen.getByLabelText(/Закупівельна ціна/), '30');
-    await userEvent.type(screen.getByPlaceholderText('Enter після кожної'), 'лаванда{Enter}мед{Enter}');
+    await userEvent.type(screen.getByLabelText(/Purchase price/), '30');
+    await userEvent.type(screen.getByPlaceholderText('Enter after each one'), 'лаванда{Enter}мед{Enter}');
     await submit();
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -35,7 +35,7 @@ describe('ProductForm', () => {
       minStock: 0,
       scentNotes: ['лаванда', 'мед'],
     });
-    expect(screen.getByLabelText(/Артикул/)).toHaveValue('');
+    expect(screen.getByLabelText(/SKU/)).toHaveValue('');
   });
 
   it('keeps the input when saving failed', async () => {
@@ -45,7 +45,7 @@ describe('ProductForm', () => {
     await fillRequiredFields();
     await submit();
 
-    expect(screen.getByLabelText(/Артикул/)).toHaveValue('A1');
+    expect(screen.getByLabelText(/SKU/)).toHaveValue('A1');
   });
 
   it('shows validation errors instead of submitting', async () => {
@@ -55,9 +55,9 @@ describe('ProductForm', () => {
     await submit();
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText('Вкажіть артикул')).toBeInTheDocument();
-    expect(screen.getByText('Вкажіть назву')).toBeInTheDocument();
-    expect(screen.getByText('Вкажіть ціну')).toBeInTheDocument();
+    expect(screen.getByText('Enter the SKU')).toBeInTheDocument();
+    expect(screen.getByText('Enter the name')).toBeInTheDocument();
+    expect(screen.getByText('Enter the price')).toBeInTheDocument();
   });
 
   it('edits an existing product and keeps the values after saving', async () => {
@@ -67,27 +67,27 @@ describe('ProductForm', () => {
       <ProductForm
         onSubmit={onSubmit}
         initialValues={productToFormValues(product)}
-        submitLabel="Зберегти"
+        submitLabel="Save"
         resetOnSuccess={false}
       />,
     );
 
-    const name = screen.getByLabelText(/Назва/);
+    const name = screen.getByLabelText(/Name/);
     await userEvent.clear(name);
     await userEvent.type(name, 'Мило трояндове');
-    await submit('Зберегти');
+    await submit('Save');
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ sku: 'SKU-1', name: 'Мило трояндове', category: 'soap', retailPrice: 50 }),
     );
-    expect(screen.getByLabelText(/Назва/)).toHaveValue('Мило трояндове');
+    expect(screen.getByLabelText(/Name/)).toHaveValue('Мило трояндове');
   });
 
   it('AC-12: showCost={false} has no purchase price field and the body has no purchasePrice key', async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(<ProductForm onSubmit={onSubmit} showCost={false} />);
 
-    expect(screen.queryByLabelText(/Закупівельна ціна/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Purchase price/)).not.toBeInTheDocument();
     await fillRequiredFields();
     await submit();
 
@@ -100,6 +100,54 @@ describe('ProductForm', () => {
   it('AC-12: showCost defaults to true (field shown)', () => {
     render(<ProductForm onSubmit={vi.fn()} />);
 
-    expect(screen.getByLabelText(/Закупівельна ціна/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Purchase price/)).toBeInTheDocument();
+  });
+
+  it('field labels and hints in English', () => {
+    render(<ProductForm onSubmit={vi.fn()} />);
+
+    for (const label of [
+      'SKU',
+      'Name',
+      'Barcode',
+      'Brand',
+      'Category',
+      'Min. stock',
+      'Purchase price, UAH',
+      'Retail price, UAH',
+      'Scent notes',
+    ]) {
+      expect(screen.getAllByLabelText(new RegExp(`^${label}`)).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText('Below this the product is in the “Running out” report')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add product' })).toBeInTheDocument();
+  });
+
+  it('Ukrainian labels, hints and validation errors', async () => {
+    const onSubmit = vi.fn();
+    render(<ProductForm onSubmit={onSubmit} />, { language: 'uk' });
+
+    for (const label of [
+      'Артикул',
+      'Назва',
+      'Штрихкод',
+      'Бренд',
+      'Категорія',
+      'Мін. залишок',
+      'Закупівельна ціна, грн',
+      'Роздрібна ціна, грн',
+      'Ноти аромату',
+    ]) {
+      expect(screen.getAllByLabelText(new RegExp(`^${label}`)).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText('Нижче — товар у звіті «Закінчується»')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Enter після кожної')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Додати товар' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Вкажіть артикул')).toBeInTheDocument();
+    expect(screen.getByText('Вкажіть назву')).toBeInTheDocument();
+    expect(screen.getByText('Вкажіть ціну')).toBeInTheDocument();
   });
 });

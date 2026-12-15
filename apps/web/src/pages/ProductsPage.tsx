@@ -3,6 +3,7 @@ import { Badge, Button, Group, LoadingOverlay, Modal, Paper, Skeleton, Stack, Ti
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconPlus } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   countProduct,
   createProduct,
@@ -15,6 +16,7 @@ import {
   writeOffProduct,
 } from '../api/products';
 import { useCurrentUser } from '../auth/CurrentUserContext';
+import { useLanguage } from '../hooks/useLanguage';
 import { ProductCard } from '../components/ProductCard';
 import { emptyProductFilters, ProductFilters, type ProductFilterValues } from '../components/ProductFilters';
 import { ProductForm } from '../components/ProductForm';
@@ -23,6 +25,7 @@ import { TablePager } from '../components/TablePager';
 import type { NewProduct, StockOperation, StockOperationValues } from '../types/product';
 import { confirmAction } from '../utils/confirm';
 import { notifyError, notifySuccess } from '../utils/notify';
+import { systemNoteText } from '../utils/systemNote';
 
 /** Wait this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 300;
@@ -41,13 +44,15 @@ const runStockOperation = (product: Product, operation: StockOperation, values: 
   return countProduct(product.id, values.quantity, values.note || undefined);
 };
 
-const successMessages: Record<StockOperation, string> = {
-  receipt: 'Прихід оприбутковано',
-  writeOff: 'Товар списано',
-  inventory: 'Залишок оновлено',
-};
+const successKeys = {
+  receipt: 'products.received',
+  writeOff: 'products.writtenOff',
+  inventory: 'products.counted',
+} as const satisfies Record<StockOperation, string>;
 
 export const ProductsPage = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const showCost = useCurrentUser().role === 'OWNER';
   const [filters, setFilters] = useState<ProductFilterValues>(emptyProductFilters);
   const [debouncedSearch] = useDebouncedValue(filters.q, SEARCH_DELAY_MS);
@@ -148,7 +153,7 @@ export const ProductsPage = () => {
   const handleCreate = async (product: NewProduct): Promise<boolean> => {
     try {
       await createProduct(product);
-      notifySuccess(`Товар «${product.name}» додано`);
+      notifySuccess(t('products.added', { name: product.name }));
       createModal.close();
       reloadList();
       loadOptions();
@@ -165,7 +170,7 @@ export const ProductsPage = () => {
     }
     try {
       setSelected(await updateProduct(selected.id, changes));
-      notifySuccess('Зміни збережено');
+      notifySuccess(t('products.saved'));
       reloadList();
       loadOptions();
       return true;
@@ -181,9 +186,13 @@ export const ProductsPage = () => {
     }
     if (operation === 'writeOff') {
       const confirmed = await confirmAction({
-        title: 'Списати товар?',
-        message: `${selected.name}: ${values.quantity} шт. (${values.note})`,
-        confirmLabel: 'Списати',
+        title: t('products.writeOffTitle'),
+        message: t('products.writeOffMessage', {
+          name: selected.name,
+          quantity: values.quantity,
+          note: systemNoteText(values.note, 'WRITE_OFF', language),
+        }),
+        confirmLabel: t('products.writeOffConfirm'),
         danger: true,
       });
       if (!confirmed) {
@@ -193,7 +202,7 @@ export const ProductsPage = () => {
     try {
       await runStockOperation(selected, operation, values);
       setSelected(await getProduct(selected.id));
-      notifySuccess(successMessages[operation]);
+      notifySuccess(t(successKeys[operation]));
       reloadList();
       loadMovements(selected.id);
       return true;
@@ -210,9 +219,9 @@ export const ProductsPage = () => {
     const archive = selected.isActive;
     if (archive) {
       const confirmed = await confirmAction({
-        title: 'Перенести в архів?',
-        message: `«${selected.name}» зникне зі списку і з каси. Історія руху збережеться, товар можна повернути.`,
-        confirmLabel: 'В архів',
+        title: t('products.archiveTitle'),
+        message: t('products.archiveMessage', { name: selected.name }),
+        confirmLabel: t('products.archiveConfirm'),
         danger: true,
       });
       if (!confirmed) {
@@ -221,7 +230,7 @@ export const ProductsPage = () => {
     }
     try {
       setSelected(await updateProduct(selected.id, { isActive: !archive }));
-      notifySuccess(archive ? 'Товар перенесено в архів' : 'Товар повернуто з архіву');
+      notifySuccess(archive ? t('products.archived') : t('products.restored'));
       reloadList();
       loadOptions();
     } catch (error) {
@@ -236,7 +245,7 @@ export const ProductsPage = () => {
     <Stack>
       <Group justify="space-between">
         <Group gap="sm">
-          <Title order={2}>Товари</Title>
+          <Title order={2}>{t('products.title')}</Title>
           {list && (
             <Badge variant="light" size="lg">
               {list.total}
@@ -244,7 +253,7 @@ export const ProductsPage = () => {
           )}
         </Group>
         <Button leftSection={<IconPlus size={18} />} onClick={createModal.open}>
-          Новий товар
+          {t('products.newProduct')}
         </Button>
       </Group>
 
@@ -253,7 +262,7 @@ export const ProductsPage = () => {
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={loading && list !== null} overlayProps={{ blur: 1 }} />
         {list === null ? (
-          <Stack gap="xs" aria-label="Завантаження">
+          <Stack gap="xs" aria-label={t('products.loading')}>
             {Array.from({ length: 8 }, (_, index) => (
               <Skeleton key={index} h={36} />
             ))}
@@ -278,7 +287,7 @@ export const ProductsPage = () => {
         )}
       </Paper>
 
-      <Modal opened={createOpened} onClose={createModal.close} title="Новий товар" size="xl">
+      <Modal opened={createOpened} onClose={createModal.close} title={t('products.newProduct')} size="xl">
         <ProductForm onSubmit={handleCreate} brands={brandNames} categories={categoryNames} showCost={showCost} />
       </Modal>
 

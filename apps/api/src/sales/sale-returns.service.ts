@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import type { SaleReturn } from '@crm/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { ErrorReporter } from '../error-tracking/error-reporter.js';
@@ -123,10 +124,10 @@ export class SaleReturnsService {
       include: { items: { include: { product: true } } },
     });
     if (!sale) {
-      throw new NotFoundException(`Чек №${saleId} не знайдено`);
+      throw new CodedException('SALE_NOT_FOUND', { id: saleId });
     }
     if (sale.source !== 'POS') {
-      throw new BadRequestException('Повернення можливе лише для чеків каси');
+      throw new CodedException('RETURN_ONLY_TILL_SALES');
     }
     return sale;
   }
@@ -140,7 +141,7 @@ export class SaleReturnsService {
       const inSale = sale.items.some((item) => item.id === requested.saleItemId);
       const inLocked = locked.some((item) => item.id === requested.saleItemId);
       if (!inSale || !inLocked) {
-        throw new BadRequestException('Позиція не з цього чека');
+        throw new CodedException('RETURN_ITEM_NOT_FROM_SALE');
       }
     }
 
@@ -149,15 +150,15 @@ export class SaleReturnsService {
       const saleItem = sale.items.find((item) => item.id === requested.saleItemId);
       const lockedItem = locked.find((item) => item.id === requested.saleItemId);
       if (!saleItem || !lockedItem) {
-        throw new BadRequestException('Позиція не з цього чека');
+        throw new CodedException('RETURN_ITEM_NOT_FROM_SALE');
       }
       const name = saleItem.product.name;
       const available = lockedItem.quantity - lockedItem.returnedQuantity;
       if (available === 0) {
-        throw new ConflictException(`Товар "${name}" уже повернено повністю`);
+        throw new CodedException('RETURN_ALREADY_FULL', { name });
       }
       if (requested.quantity > available) {
-        throw new ConflictException(`Можна повернути не більше ${available} шт. товару "${name}"`);
+        throw new CodedException('RETURN_QUANTITY_TOO_HIGH', { available, name });
       }
       const amount = refundAmount({
         lineAmount: lineAmount(saleItem.price, saleItem.quantity, saleItem.discount),

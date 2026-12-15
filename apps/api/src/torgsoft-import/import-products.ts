@@ -1,7 +1,6 @@
+import { TORGSOFT_IMPORT_NOTE } from '@crm/shared/system-notes';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { ImportedProduct } from './torgsoft-row.js';
-
-export const IMPORT_NOTE = 'Імпорт залишків з Торгсофт';
 
 /** Big imports run many inserts in one transaction; the default 5 s is not enough. */
 const TRANSACTION_TIMEOUT_MS = 5 * 60 * 1000;
@@ -91,7 +90,7 @@ function toCreateData(product: ImportedProduct): Prisma.ProductCreateInput {
   };
   if (product.stock > 0) {
     data.movements = {
-      create: { type: 'RECEIPT', quantity: product.stock, unitCost: product.purchasePrice, note: IMPORT_NOTE },
+      create: { type: 'RECEIPT', quantity: product.stock, unitCost: product.purchasePrice, note: TORGSOFT_IMPORT_NOTE },
     };
   }
   return data;

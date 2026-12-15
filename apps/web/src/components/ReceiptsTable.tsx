@@ -1,7 +1,8 @@
 import type { ReceiptSummary } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
-import { formatDateTime } from '../utils/date';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { receiptStatusColor, receiptStatusLabel } from '../utils/receiptStatus';
 
 interface ReceiptsTableProps {
@@ -11,10 +12,14 @@ interface ReceiptsTableProps {
 
 /** List of goods receipts, newest first. Click a row to open the receipt. */
 export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatDateTime, formatMoney } = useFormat();
+
   if (receipts.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Накладних немає
+        {t('receipts.empty')}
       </Text>
     );
   }
@@ -24,13 +29,13 @@ export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
       <Table striped highlightOnHover miw={760}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>№</Table.Th>
-            <Table.Th>Дата</Table.Th>
-            <Table.Th>Постачальник</Table.Th>
-            <Table.Th>Накладна постачальника</Table.Th>
-            <Table.Th ta="right">Позицій</Table.Th>
-            <Table.Th ta="right">Сума</Table.Th>
-            <Table.Th>Статус</Table.Th>
+            <Table.Th>{t('common.number')}</Table.Th>
+            <Table.Th>{t('receipts.date')}</Table.Th>
+            <Table.Th>{t('receipts.supplier')}</Table.Th>
+            <Table.Th>{t('receipts.supplierInvoice')}</Table.Th>
+            <Table.Th ta="right">{t('receipts.items')}</Table.Th>
+            <Table.Th ta="right">{t('receipts.total')}</Table.Th>
+            <Table.Th>{t('receipts.status')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -48,7 +53,7 @@ export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
               </Table.Td>
               <Table.Td>
                 <Badge color={receiptStatusColor(receipt.status)} variant="light">
-                  {receiptStatusLabel(receipt.status)}
+                  {receiptStatusLabel(receipt.status, language)}
                 </Badge>
               </Table.Td>
             </Table.Tr>

@@ -1,5 +1,6 @@
 import { Group, NumberInput, SegmentedControl } from '@mantine/core';
 import { IconDiscount } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 import type { CartDiscount, DiscountMode } from '../types/cart';
 
 interface DiscountInputProps {
@@ -11,13 +12,15 @@ interface DiscountInputProps {
   label?: string;
 }
 
-const MODES = [
-  { label: '%', value: 'percent' },
-  { label: 'грн', value: 'amount' },
-];
-
 /** A discount value with a percent / hryvnias switch. */
-export const DiscountInput = ({ discount, onChange, error, label = 'Знижка' }: DiscountInputProps) => {
+export const DiscountInput = ({ discount, onChange, error, label }: DiscountInputProps) => {
+  const { t } = useTranslation();
+  const modes = [
+    { label: '%', value: 'percent' },
+    { label: t('pos.discount.amountMode'), value: 'amount' },
+  ];
+  const shownLabel = label ?? t('pos.discount.label');
+
   const handleModeChange = (mode: string) => {
     onChange({ mode: mode as DiscountMode, value: discount.value });
   };
@@ -37,12 +40,17 @@ export const DiscountInput = ({ discount, onChange, error, label = 'Знижка
 
   return (
     <Group gap="xs" wrap="nowrap" align="flex-start" w={{ base: '100%', sm: 'auto' }}>
-      <SegmentedControl aria-label="Тип знижки" data={MODES} value={discount.mode} onChange={handleModeChange} />
+      <SegmentedControl
+        aria-label={t('pos.discount.type')}
+        data={modes}
+        value={discount.mode}
+        onChange={handleModeChange}
+      />
       <NumberInput
         flex={1}
         w={{ sm: 140 }}
-        aria-label={label}
-        placeholder={label}
+        aria-label={shownLabel}
+        placeholder={shownLabel}
         leftSection={<IconDiscount size={18} />}
         min={0}
         max={discount.mode === 'percent' ? 100 : undefined}

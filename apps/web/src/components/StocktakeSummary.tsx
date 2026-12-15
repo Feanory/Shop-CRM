@@ -1,6 +1,7 @@
 import type { StocktakeItem } from '@crm/shared';
 import { Paper, SimpleGrid, Text } from '@mantine/core';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import { reviewTotals } from '../utils/stocktake';
 
 interface StocktakeSummaryProps {
@@ -9,32 +10,34 @@ interface StocktakeSummaryProps {
 
 /** Totals of a stocktake: missing goods, extra goods and lines nobody counted. */
 export const StocktakeSummary = ({ items }: StocktakeSummaryProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
   const totals = reviewTotals(items);
 
   return (
     <SimpleGrid cols={{ base: 1, sm: 3 }}>
       <Paper withBorder p="md" radius="md">
         <Text size="sm" c="dimmed">
-          Недостача (товару менше)
+          {t('stocktakes.shortageTitle')}
         </Text>
         <Text size="xl" fw={700} c="red">
-          {totals.shortageUnits} шт · {formatMoney(totals.shortageCost)}
+          {t('stocktakes.pcsCount', { quantity: totals.shortageUnits })} · {formatMoney(totals.shortageCost)}
         </Text>
       </Paper>
       <Paper withBorder p="md" radius="md">
         <Text size="sm" c="dimmed">
-          Надлишок (товару більше)
+          {t('stocktakes.surplusTitle')}
         </Text>
         <Text size="xl" fw={700} c="green">
-          {totals.surplusUnits} шт · {formatMoney(totals.surplusCost)}
+          {t('stocktakes.pcsCount', { quantity: totals.surplusUnits })} · {formatMoney(totals.surplusCost)}
         </Text>
       </Paper>
       <Paper withBorder p="md" radius="md">
         <Text size="sm" c="dimmed">
-          Не пораховано
+          {t('stocktakes.notCountedTitle')}
         </Text>
         <Text size="xl" fw={700} c={totals.uncountedLines > 0 ? 'orange' : undefined}>
-          {totals.uncountedLines} поз.
+          {t('stocktakes.uncountedLines', { count: totals.uncountedLines })}
         </Text>
       </Paper>
     </SimpleGrid>

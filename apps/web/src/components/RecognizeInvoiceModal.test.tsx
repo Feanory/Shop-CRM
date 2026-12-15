@@ -1,12 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeSupplier } from '../test/fixtures';
+import { i18n } from '../i18n';
 import { render } from '../test/render';
 import { RecognizeInvoiceModal } from './RecognizeInvoiceModal';
 
-const FILES_MESSAGE = 'Можна до 10 зображень або один PDF, разом до 10 МБ';
+const FILES_MESSAGE = 'Up to 10 images or one PDF, 10 MB in total';
 const suppliers = [
   makeSupplier({ id: 1, name: 'Bath Co', isActive: true }),
   makeSupplier({ id: 2, name: 'Old Supplier', isActive: false }),
@@ -50,7 +51,7 @@ const Harness = ({
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
 
 const fillValid = async (files: File[] = [photo()]) => {
-  await userEvent.type(screen.getByLabelText(/Курс/), '41,5');
+  await userEvent.type(screen.getByLabelText(/Rate/), '41,5');
   await userEvent.upload(fileInput(), files);
 };
 
@@ -58,8 +59,8 @@ describe('RecognizeInvoiceModal', () => {
   it('AC-3: preselects the default supplier and lists only active suppliers', async () => {
     render(<Harness defaultSupplierId={3} />);
 
-    expect(screen.getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Scent Ltd');
-    await userEvent.click(screen.getByRole('combobox', { name: /Постачальник/ }));
+    expect(screen.getByRole('combobox', { name: /Supplier/ })).toHaveValue('Scent Ltd');
+    await userEvent.click(screen.getByRole('combobox', { name: /Supplier/ }));
     expect(screen.getByRole('option', { name: 'Bath Co' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Scent Ltd' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Old Supplier' })).not.toBeInTheDocument();
@@ -68,7 +69,7 @@ describe('RecognizeInvoiceModal', () => {
   it('AC-3: leaves the supplier empty when there is no default', () => {
     render(<Harness defaultSupplierId={null} />);
 
-    expect(screen.getByRole('combobox', { name: /Постачальник/ })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: /Supplier/ })).toHaveValue('');
   });
 
   it('AC-3: the file input is multiple and accepts jpeg, png, webp, heic and pdf', () => {
@@ -86,9 +87,9 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness onSubmit={onSubmit} />);
 
     await fillValid();
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
-    expect(await screen.findByText('Виберіть постачальника')).toBeInTheDocument();
+    expect(await screen.findByText('Choose a supplier')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -103,13 +104,13 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
     if (rate) {
-      await userEvent.type(screen.getByLabelText(/Курс/), rate);
+      await userEvent.type(screen.getByLabelText(/Rate/), rate);
     }
     await userEvent.upload(fileInput(), [photo()]);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(
-      await screen.findByText('Курс має бути числом від 0,0001 до 1000, не більше 4 знаків після коми'),
+      await screen.findByText('Rate must be a number from 0.0001 to 1000, at most 4 decimals'),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -122,12 +123,10 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
     await fillValid();
-    await userEvent.type(screen.getByLabelText(/Доставка/), delivery);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.type(screen.getByLabelText(/Delivery/), delivery);
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
-    expect(
-      await screen.findByText('Доставка має бути числом від 0, не більше 2 знаків після коми'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Delivery must be a number from 0, at most 2 decimals')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -135,22 +134,22 @@ describe('RecognizeInvoiceModal', () => {
     const onSubmit = vi.fn();
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText(/Курс/), '41.5');
-    await userEvent.type(screen.getByLabelText(/Доставка/), '12,5');
+    await userEvent.type(screen.getByLabelText(/Rate/), '41.5');
+    await userEvent.type(screen.getByLabelText(/Delivery/), '12,5');
     await userEvent.upload(fileInput(), [photo()]);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(screen.getByLabelText(/Курс/)).toHaveValue('41.5');
-    expect(screen.getByLabelText(/Доставка/)).toHaveValue('12,5');
+    expect(screen.getByLabelText(/Rate/)).toHaveValue('41.5');
+    expect(screen.getByLabelText(/Delivery/)).toHaveValue('12,5');
   });
 
   it('AC-5: shows the files error and does not submit when no files are chosen', async () => {
     const onSubmit = vi.fn();
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText(/Курс/), '41,5');
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.type(screen.getByLabelText(/Rate/), '41,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(await screen.findByText(FILES_MESSAGE)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -161,9 +160,9 @@ describe('RecognizeInvoiceModal', () => {
     const user = userEvent.setup({ applyAccept: false });
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
-    await user.type(screen.getByLabelText(/Курс/), '41,5');
+    await user.type(screen.getByLabelText(/Rate/), '41,5');
     await user.upload(fileInput(), [new File(['x'], 'notes.txt', { type: 'text/plain' })]);
-    await user.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await user.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(await screen.findByText(FILES_MESSAGE)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -175,7 +174,7 @@ describe('RecognizeInvoiceModal', () => {
 
     const files = Array.from({ length: 11 }, (_, index) => photo(`page-${index}.jpg`));
     await fillValid(files);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(await screen.findByText(FILES_MESSAGE)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -186,7 +185,7 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
     await fillValid([photo(), new File(['x'], 'invoice.pdf', { type: 'application/pdf' })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(await screen.findByText(FILES_MESSAGE)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -198,7 +197,7 @@ describe('RecognizeInvoiceModal', () => {
 
     const big = new File([new Uint8Array(10_485_761)], 'big.jpg', { type: 'image/jpeg' });
     await fillValid([big]);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(await screen.findByText(FILES_MESSAGE)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -209,10 +208,10 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness defaultSupplierId={3} onSubmit={onSubmit} />);
 
     const files = [photo('a.jpg'), photo('b.jpg')];
-    await userEvent.type(screen.getByLabelText(/Курс/), '41,5');
-    await userEvent.type(screen.getByLabelText(/Доставка/), '10');
+    await userEvent.type(screen.getByLabelText(/Rate/), '41,5');
+    await userEvent.type(screen.getByLabelText(/Delivery/), '10');
     await userEvent.upload(fileInput(), files);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const [values, submittedFiles] = onSubmit.mock.calls[0];
@@ -231,7 +230,7 @@ describe('RecognizeInvoiceModal', () => {
     render(<Harness defaultSupplierId={1} onSubmit={onSubmit} />);
 
     await fillValid();
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].delivery).toBe('');
@@ -240,18 +239,18 @@ describe('RecognizeInvoiceModal', () => {
   it('AC-32: while busy the submit button is loading and the fields are disabled', () => {
     render(<Harness defaultSupplierId={1} initialBusy />);
 
-    expect(screen.getByRole('button', { name: 'Розпізнати' })).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: /Постачальник/ })).toBeDisabled();
-    expect(screen.getByLabelText(/Курс/)).toBeDisabled();
-    expect(screen.getByLabelText(/Доставка/)).toBeDisabled();
-    expect(screen.getByLabelText(/Файли/)).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Recognise' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: /Supplier/ })).toBeDisabled();
+    expect(screen.getByLabelText(/Rate/)).toBeDisabled();
+    expect(screen.getByLabelText(/Delivery/)).toBeDisabled();
+    expect(screen.getByLabelText(/Invoice files/)).toBeDisabled();
   });
 
   it('AC-32: a busy submit button cannot submit again', async () => {
     const onSubmit = vi.fn();
     render(<Harness defaultSupplierId={1} initialBusy onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -260,22 +259,22 @@ describe('RecognizeInvoiceModal', () => {
     const onSubmit = vi.fn();
     render(<Harness defaultSupplierId={3} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText(/Курс/), '41,5');
-    await userEvent.type(screen.getByLabelText(/Доставка/), '2,5');
+    await userEvent.type(screen.getByLabelText(/Rate/), '41,5');
+    await userEvent.type(screen.getByLabelText(/Delivery/), '2,5');
     await userEvent.upload(fileInput(), [photo('keep.jpg')]);
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
 
     // the page sets busy while the request runs, then clears it when the request fails
     await userEvent.click(screen.getByRole('button', { name: 'toggle busy' }));
     await userEvent.click(screen.getByRole('button', { name: 'toggle busy' }));
 
-    expect(screen.getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Scent Ltd');
-    expect(screen.getByLabelText(/Курс/)).toHaveValue('41,5');
-    expect(screen.getByLabelText(/Доставка/)).toHaveValue('2,5');
+    expect(screen.getByRole('combobox', { name: /Supplier/ })).toHaveValue('Scent Ltd');
+    expect(screen.getByLabelText(/Rate/)).toHaveValue('41,5');
+    expect(screen.getByLabelText(/Delivery/)).toHaveValue('2,5');
     expect(screen.getByText('keep.jpg')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Recognise' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
     expect(onSubmit.mock.calls[1][1].map((file: File) => file.name)).toEqual(['keep.jpg']);
   });
@@ -284,7 +283,7 @@ describe('RecognizeInvoiceModal', () => {
     const onClose = vi.fn();
     render(<Harness onClose={onClose} />);
 
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -293,8 +292,63 @@ describe('RecognizeInvoiceModal', () => {
     const onClose = vi.fn();
     render(<Harness initialBusy onClose={onClose} />);
 
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-20: shows the texts in English', () => {
+    render(<Harness />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Recognise invoice' });
+    expect(within(dialog).getByRole('combobox', { name: /Supplier/ })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Rate, UAH per \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Delivery, \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Invoice files/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Choose photos or a PDF')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Recognise' })).toBeInTheDocument();
+  });
+
+  it('AC-20: shows the texts in Ukrainian', () => {
+    render(<Harness />, { language: 'uk' });
+
+    const dialog = screen.getByRole('dialog', { name: 'Розпізнати накладну' });
+    expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Курс, ₴ за \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Доставка, \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Файли накладної/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Виберіть фото або PDF')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Скасувати' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeInTheDocument();
+  });
+
+  it('AC-20: shows the validation errors in Ukrainian', async () => {
+    render(<Harness />, { language: 'uk' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Розпізнати' }));
+
+    expect(await screen.findByText('Виберіть постачальника')).toBeInTheDocument();
+    expect(screen.getByText('Можна до 10 зображень або один PDF, разом до 10 МБ')).toBeInTheDocument();
+    expect(
+      screen.getByText('Курс має бути числом від 0,0001 до 1000, не більше 4 знаків після коми'),
+    ).toBeInTheDocument();
+  });
+
+  it('AC-20: typed values survive a language switch while the labels change', async () => {
+    render(<Harness defaultSupplierId={3} />);
+    await userEvent.type(screen.getByLabelText(/Rate/), '41,5');
+    await userEvent.type(screen.getByLabelText(/Delivery/), '2,5');
+    await userEvent.upload(fileInput(), [photo('keep.jpg')]);
+
+    await act(async () => {
+      await i18n.changeLanguage('uk');
+    });
+
+    expect(screen.getByRole('dialog', { name: 'Розпізнати накладну' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Курс, ₴ за \$/)).toHaveValue('41,5');
+    expect(screen.getByLabelText(/Доставка, \$/)).toHaveValue('2,5');
+    expect(screen.getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Scent Ltd');
+    expect(screen.getByText('keep.jpg')).toBeInTheDocument();
   });
 });

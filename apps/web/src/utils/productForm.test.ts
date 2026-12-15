@@ -100,16 +100,27 @@ describe('productToFormValues', () => {
 
 describe('productFormRules', () => {
   it('requires sku and name', () => {
-    expect(productFormRules.sku(' ')).toBe('Вкажіть артикул');
-    expect(productFormRules.sku('A1')).toBeNull();
-    expect(productFormRules.name('')).toBe('Вкажіть назву');
-    expect(productFormRules.name('Мило')).toBeNull();
+    const rules = productFormRules('en');
+    expect(rules.sku(' ')).toBe('Enter the SKU');
+    expect(rules.sku('A1')).toBeNull();
+    expect(rules.name('')).toBe('Enter the name');
+    expect(rules.name('Мило')).toBeNull();
   });
 
   it('requires a non-negative price', () => {
-    expect(productFormRules.retailPrice('')).toBe('Вкажіть ціну');
-    expect(productFormRules.retailPrice(-1)).toBe('Вкажіть ціну');
-    expect(productFormRules.retailPrice(0)).toBeNull();
-    expect(productFormRules.retailPrice(49.9)).toBeNull();
+    const rules = productFormRules('en');
+    expect(rules.retailPrice('')).toBe('Enter the price');
+    expect(rules.retailPrice(-1)).toBe('Enter the price');
+    expect(rules.retailPrice(0)).toBeNull();
+    expect(rules.retailPrice(49.9)).toBeNull();
+  });
+
+  it('Ukrainian texts word for word', () => {
+    const rules = productFormRules('uk');
+    expect(rules.sku(' ')).toBe('Вкажіть артикул');
+    expect(rules.name('')).toBe('Вкажіть назву');
+    expect(rules.retailPrice('')).toBe('Вкажіть ціну');
+    expect(rules.retailPrice(-1)).toBe('Вкажіть ціну');
+    expect(rules.retailPrice(10)).toBeNull();
   });
 });

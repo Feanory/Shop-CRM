@@ -25,6 +25,7 @@ import {
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft, IconArrowRight, IconCircleCheck, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getProductFilterOptions, getProducts } from '../api/products';
 import {
   createStocktake,
@@ -43,9 +44,11 @@ import { StocktakeStartForm } from '../components/StocktakeStartForm';
 import { StocktakeSummary } from '../components/StocktakeSummary';
 import { StocktakesTable } from '../components/StocktakesTable';
 import { TablePager } from '../components/TablePager';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
+import { i18n } from '../i18n';
 import { confirmAction } from '../utils/confirm';
-import { formatDateTime } from '../utils/date';
 import { notifyError, notifySuccess } from '../utils/notify';
 import { reviewTotals, removeLine, upsertLine } from '../utils/stocktake';
 import {
@@ -67,6 +70,9 @@ const DONE_STEP = 2;
 
 /** Stocktakes: the list, and one stocktake walked through count -> review -> done. */
 export const StocktakesPage = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatDateTime } = useFormat();
   const [status, setStatus] = useState<StocktakeStatus | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -133,7 +139,7 @@ export const StocktakesPage = () => {
       const stocktake = await createStocktake(body);
       startModal.close();
       show(stocktake, COUNT_STEP);
-      notifySuccess(`Ревізію №${stocktake.id} розпочато`);
+      notifySuccess(i18n.t('stocktakes.started', { id: stocktake.id }));
       reloadLists();
     } catch (error) {
       notifyError(error);
@@ -152,7 +158,7 @@ export const StocktakesPage = () => {
     });
     setLastCounted(result.item);
     if (result.addedOutsideScope && opened?.scope !== 'CUSTOM') {
-      notifySuccess(`«${result.item.product.name}» не було в списку ревізії: товар додано`);
+      notifySuccess(i18n.t('stocktakes.addedOutsideScope', { name: result.item.product.name }));
     }
   };
 
@@ -231,7 +237,7 @@ export const StocktakesPage = () => {
     try {
       show(await postStocktake(opened.id, uncounted), DONE_STEP);
       postModal.close();
-      notifySuccess(`Ревізію №${opened.id} проведено, залишки оновлено`);
+      notifySuccess(i18n.t('stocktakes.posted', { id: opened.id }));
       reloadLists();
     } catch (error) {
       notifyError(error);
@@ -245,9 +251,9 @@ export const StocktakesPage = () => {
       return;
     }
     const confirmed = await confirmAction({
-      title: 'Видалити ревізію?',
-      message: 'Усе, що ви порахували, буде втрачено. Залишки в програмі не зміняться.',
-      confirmLabel: 'Видалити',
+      title: t('stocktakes.deleteTitle'),
+      message: t('stocktakes.deleteMessage'),
+      confirmLabel: t('stocktakes.delete'),
       danger: true,
     });
     if (!confirmed) {
@@ -255,7 +261,7 @@ export const StocktakesPage = () => {
     }
     try {
       await deleteStocktake(opened.id);
-      notifySuccess('Ревізію видалено');
+      notifySuccess(i18n.t('stocktakes.deleted'));
       closeStocktake();
     } catch (error) {
       notifyError(error);
@@ -270,40 +276,52 @@ export const StocktakesPage = () => {
         <Group justify="space-between">
           <Group gap="sm">
             <Button variant="subtle" leftSection={<IconArrowLeft size={18} />} onClick={closeStocktake}>
-              До списку
+              {t('stocktakes.backToList')}
             </Button>
-            <Title order={2}>Ревізія №{opened.id}</Title>
+            <Title order={2}>{t('stocktakes.heading', { id: opened.id })}</Title>
             <Badge color={stocktakeStatusColor(opened.status)} variant="light" size="lg">
-              {stocktakeStatusLabel(opened.status)}
+              {stocktakeStatusLabel(opened.status, language)}
             </Badge>
-            <Text c="dimmed">{stocktakeScopeLabel(opened)}</Text>
+            <Text c="dimmed">{stocktakeScopeLabel(opened, language)}</Text>
           </Group>
           {inProgress && step === COUNT_STEP && (
             <Group gap="sm">
               <Button variant="subtle" color="red" onClick={handleDelete} disabled={busy}>
-                Видалити
+                {t('stocktakes.delete')}
               </Button>
               <Button rightSection={<IconArrowRight size={18} />} onClick={() => goToStep(REVIEW_STEP)} loading={busy}>
-                Далі: перевірка
+                {t('stocktakes.nextReview')}
               </Button>
             </Group>
           )}
           {inProgress && step === REVIEW_STEP && (
             <Group gap="sm">
               <Button variant="default" leftSection={<IconArrowLeft size={18} />} onClick={() => goToStep(COUNT_STEP)}>
-                Назад до підрахунку
+                {t('stocktakes.backToCounting')}
               </Button>
               <Button color="green" leftSection={<IconCircleCheck size={18} />} onClick={postModal.open}>
-                Провести ревізію
+                {t('stocktakes.post')}
               </Button>
             </Group>
           )}
         </Group>
 
         <Stepper active={step} onStepClick={inProgress ? goToStep : undefined} size="sm">
-          <Stepper.Step label="Підрахунок" description="Скануйте товари" allowStepSelect={inProgress} />
-          <Stepper.Step label="Перевірка" description="Розбіжності" allowStepSelect={inProgress} />
-          <Stepper.Step label="Готово" description="Залишки оновлено" allowStepSelect={false} />
+          <Stepper.Step
+            label={t('stocktakes.stepCount')}
+            description={t('stocktakes.stepCountHint')}
+            allowStepSelect={inProgress}
+          />
+          <Stepper.Step
+            label={t('stocktakes.stepReview')}
+            description={t('stocktakes.stepReviewHint')}
+            allowStepSelect={inProgress}
+          />
+          <Stepper.Step
+            label={t('stocktakes.stepDone')}
+            description={t('stocktakes.stepDoneHint')}
+            allowStepSelect={false}
+          />
         </Stepper>
 
         <Paper withBorder p="md" radius="md">
@@ -324,15 +342,13 @@ export const StocktakesPage = () => {
           {step !== COUNT_STEP && (
             <Stack>
               {step === REVIEW_STEP && (
-                <Alert variant="light" color="blue" title="Перевірте розбіжності">
-                  Червоним позначено товари, яких менше, ніж у програмі (недостача), зеленим ті, яких більше (надлишок).
-                  Якщо щось виглядає дивно, поверніться до підрахунку і перерахуйте цей товар.
+                <Alert variant="light" color="blue" title={t('stocktakes.reviewTitle')}>
+                  {t('stocktakes.reviewText')}
                 </Alert>
               )}
               {step === DONE_STEP && opened.postedAt && (
-                <Alert variant="light" color="green" title="Ревізію проведено">
-                  {formatDateTime(opened.postedAt)}. Залишки в програмі оновлено, розбіжності записано в журнал руху
-                  товарів.
+                <Alert variant="light" color="green" title={t('stocktakes.doneTitle')}>
+                  {t('stocktakes.doneText', { date: formatDateTime(opened.postedAt) })}
                 </Alert>
               )}
               <StocktakeSummary items={opened.items} />
@@ -359,32 +375,35 @@ export const StocktakesPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Ревізія</Title>
+        <Title order={2}>{t('stocktakes.title')}</Title>
         <Group gap="sm">
           <Select
             w={180}
-            aria-label="Статус"
-            placeholder="Усі ревізії"
-            data={stocktakeStatusOptions}
+            aria-label={t('stocktakes.statusLabel')}
+            placeholder={t('stocktakes.allStocktakes')}
+            data={stocktakeStatusOptions(language)}
             value={status}
             onChange={handleStatusChange}
             clearable
           />
           <Button leftSection={<IconPlus size={18} />} onClick={startModal.open} disabled={activeStocktake !== null}>
-            Почати ревізію
+            {t('stocktakes.start')}
           </Button>
         </Group>
       </Group>
 
       {activeStocktake && (
-        <Alert variant="light" color="orange" title={`Ревізія №${activeStocktake.id} ще триває`}>
+        <Alert variant="light" color="orange" title={t('stocktakes.stillInProgress', { id: activeStocktake.id })}>
           <Group justify="space-between">
             <Text size="sm">
-              {stocktakeScopeLabel(activeStocktake)}. Пораховано {activeStocktake.countedCount} з{' '}
-              {activeStocktake.itemCount} позицій.
+              {t('stocktakes.progress', {
+                scope: stocktakeScopeLabel(activeStocktake, language),
+                counted: activeStocktake.countedCount,
+                total: activeStocktake.itemCount,
+              })}
             </Text>
             <Button leftSection={<IconPlayerPlay size={18} />} onClick={() => handleOpen(activeStocktake)}>
-              Продовжити
+              {t('stocktakes.continue')}
             </Button>
           </Group>
         </Alert>
@@ -406,7 +425,7 @@ export const StocktakesPage = () => {
         )}
       </Paper>
 
-      <Modal opened={startOpened} onClose={startModal.close} title="Нова ревізія" size="lg">
+      <Modal opened={startOpened} onClose={startModal.close} title={t('stocktakes.newTitle')} size="lg">
         <StocktakeStartForm brands={brandNames} categories={categoryNames} onSubmit={handleStart} busy={busy} />
       </Modal>
     </Stack>

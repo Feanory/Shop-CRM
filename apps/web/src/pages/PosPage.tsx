@@ -2,12 +2,15 @@ import type { PaymentMethod, Product } from '@crm/shared';
 import { Paper, Stack, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getProductByBarcode, getProducts } from '../api/products';
 import { createSale } from '../api/sales';
 import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
 import { ProductPicker } from '../components/ProductPicker';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
 import type { CartDiscount, CartLine } from '../types/cart';
 import {
@@ -20,7 +23,6 @@ import {
 } from '../utils/cart';
 import { toSaleDiscount } from '../utils/discount';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
-import { formatMoney } from '../utils/money';
 import { notifyError, notifySuccess } from '../utils/notify';
 
 const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
@@ -29,6 +31,9 @@ const SEARCH_RESULTS = 8;
 
 /** Checkout: scan products into the cart, optionally give a discount, then pay by cash or card. */
 export const PosPage = () => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
+  const { language } = useLanguage();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [phone, setPhone] = useState('');
   const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT);
@@ -56,7 +61,7 @@ export const PosPage = () => {
     try {
       const product = await getProductByBarcode(barcode);
       if (product.isActive === false) {
-        notifyError(new Error(`Товар «${product.name}» в архіві`));
+        notifyError(new Error(t('errors.PRODUCT_ARCHIVED', { name: product.name })));
         return;
       }
       setCart((current) => addToCart(current, product));
@@ -91,7 +96,13 @@ export const PosPage = () => {
       setCart([]);
       setPhone('');
       setDiscount(NO_DISCOUNT);
-      notifySuccess(`Чек №${sale.id} на ${formatMoney(sale.total)}, ${fiscalStatusLabel(sale.fiscalStatus)}`);
+      notifySuccess(
+        t('pos.saleDone', {
+          id: sale.id,
+          total: formatMoney(sale.total),
+          status: fiscalStatusLabel(sale.fiscalStatus, language),
+        }),
+      );
     } catch (error) {
       notifyError(error);
     } finally {
@@ -102,7 +113,7 @@ export const PosPage = () => {
 
   return (
     <Stack>
-      <Title order={2}>Каса</Title>
+      <Title order={2}>{t('pos.title')}</Title>
       <BarcodeForm ref={barcodeInput} onScan={handleScan} />
       <ProductPicker
         search={search}

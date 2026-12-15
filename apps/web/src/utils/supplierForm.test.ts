@@ -4,11 +4,20 @@ import { supplierFormRules, supplierToFormValues, toNewSupplier } from './suppli
 
 describe('supplierForm', () => {
   it('requires a name and checks the e-mail only when it is filled', () => {
-    expect(supplierFormRules.name('  ')).toBe('Вкажіть назву');
-    expect(supplierFormRules.name('Аромат')).toBeNull();
-    expect(supplierFormRules.email('')).toBeNull();
-    expect(supplierFormRules.email('office')).toBe('Перевірте e-mail');
-    expect(supplierFormRules.email('office@example.ua')).toBeNull();
+    const rules = supplierFormRules('en');
+    expect(rules.name('  ')).toBe('Enter a name');
+    expect(rules.name('Аромат')).toBeNull();
+    expect(rules.email('')).toBeNull();
+    expect(rules.email('office')).toBe('Check the e-mail');
+    expect(rules.email('office@example.ua')).toBeNull();
+  });
+
+  it('gives the rule texts in Ukrainian for the uk language', () => {
+    const rules = supplierFormRules('uk');
+    expect(rules.name('  ')).toBe('Вкажіть назву');
+    expect(rules.email('office')).toBe('Перевірте e-mail');
+    expect(rules.name('Аромат')).toBeNull();
+    expect(rules.email('office@example.ua')).toBeNull();
   });
 
   it('turns a supplier into form values and back', () => {

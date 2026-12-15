@@ -3,7 +3,7 @@
 Project context for Claude Code.
 
 ## What this is
-CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). Owner is a frontend dev (React/Angular); this is also a portfolio project. UI language: Ukrainian. Code, comments, commits: English.
+CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). Owner is a frontend dev (React/Angular); this is also a portfolio project. UI languages: English by default, Ukrainian by choice (the store's staff use Ukrainian). Code, comments, commits: English.
 
 ## Layout
 - `apps/api` — NestJS 12 + Prisma 7 (PostgreSQL). Global prefix `/api`. Schema: `apps/api/prisma/schema.prisma`, DB URL in `apps/api/prisma.config.ts`.
@@ -20,6 +20,8 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
   - `src/hooks/` — small reusable hooks (e.g. `useLoad` for loading data with a loading flag).
   - `src/pages/reports/` — one component per reports tab; each loads its own data.
   - `src/types/` — web-only types. Types shared with the API live in `packages/shared`.
+  - `src/i18n/` — react-i18next with typed keys (ADR 0008). `en.ts` defines the shape, `uk.ts` must match it (`errors.en.ts` / `errors.uk.ts` hold the API error texts). No UI text outside the dictionaries: components use `useTranslation()`, plain helpers take a required `language` and use `i18n.getFixedT(language)`.
+  - Money, dates, percents and plurals go through `useFormat()` in components; never format inline.
   - No `useMemo`/`useCallback`/`memo`: the React Compiler handles memoization.
 - `apps/mcp` — MCP server over the REST API (read-only tools). `server.ts` defines tools, `index.ts` only starts it.
 - `packages/shared` — shared TS types.
@@ -47,6 +49,8 @@ Features go through `/triage` → `/spec` → `/design` → `/tasks` → `/imple
 
 ## Rules
 - Money: Prisma `Decimal` on the server; never do float math for totals there. JSON sends money as strings.
+- API errors the user can see: throw `CodedException` with a code from `packages/shared/src/api-errors.ts`; the English text and status live in `apps/api/src/common/api-errors.ts`, the translations in the web `errors.*` dictionaries.
+- No Cyrillic in source outside the allow-lists of the `no-cyrillic.test.ts` guards (`apps/web/src`, `apps/api/src`).
 - Every stock change goes through a transaction that also writes a `StockMovement`.
 - Goods come in through `Receipt` documents (`receipts/`): a DRAFT never touches stock; posting is final and sets `purchasePrice` to the weighted average cost.
 - Fiscalization (Checkbox PRRO) happens after the DB commit; never lose a sale because PRRO is down.

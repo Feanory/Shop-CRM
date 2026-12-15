@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
 import { UsersService } from './users.service.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 describe('UsersService (PostgreSQL)', () => {
   let prisma: PrismaService;
@@ -61,18 +61,20 @@ describe('UsersService (PostgreSQL)', () => {
   it('AC-23: a duplicate login in another case is 409 and nothing is created', async () => {
     await createRow('ivan', 'Іван');
 
-    await expect(
-      service.create({ name: 'Інший', login: 'IVAN', password: 'sklad2026', role: 'SELLER' }),
-    ).rejects.toThrow(new ConflictException('Логін уже зайнятий'));
+    await expectCoded(
+      () => service.create({ name: 'Інший', login: 'IVAN', password: 'sklad2026', role: 'SELLER' }),
+      'LOGIN_TAKEN',
+    );
     expect(await prisma.user.count()).toBe(2);
   });
 
   it("AC-23a: a duplicate name ' олена ' is 409 on create", async () => {
     await createRow('olena', 'Олена');
 
-    await expect(
-      service.create({ name: ' олена ', login: 'other', password: 'sklad2026', role: 'SELLER' }),
-    ).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
+    await expectCoded(
+      () => service.create({ name: ' олена ', login: 'other', password: 'sklad2026', role: 'SELLER' }),
+      'NAME_TAKEN',
+    );
     expect(await prisma.user.count()).toBe(2);
   });
 
@@ -80,9 +82,7 @@ describe('UsersService (PostgreSQL)', () => {
     await createRow('olena', 'Олена');
     const ivan = await createRow('ivan', 'Іван');
 
-    await expect(service.update(ownerId, ivan.id, { name: 'олена ' })).rejects.toThrow(
-      new ConflictException("Ім'я вже зайняте"),
-    );
+    await expectCoded(() => service.update(ownerId, ivan.id, { name: 'олена ' }), 'NAME_TAKEN');
     expect((await prisma.user.findUniqueOrThrow({ where: { id: ivan.id } })).name).toBe('Іван');
   });
 
@@ -93,17 +93,18 @@ describe('UsersService (PostgreSQL)', () => {
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    expect(failed.reason).toBeInstanceOf(ConflictException);
-    expect(failed.reason.message).toBe('Логін уже зайнятий');
+    await expectCoded(() => Promise.reject(failed.reason), 'LOGIN_TAKEN');
   });
 
   it('AC-24: invalid input creates nothing', async () => {
-    await expect(
-      service.create({ name: 'Оля', login: 'ab', password: 'sklad2026', role: 'SELLER' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      service.create({ name: 'Оля', login: 'olya', password: 'kasa123', role: 'SELLER' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expectCoded(
+      () => service.create({ name: 'Оля', login: 'ab', password: 'sklad2026', role: 'SELLER' }),
+      'LOGIN_INVALID',
+    );
+    await expectCoded(
+      () => service.create({ name: 'Оля', login: 'olya', password: 'kasa123', role: 'SELLER' }),
+      'PASSWORD_TOO_SHORT',
+    );
     expect(await prisma.user.count()).toBe(1);
   });
 
@@ -168,16 +169,13 @@ describe('UsersService (PostgreSQL)', () => {
   });
 
   it('AC-26: setPassword on yourself is 409, short password is 400, unknown id is 404', async () => {
-    await expect(service.setPassword(ownerId, ownerId, { password: 'nova2026!' })).rejects.toThrow(
-      new ConflictException('Свій пароль змінюйте через «Змінити пароль»'),
+    await expectCoded(
+      () => service.setPassword(ownerId, ownerId, { password: 'nova2026!' }),
+      'OWN_PASSWORD_VIA_PROFILE',
     );
     const ivan = await createRow('ivan', 'Іван');
-    await expect(service.setPassword(ownerId, ivan.id, { password: 'short' })).rejects.toThrow(
-      new BadRequestException('Пароль має бути щонайменше 8 символів'),
-    );
-    await expect(service.setPassword(ownerId, 9999, { password: 'nova2026!' })).rejects.toThrow(
-      new NotFoundException('Користувача не знайдено'),
-    );
+    await expectCoded(() => service.setPassword(ownerId, ivan.id, { password: 'short' }), 'PASSWORD_TOO_SHORT');
+    await expectCoded(() => service.setPassword(ownerId, 9999, { password: 'nova2026!' }), 'USER_NOT_FOUND');
   });
 
   it('AC-27: removes a user without sales, and its sessions go with it', async () => {
@@ -194,9 +192,7 @@ describe('UsersService (PostgreSQL)', () => {
     const olena = await createRow('olena', 'Олена');
     await createSale(olena.id);
 
-    await expect(service.remove(ownerId, olena.id)).rejects.toThrow(
-      new ConflictException('Користувач має продажі або повернення, вимкніть його замість видалення'),
-    );
+    await expectCoded(() => service.remove(ownerId, olena.id), 'USER_HAS_HISTORY');
     expect(await prisma.user.findUnique({ where: { id: olena.id } })).not.toBeNull();
   });
 
@@ -205,23 +201,20 @@ describe('UsersService (PostgreSQL)', () => {
     const sale = await createSale(ownerId);
     await prisma.saleReturn.create({ data: { saleId: sale.id, total: '5', paymentMethod: 'CASH', userId: olena.id } });
 
-    await expect(service.remove(ownerId, olena.id)).rejects.toThrow(
-      new ConflictException('Користувач має продажі або повернення, вимкніть його замість видалення'),
-    );
+    await expectCoded(() => service.remove(ownerId, olena.id), 'USER_HAS_HISTORY');
     expect(await prisma.user.findUnique({ where: { id: olena.id } })).not.toBeNull();
   });
 
   it('AC-27: removing an unknown id is 404', async () => {
-    await expect(service.remove(ownerId, 9999)).rejects.toThrow(new NotFoundException('Користувача не знайдено'));
+    await expectCoded(() => service.remove(ownerId, 9999), 'USER_NOT_FOUND');
   });
 
   it('AC-28: actions on yourself are refused and change nothing', async () => {
     const token = await sessions.create(ownerId);
-    const message = 'Не можна вимкнути, видалити чи понизити себе';
 
-    await expect(service.update(ownerId, ownerId, { isActive: false })).rejects.toThrow(new ConflictException(message));
-    await expect(service.update(ownerId, ownerId, { role: 'SELLER' })).rejects.toThrow(new ConflictException(message));
-    await expect(service.remove(ownerId, ownerId)).rejects.toThrow(new ConflictException(message));
+    await expectCoded(() => service.update(ownerId, ownerId, { isActive: false }), 'SELF_ACTION_FORBIDDEN');
+    await expectCoded(() => service.update(ownerId, ownerId, { role: 'SELLER' }), 'SELF_ACTION_FORBIDDEN');
+    await expectCoded(() => service.remove(ownerId, ownerId), 'SELF_ACTION_FORBIDDEN');
 
     const row = await prisma.user.findUniqueOrThrow({ where: { id: ownerId } });
     expect(row).toMatchObject({ isActive: true, role: 'OWNER' });
@@ -239,9 +232,7 @@ describe('UsersService (PostgreSQL)', () => {
   });
 
   it('update of an unknown id is 404', async () => {
-    await expect(service.update(ownerId, 9999, { name: 'Хтось' })).rejects.toThrow(
-      new NotFoundException('Користувача не знайдено'),
-    );
+    await expectCoded(() => service.update(ownerId, 9999, { name: 'Хтось' }), 'USER_NOT_FOUND');
   });
 
   it('AC-29: changeOwnPassword keeps the current session, drops the others, new password works', async () => {
@@ -267,21 +258,23 @@ describe('UsersService (PostgreSQL)', () => {
     const current = await sessions.create(ivan.id);
     const other = await sessions.create(ivan.id);
 
-    await expect(
-      service.changeOwnPassword(ivan.id, current, { currentPassword: 'nope-nope', newPassword: 'kasa2027!' }),
-    ).rejects.toThrow(new BadRequestException('Поточний пароль невірний'));
+    await expectCoded(
+      () => service.changeOwnPassword(ivan.id, current, { currentPassword: 'nope-nope', newPassword: 'kasa2027!' }),
+      'WRONG_CURRENT_PASSWORD',
+    );
 
     const row = await prisma.user.findUniqueOrThrow({ where: { id: ivan.id } });
     expect(await verifyPassword('kasa2026!', row.passwordHash)).toBe(true);
     expect(await sessions.resolve(other)).not.toBeNull();
   });
 
-  it('AC-29: a short new password is 400 "Пароль має бути щонайменше 8 символів"', async () => {
+  it('AC-29: a short new password is 400 PASSWORD_TOO_SHORT', async () => {
     const ivan = await createRow('ivan', 'Іван');
     const current = await sessions.create(ivan.id);
 
-    await expect(
-      service.changeOwnPassword(ivan.id, current, { currentPassword: 'kasa2026!', newPassword: 'short' }),
-    ).rejects.toThrow(new BadRequestException('Пароль має бути щонайменше 8 символів'));
+    await expectCoded(
+      () => service.changeOwnPassword(ivan.id, current, { currentPassword: 'kasa2026!', newPassword: 'short' }),
+      'PASSWORD_TOO_SHORT',
+    );
   });
 });

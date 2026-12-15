@@ -7,7 +7,7 @@ export interface FiscalResult {
 }
 
 /**
- * PRRO (програмний РРО) integration point.
+ * PRRO (software cash register) integration point.
  * TODO: implement Checkbox API:
  *   1. POST /cashier/signinPinCode (license key + cashier PIN) -> token
  *   2. ensure shift is open: POST /shifts

@@ -18,8 +18,37 @@ describe('StocktakeSummary', () => {
     ];
     render(<StocktakeSummary items={items} />);
 
-    expect(screen.getByText(/3 шт · 90,00/)).toBeInTheDocument();
-    expect(screen.getByText(/2 шт · 20,00/)).toBeInTheDocument();
-    expect(screen.getByText('1 поз.')).toBeInTheDocument();
+    expect(screen.queryByText(/шт|поз\./)).not.toBeInTheDocument();
+    expect(screen.getByText('Shortage (less stock)')).toBeInTheDocument();
+    expect(screen.getByText('Surplus (more stock)')).toBeInTheDocument();
+    expect(screen.getByText('Not counted')).toBeInTheDocument();
+    expect(screen.getByText(/3 pcs · 90\.00 UAH/)).toBeInTheDocument();
+    expect(screen.getByText(/2 pcs · 20\.00 UAH/)).toBeInTheDocument();
+    expect(screen.getByText('1 item')).toBeInTheDocument();
+  });
+
+  it('uses the plural form for the uncounted lines', () => {
+    render(
+      <StocktakeSummary
+        items={[makeStocktakeItem({ productId: 1, counted: null }), makeStocktakeItem({ productId: 2, counted: null })]}
+      />,
+    );
+
+    expect(screen.getByText('2 items')).toBeInTheDocument();
+  });
+
+  it('renders in Ukrainian', () => {
+    const items = [
+      makeStocktakeItem({ productId: 1, counted: 7, expected: 10 }),
+      makeStocktakeItem({ productId: 2, counted: null }),
+      makeStocktakeItem({ productId: 3, counted: null }),
+    ];
+    render(<StocktakeSummary items={items} />, { language: 'uk' });
+
+    expect(screen.getByText('Недостача (товару менше)')).toBeInTheDocument();
+    expect(screen.getByText('Надлишок (товару більше)')).toBeInTheDocument();
+    expect(screen.getByText('Не пораховано')).toBeInTheDocument();
+    expect(screen.getByText(/3 шт · 90,00 грн/)).toBeInTheDocument();
+    expect(screen.getByText('2 поз.')).toBeInTheDocument();
   });
 });

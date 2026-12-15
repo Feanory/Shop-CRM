@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
+import type { Language } from '@crm/shared';
 import type { ComponentProps } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,8 +7,9 @@ import { render } from '../test/render';
 import { QuestionForm } from './QuestionForm';
 
 const readyLabels = ['Що замовити?', 'Що погано продається?', 'Як пройшов тиждень?'];
+const englishLabels = ['What to order?', 'What sells poorly?', 'How did the week go?'];
 
-const renderForm = (overrides: Partial<ComponentProps<typeof QuestionForm>> = {}) => {
+const renderForm = (overrides: Partial<ComponentProps<typeof QuestionForm>> = {}, language: Language = 'uk') => {
   const props = {
     text: '',
     busy: false,
@@ -17,7 +19,7 @@ const renderForm = (overrides: Partial<ComponentProps<typeof QuestionForm>> = {}
     onReset: vi.fn(),
     ...overrides,
   };
-  render(<QuestionForm {...props} />);
+  render(<QuestionForm {...props} />, { language });
   return props;
 };
 
@@ -62,7 +64,7 @@ describe('QuestionForm', () => {
     expect(props.onAsk).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the three ready buttons and reports the clicked one by its label', async () => {
+  it('shows the three ready buttons and reports the clicked one by its id', async () => {
     const props = renderForm();
 
     for (const label of readyLabels) {
@@ -70,7 +72,7 @@ describe('QuestionForm', () => {
     }
     await userEvent.click(screen.getByRole('button', { name: 'Що погано продається?' }));
 
-    expect(props.onReady).toHaveBeenCalledWith('Що погано продається?');
+    expect(props.onReady).toHaveBeenCalledWith('slow');
   });
 
   it('calls onReset when «Почати спочатку» is clicked', async () => {
@@ -124,5 +126,49 @@ describe('QuestionForm', () => {
     await userEvent.type(screen.getByRole('textbox'), '{Enter}');
 
     expect(props.onAsk).not.toHaveBeenCalled();
+  });
+
+  describe('English (AC-25)', () => {
+    it('AC-25: shows the English ready buttons, placeholder, field label and buttons', () => {
+      renderForm({}, 'en');
+
+      for (const label of englishLabels) {
+        expect(screen.getByRole('button', { name: label })).toBeEnabled();
+      }
+      const field = screen.getByRole('textbox', { name: 'Question' });
+      expect(field).toHaveAttribute('placeholder', 'Ask about sales, stock or orders');
+      expect(screen.getByRole('button', { name: 'Ask' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument();
+    });
+
+    it('AC-25: Ukrainian placeholder and field label as before', () => {
+      renderForm({}, 'uk');
+
+      const field = screen.getByRole('textbox', { name: 'Питання' });
+      expect(field).toHaveAttribute('placeholder', 'Запитайте про продажі, залишки або замовлення');
+    });
+
+    it('AC-25: ready buttons report ids, not labels, in both languages', async () => {
+      const ids = ['order', 'slow', 'week'];
+      for (const [language, labels] of [
+        ['en', englishLabels],
+        ['uk', readyLabels],
+      ] as const) {
+        const onReady = vi.fn();
+        renderForm({ onReady }, language);
+        for (const label of labels) {
+          await userEvent.click(screen.getByRole('button', { name: label }));
+        }
+        expect(onReady.mock.calls.map((call) => call[0])).toEqual(ids);
+        cleanup();
+      }
+    });
+
+    it('AC-25: disables English buttons while busy', () => {
+      renderForm({ text: 'x', busy: true }, 'en');
+
+      expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
+    });
   });
 });

@@ -1,8 +1,9 @@
 import { ActionIcon, Badge, NumberInput, ScrollArea, Table, Text } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import type { ReceiptLine } from '../types/receipt';
-import { formatMoney } from '../utils/money';
-import { lineTotal, markupPercent, retailPriceAfter, type ReceiptLineChanges } from '../utils/receiptDraft';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
+import { lineTotal, retailPriceAfter, type ReceiptLineChanges } from '../utils/receiptDraft';
 
 interface ReceiptLinesTableProps {
   lines: ReceiptLine[];
@@ -12,22 +13,17 @@ interface ReceiptLinesTableProps {
   onRemoveLine: (productId: number) => void;
 }
 
-const formatMarkup = (line: ReceiptLine): string => {
-  const markup = markupPercent(line);
-  if (markup === null) {
-    return '—';
-  }
-  return `${markup}%`;
-};
-
 const moneyInput = { min: 0, decimalScale: 2, hideControls: true, w: 110 };
 
 /** Lines of a receipt: quantity, delivery cost and an optional new retail price per product. */
 export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRemoveLine }: ReceiptLinesTableProps) => {
+  const { t } = useTranslation();
+  const { formatMoney, formatMarkup } = useFormat();
+
   if (lines.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Товарів ще немає. Відскануйте штрихкод або знайдіть товар за назвою.
+        {t('receipts.noLines')}
       </Text>
     );
   }
@@ -37,13 +33,13 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
       <Table striped verticalSpacing="xs" miw={860}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Товар</Table.Th>
-            <Table.Th ta="right">Залишок</Table.Th>
-            <Table.Th>К-сть</Table.Th>
-            <Table.Th>Закупівля, грн</Table.Th>
-            <Table.Th ta="right">Сума</Table.Th>
-            <Table.Th>Роздрібна, грн</Table.Th>
-            <Table.Th ta="right">Націнка</Table.Th>
+            <Table.Th>{t('receipts.product')}</Table.Th>
+            <Table.Th ta="right">{t('receipts.stock')}</Table.Th>
+            <Table.Th>{t('receipts.quantity')}</Table.Th>
+            <Table.Th>{t('receipts.purchase')}</Table.Th>
+            <Table.Th ta="right">{t('receipts.total')}</Table.Th>
+            <Table.Th>{t('receipts.retail')}</Table.Th>
+            <Table.Th ta="right">{t('receipts.markup')}</Table.Th>
             {!readOnly && <Table.Th />}
           </Table.Tr>
         </Table.Thead>
@@ -56,7 +52,7 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
                   <Text>{product.name}</Text>
                   {line.fromMemory && (
                     <Badge size="xs" variant="light">
-                      З пам'яті
+                      {t('receipts.fromMemory')}
                     </Badge>
                   )}
                   <Text size="xs" c="dimmed" ff="monospace">
@@ -71,7 +67,7 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
                     line.quantity
                   ) : (
                     <NumberInput
-                      aria-label={`Кількість: ${product.name}`}
+                      aria-label={t('receipts.quantityLabel', { name: product.name })}
                       w={90}
                       min={1}
                       allowDecimal={false}
@@ -85,7 +81,7 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
                     formatMoney(line.unitCost)
                   ) : (
                     <NumberInput
-                      aria-label={`Ціна закупівлі: ${product.name}`}
+                      aria-label={t('receipts.purchaseLabel', { name: product.name })}
                       {...moneyInput}
                       value={line.unitCost}
                       onChange={(unitCost) => onChangeLine(product.id, { unitCost })}
@@ -100,7 +96,7 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
                     formatMoney(retailPriceAfter(line))
                   ) : (
                     <NumberInput
-                      aria-label={`Роздрібна ціна: ${product.name}`}
+                      aria-label={t('receipts.retailLabel', { name: product.name })}
                       {...moneyInput}
                       placeholder={String(Number(product.retailPrice))}
                       value={line.retailPrice}
@@ -109,14 +105,14 @@ export const ReceiptLinesTable = ({ lines, readOnly = false, onChangeLine, onRem
                   )}
                 </Table.Td>
                 <Table.Td ta="right" c="dimmed">
-                  {formatMarkup(line)}
+                  {formatMarkup(retailPriceAfter(line), line.unitCost || 0)}
                 </Table.Td>
                 {!readOnly && (
                   <Table.Td>
                     <ActionIcon
                       variant="subtle"
                       color="red"
-                      aria-label={`Прибрати: ${product.name}`}
+                      aria-label={t('receipts.remove', { name: product.name })}
                       onClick={() => onRemoveLine(product.id)}
                     >
                       <IconTrash size={18} />

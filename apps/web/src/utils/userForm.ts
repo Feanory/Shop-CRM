@@ -1,4 +1,5 @@
-import type { CreateUserRequest, Role, UpdateUserRequest, UserSummary } from '@crm/shared';
+import type { CreateUserRequest, Language, Role, UpdateUserRequest, UserSummary } from '@crm/shared';
+import { i18n } from '../i18n';
 
 /** Values of the user form while the user is typing. */
 export interface UserFormValues {
@@ -13,29 +14,32 @@ export const emptyUserForm: UserFormValues = { name: '', login: '', password: ''
 const LOGIN_PATTERN = /^[a-z0-9._-]{3,32}$/;
 
 /** Validation rules for useForm: each returns an error text, or null when the value is fine. */
-export const userFormRules = {
-  name: (value: string) => {
-    const name = value.trim();
-    if (!name) {
-      return "Вкажіть ім'я";
-    }
-    if (name.length > 50) {
-      return "Ім'я: до 50 символів";
-    }
-    return null;
-  },
-  login: (value: string) => {
-    if (!LOGIN_PATTERN.test(value.trim().toLowerCase())) {
-      return 'Логін: 3–32 символи, латиниця, цифри, . _ -';
-    }
-    return null;
-  },
-  password: (value: string) => {
-    if (value.length < 8) {
-      return 'Пароль має бути щонайменше 8 символів';
-    }
-    return null;
-  },
+export const userFormRules = (language: Language) => {
+  const t = i18n.getFixedT(language);
+  return {
+    name: (value: string) => {
+      const name = value.trim();
+      if (!name) {
+        return t('errors.NAME_REQUIRED');
+      }
+      if (name.length > 50) {
+        return t('errors.NAME_TOO_LONG');
+      }
+      return null;
+    },
+    login: (value: string) => {
+      if (!LOGIN_PATTERN.test(value.trim().toLowerCase())) {
+        return t('errors.LOGIN_INVALID');
+      }
+      return null;
+    },
+    password: (value: string) => {
+      if (value.length < 8) {
+        return t('errors.PASSWORD_TOO_SHORT');
+      }
+      return null;
+    },
+  };
 };
 
 export const userToFormValues = (user: UserSummary): UserFormValues => ({

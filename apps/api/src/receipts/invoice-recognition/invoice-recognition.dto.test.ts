@@ -1,37 +1,42 @@
 import 'reflect-metadata';
+import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { plainToInstance } from 'class-transformer';
-import { validate, type ValidationError } from 'class-validator';
+import { createValidationPipe } from '../../common/validation-errors.js';
 import { RecognizeInvoiceDto } from './invoice-recognition.dto.js';
 
-const RATE_MESSAGE = 'Курс має бути числом від 0,0001 до 1000, не більше 4 знаків після коми';
-const DELIVERY_MESSAGE = 'Доставка має бути числом від 0, не більше 2 знаків після коми';
-const FILES_MESSAGE = 'Можна до 10 зображень або один PDF, разом до 10 МБ';
+const RATE_MESSAGE = 'Rate must be a number from 0.0001 to 1000, at most 4 decimals';
+const DELIVERY_MESSAGE = 'Delivery must be a number from 0, at most 2 decimals';
+const FILES_MESSAGE = 'Up to 10 images or one PDF, 10 MB in total';
 const MAX_BYTES = 10_485_760;
 
 const png = { mimeType: 'image/png', data: 'AAAA' };
 const pdf = { mimeType: 'application/pdf', data: 'AAAA' };
 
-const collect = (errors: ValidationError[]): string[] => {
-  const messages: string[] = [];
-  for (const error of errors) {
-    messages.push(...Object.values(error.constraints ?? {}));
-    messages.push(...collect(error.children ?? []));
+interface ErrorItem {
+  code?: string;
+  message: string;
+}
+
+const pipe = createValidationPipe();
+
+const run = async (body: Record<string, unknown>) => {
+  try {
+    const dto = (await pipe.transform(body, { type: 'body', metatype: RecognizeInvoiceDto })) as RecognizeInvoiceDto;
+    return { dto, messages: [] as string[], items: [] as ErrorItem[], response: undefined };
+  } catch (error) {
+    expect(error).toBeInstanceOf(BadRequestException);
+    const response = (error as BadRequestException).getResponse() as { message: string[]; errors: ErrorItem[] };
+    return { dto: undefined, messages: response.message, items: response.errors, response };
   }
-  return messages;
 };
 
-const check = async (overrides: Record<string, unknown>) => {
-  const body = { supplierId: 3, rate: '41,50', delivery: '20.00', files: [png], ...overrides };
-  const dto = plainToInstance(RecognizeInvoiceDto, body);
-  return { dto, messages: collect(await validate(dto, { whitelist: true })) };
-};
+const check = (overrides: Record<string, unknown>) =>
+  run({ supplierId: 3, rate: '41,50', delivery: '20.00', files: [png], ...overrides });
 
-const withoutKey = async (key: string) => {
+const withoutKey = (key: string) => {
   const body: Record<string, unknown> = { supplierId: 3, rate: '41,50', files: [png] };
   delete body[key];
-  const dto = plainToInstance(RecognizeInvoiceDto, body);
-  return { dto, messages: collect(await validate(dto, { whitelist: true })) };
+  return run(body);
 };
 
 const fileOfBytes = (bytes: number, mimeType = 'image/png') => ({
@@ -90,7 +95,7 @@ describe('RecognizeInvoiceDto', () => {
     it('AC-4: defaults to "0" when omitted', async () => {
       const { dto, messages } = await withoutKey('delivery');
       expect(messages).toEqual([]);
-      expect(dto.delivery).toBe('0');
+      expect(dto?.delivery).toBe('0');
     });
 
     it.each(['0', '20', '20.00', '20,5', '999999', '999999,99', '0,01'])('AC-4: accepts %s', async (delivery) => {
@@ -162,6 +167,64 @@ describe('RecognizeInvoiceDto', () => {
       const half = MAX_BYTES / 2;
       expect((await check({ files: [fileOfBytes(half), fileOfBytes(half)] })).messages).toEqual([]);
       expect((await check({ files: [fileOfBytes(half), fileOfBytes(half + 1)] })).messages).toContain(FILES_MESSAGE);
+    });
+  });
+
+  describe('coded items', () => {
+    it('AC-15: a bad rate is reported once as RATE_INVALID even when both decorators fail', async () => {
+      const { items } = await check({ rate: 'abc' });
+      expect(items).toEqual([{ code: 'RATE_INVALID', message: RATE_MESSAGE }]);
+    });
+
+    it('AC-15: an out-of-range rate that matches the pattern is RATE_INVALID once', async () => {
+      const { items } = await check({ rate: '0' });
+      expect(items).toEqual([{ code: 'RATE_INVALID', message: RATE_MESSAGE }]);
+    });
+
+    it('AC-15: a bad delivery is DELIVERY_INVALID', async () => {
+      const { items } = await check({ delivery: '-1' });
+      expect(items).toEqual([{ code: 'DELIVERY_INVALID', message: DELIVERY_MESSAGE }]);
+    });
+
+    it('AC-15: files that fail several decorators are reported once as FILES_INVALID', async () => {
+      const { items } = await check({ files: [] });
+      expect(items).toEqual([{ code: 'FILES_INVALID', message: FILES_MESSAGE }]);
+    });
+
+    it('AC-15: 11 files are FILES_INVALID once', async () => {
+      const { items } = await check({ files: Array.from({ length: 11 }, () => png) });
+      expect(items).toEqual([{ code: 'FILES_INVALID', message: FILES_MESSAGE }]);
+    });
+
+    it('AC-15: a bad nested file (mime type) is FILES_INVALID', async () => {
+      const { items } = await check({ files: [{ mimeType: 'image/gif', data: 'AAAA' }] });
+      expect(items).toEqual([{ code: 'FILES_INVALID', message: FILES_MESSAGE }]);
+    });
+
+    it('AC-15: two bad nested files (mime type and data) are FILES_INVALID once', async () => {
+      const { items } = await check({
+        files: [
+          { mimeType: 'image/gif', data: '!!' },
+          { mimeType: 'x', data: '' },
+        ],
+      });
+      expect(items).toEqual([{ code: 'FILES_INVALID', message: FILES_MESSAGE }]);
+    });
+
+    it('AC-15: a single coded item is copied to the top-level code', async () => {
+      const { response } = await check({ rate: '0' });
+      expect(response).toMatchObject({ statusCode: 400, code: 'RATE_INVALID', message: [RATE_MESSAGE] });
+    });
+
+    it('AC-15: several failed fields give several items and no top-level code', async () => {
+      const { items, messages, response } = await check({ rate: '0', delivery: '-1', files: [] });
+      expect(items).toEqual([
+        { code: 'RATE_INVALID', message: RATE_MESSAGE },
+        { code: 'DELIVERY_INVALID', message: DELIVERY_MESSAGE },
+        { code: 'FILES_INVALID', message: FILES_MESSAGE },
+      ]);
+      expect(messages).toEqual([RATE_MESSAGE, DELIVERY_MESSAGE, FILES_MESSAGE]);
+      expect(response).not.toHaveProperty('code');
     });
   });
 });

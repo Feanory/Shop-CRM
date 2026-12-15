@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest'; // adds matchers like toBeInTheDocument()
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { i18n } from '../i18n';
 
 // jsdom lacks these browser APIs, but Mantine components use them (mantine.dev/guides/vitest).
 const { getComputedStyle } = window;
@@ -32,4 +33,6 @@ window.ResizeObserver = ResizeObserverStub;
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  localStorage.clear();
+  void i18n.changeLanguage('en');
 });

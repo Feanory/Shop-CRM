@@ -1,6 +1,6 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
+import { expectCoded } from '../test/expect-coded.js';
 import { calculateSaleTotals, type PricedProduct } from './sale-totals.js';
 
 function product(id: number, price: string, isActive = true): PricedProduct {
@@ -52,15 +52,17 @@ describe('calculateSaleTotals', () => {
     expect(totals.total.toFixed(2)).toBe('0.00');
   });
 
-  it('rejects an amount and a percent together', () => {
-    expect(() => calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { amount: 5, percent: 5 })).toThrow(
-      BadRequestException,
+  it('rejects an amount and a percent together with DISCOUNT_AMOUNT_AND_PERCENT', async () => {
+    await expectCoded(
+      () => calculateSaleTotals([{ productId: 1, quantity: 1 }], products, { amount: 5, percent: 5 }),
+      'DISCOUNT_AMOUNT_AND_PERCENT',
     );
   });
 
-  it('rejects a discount bigger than the subtotal', () => {
-    expect(() => calculateSaleTotals([{ productId: 2, quantity: 1 }], products, { amount: 1 })).toThrow(
-      'Discount exceeds subtotal',
+  it('rejects a discount bigger than the subtotal with DISCOUNT_EXCEEDS_SUBTOTAL', async () => {
+    await expectCoded(
+      () => calculateSaleTotals([{ productId: 2, quantity: 1 }], products, { amount: 1 }),
+      'DISCOUNT_EXCEEDS_SUBTOTAL',
     );
   });
 
@@ -104,20 +106,25 @@ describe('calculateSaleTotals', () => {
     ]);
   });
 
-  it('rejects a line discount bigger than the line sum', () => {
-    expect(() => calculateSaleTotals([{ productId: 2, quantity: 1, discount: 0.2 }], products)).toThrow(
-      'Discount exceeds the sum for "Product 2"',
+  it('rejects a line discount bigger than the line sum with DISCOUNT_EXCEEDS_LINE', async () => {
+    await expectCoded(
+      () => calculateSaleTotals([{ productId: 2, quantity: 1, discount: 0.2 }], products),
+      'DISCOUNT_EXCEEDS_LINE',
+      { name: 'Product 2' },
     );
   });
 
-  it('rejects a receipt discount bigger than what is left after line discounts', () => {
-    expect(() =>
-      calculateSaleTotals([{ productId: 1, quantity: 1, discountPercent: 100 }], products, { amount: 1 }),
-    ).toThrow('Discount exceeds subtotal');
+  it('rejects a receipt discount bigger than what is left after line discounts', async () => {
+    await expectCoded(
+      () => calculateSaleTotals([{ productId: 1, quantity: 1, discountPercent: 100 }], products, { amount: 1 }),
+      'DISCOUNT_EXCEEDS_SUBTOTAL',
+    );
   });
 
-  it('rejects an unknown product', () => {
-    expect(() => calculateSaleTotals([{ productId: 99, quantity: 1 }], products)).toThrow(NotFoundException);
+  it('rejects an unknown product with PRODUCT_NOT_FOUND (404)', async () => {
+    await expectCoded(() => calculateSaleTotals([{ productId: 99, quantity: 1 }], products), 'PRODUCT_NOT_FOUND', {
+      id: 99,
+    });
   });
 
   it('AC-13: prices a line without any stock check (quantity is not compared with stock)', () => {
@@ -136,46 +143,55 @@ describe('calculateSaleTotals', () => {
     expect(totals.total.toFixed(2)).toBe('30.00');
   });
 
-  it('AC-25: rejects an archived product with 400 «Товар «<name>» в архіві»', () => {
+  it('rejects an archived product with PRODUCT_ARCHIVED (400)', async () => {
     const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
 
-    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1 }], archived)).toThrow(BadRequestException);
-    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1 }], archived)).toThrow('Товар «Мус Old» в архіві');
+    await expectCoded(() => calculateSaleTotals([{ productId: 7, quantity: 1 }], archived), 'PRODUCT_ARCHIVED', {
+      name: 'Мус Old',
+    });
   });
 
-  it('AC-25: an archived product in a receipt with an active one rejects the whole receipt', () => {
+  it('an archived product in a receipt with an active one rejects the whole receipt', async () => {
     const mixed = new Map([...products, [7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
 
-    expect(() =>
-      calculateSaleTotals(
-        [
-          { productId: 1, quantity: 1 },
-          { productId: 7, quantity: 1 },
-        ],
-        mixed,
-      ),
-    ).toThrow('Товар «Мус Old» в архіві');
+    await expectCoded(
+      () =>
+        calculateSaleTotals(
+          [
+            { productId: 1, quantity: 1 },
+            { productId: 7, quantity: 1 },
+          ],
+          mixed,
+        ),
+      'PRODUCT_ARCHIVED',
+      { name: 'Мус Old' },
+    );
   });
 
-  it('AC-23: an unknown product is 404 before an archived one is reported', () => {
+  it('an unknown product is 404 before an archived one is reported', async () => {
     const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
 
-    expect(() =>
-      calculateSaleTotals(
-        [
-          { productId: 99, quantity: 1 },
-          { productId: 7, quantity: 1 },
-        ],
-        archived,
-      ),
-    ).toThrow(NotFoundException);
+    await expectCoded(
+      () =>
+        calculateSaleTotals(
+          [
+            { productId: 99, quantity: 1 },
+            { productId: 7, quantity: 1 },
+          ],
+          archived,
+        ),
+      'PRODUCT_NOT_FOUND',
+      { id: 99 },
+    );
   });
 
-  it('checks archived before discounts: archived product with a too big discount gives the archive error', () => {
+  it('checks archived before discounts: archived product with a too big discount gives the archive error', async () => {
     const archived = new Map([[7, { ...product(7, '10.00', false), name: 'Мус Old' }]]);
 
-    expect(() => calculateSaleTotals([{ productId: 7, quantity: 1, discount: 999 }], archived)).toThrow(
-      'Товар «Мус Old» в архіві',
+    await expectCoded(
+      () => calculateSaleTotals([{ productId: 7, quantity: 1, discount: 999 }], archived),
+      'PRODUCT_ARCHIVED',
+      { name: 'Мус Old' },
     );
   });
 });

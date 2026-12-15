@@ -1,11 +1,5 @@
 import type { GeminiConfig } from './gemini-config.js';
-import {
-  GeminiError,
-  GEMINI_MESSAGES,
-  errorCodeFromBody,
-  kindForHttpError,
-  messageForHttpError,
-} from './gemini-errors.js';
+import { GeminiError, codeForHttpError, errorCodeFromBody, kindForHttpError } from './gemini-errors.js';
 
 const INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
@@ -40,10 +34,10 @@ export interface GeminiClient {
 
 const assertKeyUsable = (config: GeminiConfig): void => {
   if (config.keyStatus === 'missing') {
-    throw new GeminiError(GEMINI_MESSAGES.notConfigured, { kind: 'notConfigured' });
+    throw new GeminiError('AI_NOT_CONFIGURED', { kind: 'notConfigured' });
   }
   if (config.keyStatus === 'malformed') {
-    throw new GeminiError(GEMINI_MESSAGES.keyRejected, { kind: 'keyRejected' });
+    throw new GeminiError('AI_KEY_REJECTED', { kind: 'keyRejected' });
   }
 };
 
@@ -84,7 +78,7 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
     } catch {
       // The exception message may contain the key or URL, so it is not logged.
       logger.warn('Gemini request failed: network error or timeout');
-      throw new GeminiError(GEMINI_MESSAGES.unavailable, { kind: 'overloaded' });
+      throw new GeminiError('AI_UNAVAILABLE', { kind: 'overloaded' });
     }
   };
 
@@ -93,7 +87,7 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
     const code = errorCodeFromBody(errorBody) ?? 'unknown';
     logger.error(`Gemini request failed: HTTP ${response.status}, code ${code}`);
     const fallbackMayHelp = response.status === 429 || response.status >= 500;
-    throw new GeminiError(messageForHttpError(response.status, errorBody), {
+    throw new GeminiError(codeForHttpError(response.status, errorBody), {
       kind: kindForHttpError(response.status, errorBody),
       fallbackMayHelp,
     });
@@ -105,7 +99,7 @@ export const createGeminiClient = ({ config, fetch: fetchFn, logger }: GeminiCli
       data = await response.json();
     } catch {
       logger.warn('Gemini response was not valid JSON');
-      throw new GeminiError(GEMINI_MESSAGES.unavailable, { kind: 'badResponse' });
+      throw new GeminiError('AI_UNAVAILABLE', { kind: 'badResponse' });
     }
     const steps = (data as { steps?: unknown } | null)?.steps;
     if (Array.isArray(steps)) {

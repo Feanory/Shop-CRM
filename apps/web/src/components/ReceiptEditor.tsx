@@ -1,9 +1,11 @@
 import type { Product, Supplier } from '@crm/shared';
 import { Button, Group, Select, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import { IconFileInvoice, IconPlus } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import type { ReceiptDraft } from '../types/receipt';
 import { invoiceDifference } from '../utils/invoiceLines';
-import { formatMoney } from '../utils/money';
 import { addLine, draftTotal, removeLine, updateLine, type ReceiptLineChanges } from '../utils/receiptDraft';
 import { BarcodeForm } from './BarcodeForm';
 import { PendingInvoiceLines } from './PendingInvoiceLines';
@@ -58,9 +60,12 @@ export const ReceiptEditor = ({
   onCreatePendingProduct = () => {},
   onRemovePending = () => {},
 }: ReceiptEditorProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatMoney } = useFormat();
   const showRecognize =
     onRecognize !== undefined && !readOnly && draft.lines.length === 0 && draft.pendingLines.length === 0;
-  const difference = invoiceDifference(draft);
+  const difference = invoiceDifference(draft, language);
 
   const supplierOptions = suppliers.map((supplier) => ({ value: String(supplier.id), label: supplier.name }));
 
@@ -85,8 +90,8 @@ export const ReceiptEditor = ({
     <Stack>
       <SimpleGrid cols={{ base: 1, sm: 3 }}>
         <Select
-          label="Постачальник"
-          placeholder="Не вказано"
+          label={t('receipts.supplier')}
+          placeholder={t('receipts.notSpecified')}
           data={supplierOptions}
           value={draft.supplierId === null ? null : String(draft.supplierId)}
           onChange={handleSupplierChange}
@@ -95,13 +100,13 @@ export const ReceiptEditor = ({
           disabled={readOnly}
         />
         <TextInput
-          label="Номер накладної постачальника"
+          label={t('receipts.invoiceNumber')}
           value={draft.invoiceNumber}
           onChange={(event) => onChange({ ...draft, invoiceNumber: event.currentTarget.value })}
           disabled={readOnly}
         />
         <TextInput
-          label="Коментар"
+          label={t('receipts.comment')}
           value={draft.note}
           onChange={(event) => onChange({ ...draft, note: event.currentTarget.value })}
           disabled={readOnly}
@@ -122,7 +127,7 @@ export const ReceiptEditor = ({
               />
             </Stack>
             <Button variant="default" leftSection={<IconPlus size={18} />} onClick={onNewProduct}>
-              Новий товар
+              {t('receipts.newProduct')}
             </Button>
           </Group>
         </Stack>
@@ -131,7 +136,7 @@ export const ReceiptEditor = ({
       {showRecognize && (
         <Group>
           <Button variant="light" leftSection={<IconFileInvoice size={18} />} onClick={onRecognize}>
-            Розпізнати накладну
+            {t('receipts.recognise')}
           </Button>
         </Group>
       )}
@@ -157,12 +162,12 @@ export const ReceiptEditor = ({
         onRemoveLine={handleRemoveLine}
       />
 
-      {difference !== null && <Text c="dimmed">Різниця з накладною через округлення: {difference}</Text>}
+      {difference !== null && <Text c="dimmed">{t('receipts.difference', { difference })}</Text>}
 
       <Group justify="flex-end" gap="xs">
-        <Text c="dimmed">Позицій: {draft.lines.length}</Text>
+        <Text c="dimmed">{t('receipts.itemsCount', { items: draft.lines.length })}</Text>
         <Text fw={700} size="lg">
-          Разом: {formatMoney(draftTotal(draft.lines))}
+          {t('receipts.totalSum', { sum: formatMoney(draftTotal(draft.lines)) })}
         </Text>
       </Group>
     </Stack>

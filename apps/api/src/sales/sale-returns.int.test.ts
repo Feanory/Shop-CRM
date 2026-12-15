@@ -1,6 +1,13 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PrismaService } from '../prisma/prisma.service.js';
+import { AppModule } from '../app.module.js';
+import { configureApp } from '../app-setup.js';
+import { SESSION_COOKIE } from '../auth/session-cookie.js';
+import { SessionsService } from '../auth/sessions.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { expectCoded } from '../test/expect-coded.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
 import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import type { FiscalService } from './fiscal.service.js';
@@ -179,12 +186,11 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null);
     const before = await countWrites();
 
-    const error = await service
-      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null)
-      .catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(ConflictException);
-    expect((error as ConflictException).message).toBe('Можна повернути не більше 1 шт. товару "Шампунь"');
+    await expectCoded(
+      () => service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 2 }] }, null),
+      'RETURN_QUANTITY_TOO_HIGH',
+      { available: 1, name: 'Шампунь' },
+    );
     expect(await countWrites()).toEqual(before);
     const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
     expect(product.stock).toBe(2);
@@ -199,12 +205,11 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     await service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 3 }] }, null);
     const before = await countWrites();
 
-    const error = await service
-      .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null)
-      .catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(ConflictException);
-    expect((error as ConflictException).message).toBe('Товар "Шампунь" уже повернено повністю');
+    await expectCoded(
+      () => service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null),
+      'RETURN_ALREADY_FULL',
+      { name: 'Шампунь' },
+    );
     expect(await countWrites()).toEqual(before);
   });
 
@@ -214,18 +219,21 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       { sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 0 },
     ]);
 
-    await expect(
-      service.create(
-        sale.id,
-        {
-          items: [
-            { saleItemId: items[0].id, quantity: 1 },
-            { saleItemId: items[1].id, quantity: 5 },
-          ],
-        },
-        null,
-      ),
-    ).rejects.toBeInstanceOf(ConflictException);
+    await expectCoded(
+      () =>
+        service.create(
+          sale.id,
+          {
+            items: [
+              { saleItemId: items[0].id, quantity: 1 },
+              { saleItemId: items[1].id, quantity: 5 },
+            ],
+          },
+          null,
+        ),
+      'RETURN_QUANTITY_TOO_HIGH',
+      { available: 1, name: 'Товар Б' },
+    );
 
     expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
     const productA = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
@@ -234,16 +242,14 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     expect(savedItem.returnedQuantity).toBe(0);
   });
 
-  it('AC-12: an item from another sale gives 400 "Позиція не з цього чека" and writes nothing', async () => {
+  it('an item from another sale gives RETURN_ITEM_NOT_FROM_SALE (400) and writes nothing', async () => {
     const { sale } = await createSale([{ sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 0 }]);
     const other = await createSale([{ sku: 'B', name: 'Товар Б', price: '20.00', quantity: 1, stock: 0 }]);
 
-    const error = await service
-      .create(sale.id, { items: [{ saleItemId: other.items[0].id, quantity: 1 }] }, null)
-      .catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
+    await expectCoded(
+      () => service.create(sale.id, { items: [{ saleItemId: other.items[0].id, quantity: 1 }] }, null),
+      'RETURN_ITEM_NOT_FROM_SALE',
+    );
     expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
     const otherItem = await prisma.saleItem.findUniqueOrThrow({ where: { id: other.items[0].id } });
     expect(otherItem.returnedQuantity).toBe(0);
@@ -256,7 +262,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     ];
 
     it.each(cases)(
-      '$name gives 400 "Позиція не з цього чека", not 409, and writes nothing',
+      '$name gives RETURN_ITEM_NOT_FROM_SALE (400), not 409, and writes nothing',
       async ({ foreignFirst }) => {
         const { sale, items, products } = await createSale([
           { sku: 'A', name: 'Товар А', price: '10.00', quantity: 2, stock: 4 },
@@ -266,11 +272,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
         const foreign = { saleItemId: other.items[0].id, quantity: 1 };
         const requestItems = foreignFirst ? [foreign, overQuantity] : [overQuantity, foreign];
 
-        const error = await service.create(sale.id, { items: requestItems }, null).catch((caught: unknown) => caught);
-
-        expect(error).toBeInstanceOf(BadRequestException);
-        expect((error as BadRequestException).message).toBe('Позиція не з цього чека');
-        expect((error as BadRequestException).getResponse()).toMatchObject({ message: 'Позиція не з цього чека' });
+        await expectCoded(() => service.create(sale.id, { items: requestItems }, null), 'RETURN_ITEM_NOT_FROM_SALE');
         expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
         const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
         expect(product.stock).toBe(4);
@@ -285,10 +287,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   });
 
   it('stage 1: an empty request to a missing sale gets the request-shape error, not 404', async () => {
-    const error = await service.create(9999, { items: [] }, null).catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect((error as BadRequestException).message).toBe('Виберіть хоча б одну позицію');
+    await expectCoded(() => service.create(9999, { items: [] }, null), 'RETURN_NO_ITEMS');
   });
 
   it('AC-14: two parallel returns of the last unit let only one through', async () => {
@@ -307,8 +306,13 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     const reason = (rejected[0] as PromiseRejectedResult).reason;
-    expect(reason).toBeInstanceOf(ConflictException);
-    expect(reason.message).toBe('Товар "Мило" уже повернено повністю');
+    await expectCoded(
+      () => {
+        throw reason;
+      },
+      'RETURN_ALREADY_FULL',
+      { name: 'Мило' },
+    );
 
     const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
     expect(product.stock).toBe(1);
@@ -319,32 +323,27 @@ describe('SaleReturnsService (PostgreSQL)', () => {
   });
 
   it.each<Source>(['IMPORT', 'HOROSHOP'])(
-    'AC-15: a %s sale gives 400 "Повернення можливе лише для чеків каси" and writes nothing',
+    'a %s sale gives RETURN_ONLY_TILL_SALES (400) and writes nothing',
     async (source) => {
       const { sale, items, products } = await createSale(
         [{ sku: 'A', name: 'Товар А', price: '10.00', quantity: 1, stock: 3 }],
         { source },
       );
 
-      const error = await service
-        .create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null)
-        .catch((caught: unknown) => caught);
-
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe('Повернення можливе лише для чеків каси');
+      await expectCoded(
+        () => service.create(sale.id, { items: [{ saleItemId: items[0].id, quantity: 1 }] }, null),
+        'RETURN_ONLY_TILL_SALES',
+      );
       expect(await countWrites()).toEqual({ returns: 0, returnItems: 0, movements: 0 });
       const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
       expect(product.stock).toBe(3);
     },
   );
 
-  it('AC-15: a missing sale gives 404 "Чек №N не знайдено"', async () => {
-    const error = await service
-      .create(4242, { items: [{ saleItemId: 1, quantity: 1 }] }, null)
-      .catch((caught: unknown) => caught);
-
-    expect(error).toBeInstanceOf(NotFoundException);
-    expect((error as NotFoundException).message).toBe('Чек №4242 не знайдено');
+  it('a missing sale gives SALE_NOT_FOUND (404) with the id', async () => {
+    await expectCoded(() => service.create(4242, { items: [{ saleItemId: 1, quantity: 1 }] }, null), 'SALE_NOT_FOUND', {
+      id: 4242,
+    });
   });
 
   it.each<FiscalState>(['SKIPPED', 'FAILED'])(
@@ -443,5 +442,65 @@ describe('SaleReturnsService (PostgreSQL)', () => {
     const product = await prisma.product.findUniqueOrThrow({ where: { id: products[0].id } });
     expect(product.stock).toBe(1);
     expect(await prisma.stockMovement.count({ where: { type: 'RETURN' } })).toBe(1);
+  });
+});
+
+describe('POST /api/sales/:id/returns (PostgreSQL, real app)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let baseUrl: string;
+  let cookie: string;
+
+  beforeAll(async () => {
+    // The app reads these at start; CI has no .env.
+    process.env.MCP_API_TOKEN = 'm'.repeat(40);
+    process.env.OWNER_LOGIN = 'int-owner';
+    process.env.OWNER_PASSWORD = 'int-owner-password';
+    prisma = createTestPrisma();
+    await prisma.$connect();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    configureApp(app);
+    await app.listen(0);
+    baseUrl = (await app.getUrl()).replace('[::1]', 'localhost');
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  beforeEach(async () => {
+    await truncateAllTables(prisma);
+    const owner = await prisma.user.create({
+      data: {
+        login: 'owner',
+        name: 'owner',
+        nameKey: 'owner',
+        passwordHash: 'scrypt$32768$8$1$salt$hash',
+        role: 'OWNER',
+      },
+    });
+    cookie = `${SESSION_COOKIE}=${await app.get(SessionsService).create(owner.id)}`;
+  });
+
+  it('AC-14: a return for sale 999 answers 404 with SALE_NOT_FOUND, params { id: 999 } and the English message', async () => {
+    const response = await fetch(`${baseUrl}/api/sales/999/returns`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'crm', Cookie: cookie },
+      body: JSON.stringify({ items: [{ saleItemId: 1, quantity: 1 }] }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      statusCode: 404,
+      error: 'Not Found',
+      code: 'SALE_NOT_FOUND',
+      params: { id: 999 },
+      message: 'Sale #999 not found',
+    });
   });
 });

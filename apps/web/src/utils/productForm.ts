@@ -1,4 +1,5 @@
-import type { Product } from '@crm/shared';
+import type { Language, Product } from '@crm/shared';
+import { i18n } from '../i18n';
 import type { NewProduct } from '../types/product';
 
 /** Values of the product form while the user is typing. */
@@ -28,10 +29,14 @@ export const emptyProductForm: ProductFormValues = {
 };
 
 /** Validation rules for useForm: each returns an error text, or null when the value is fine. */
-export const productFormRules = {
-  sku: (value: string) => (value.trim() ? null : 'Вкажіть артикул'),
-  name: (value: string) => (value.trim() ? null : 'Вкажіть назву'),
-  retailPrice: (value: number | string) => (value === '' || Number(value) < 0 ? 'Вкажіть ціну' : null),
+export const productFormRules = (language: Language) => {
+  const t = i18n.getFixedT(language);
+  return {
+    sku: (value: string) => (value.trim() ? null : t('products.form.skuRequired')),
+    name: (value: string) => (value.trim() ? null : t('products.form.nameRequired')),
+    retailPrice: (value: number | string) =>
+      value === '' || Number(value) < 0 ? t('products.form.priceRequired') : null,
+  };
 };
 
 /** Existing product -> form values for editing. Money comes as strings from the API. */

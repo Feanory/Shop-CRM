@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { stocktakeNote } from '@crm/shared/system-notes';
+import { CodedException } from '../common/coded-exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -67,7 +69,7 @@ export class StocktakesService {
   async get(id: number) {
     const stocktake = await this.prisma.stocktake.findUnique({ where: { id }, include: WITH_ITEMS });
     if (!stocktake) {
-      throw new NotFoundException(`Ревізію №${id} не знайдено`);
+      throw new CodedException('STOCKTAKE_NOT_FOUND', { id });
     }
     if (stocktake.status === 'POSTED') {
       return stocktake;
@@ -88,7 +90,7 @@ export class StocktakesService {
   async create(dto: CreateStocktakeDto) {
     const active = await this.prisma.stocktake.findFirst({ where: { status: 'IN_PROGRESS' }, select: { id: true } });
     if (active) {
-      throw new BadRequestException(`Ревізію №${active.id} вже розпочато. Завершіть або видаліть її.`);
+      throw new CodedException('STOCKTAKE_ALREADY_ACTIVE', { id: active.id });
     }
 
     let productIds: number[] = [];
@@ -97,7 +99,7 @@ export class StocktakesService {
       const products = await this.prisma.product.findMany({ where: productWhere, select: { id: true } });
       productIds = products.map((product) => product.id);
       if (productIds.length === 0) {
-        throw new BadRequestException('Немає активних товарів для цієї ревізії');
+        throw new CodedException('STOCKTAKE_NO_PRODUCTS');
       }
     }
 
@@ -120,7 +122,7 @@ export class StocktakesService {
   async scan(id: number, barcode: string) {
     const product = await this.prisma.product.findUnique({ where: { barcode } });
     if (!product) {
-      throw new NotFoundException(`Товар зі штрихкодом ${barcode} не знайдено`);
+      throw new CodedException('BARCODE_NOT_FOUND', { barcode });
     }
     return this.changeCount(id, product.id, (current) => (current ?? 0) + 1);
   }
@@ -129,7 +131,7 @@ export class StocktakesService {
   async setCount(id: number, productId: number, counted: number | null) {
     const product = await this.prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
     if (!product) {
-      throw new NotFoundException(`Товар ${productId} не знайдено`);
+      throw new CodedException('PRODUCT_NOT_FOUND', { id: productId });
     }
     return this.changeCount(id, productId, () => counted);
   }
@@ -159,10 +161,10 @@ export class StocktakesService {
   private async postWithin(tx: Prisma.TransactionClient, id: number, uncounted: UncountedAction) {
     const stocktake = await tx.stocktake.findUnique({ where: { id }, include: { items: { orderBy: { id: 'asc' } } } });
     if (!stocktake) {
-      throw new NotFoundException(`Ревізію №${id} не знайдено`);
+      throw new CodedException('STOCKTAKE_NOT_FOUND', { id });
     }
     if (stocktake.items.length === 0) {
-      throw new BadRequestException('У ревізії немає жодного товару');
+      throw new CodedException('STOCKTAKE_EMPTY');
     }
 
     const postedAt = new Date();
@@ -172,7 +174,7 @@ export class StocktakesService {
       data: { status: 'POSTED', postedAt },
     });
     if (claimed.count === 0) {
-      throw new BadRequestException('Ревізію вже проведено');
+      throw new CodedException('STOCKTAKE_ALREADY_POSTED');
     }
 
     const movements = await this.movementsDuring(tx, stocktake);
@@ -196,7 +198,7 @@ export class StocktakesService {
 
       const product = productsById.get(item.productId);
       if (!product) {
-        throw new NotFoundException(`Товар ${item.productId} не знайдено`);
+        throw new CodedException('PRODUCT_NOT_FOUND', { id: item.productId });
       }
       const expected = stockAtCount(product.stock, movementsAfter(movements, item.productId, countedAt));
       const difference = adjustment(counted, expected);
@@ -218,7 +220,7 @@ export class StocktakesService {
           quantity: difference,
           unitCost: product.purchasePrice,
           stocktakeId: id,
-          note: `Ревізія №${id}`,
+          note: stocktakeNote(id),
         },
       });
       costLines.push({ difference, unitCost: product.purchasePrice });
@@ -277,10 +279,10 @@ export class StocktakesService {
   private async requireInProgress(db: Prisma.TransactionClient, id: number) {
     const stocktake = await db.stocktake.findUnique({ where: { id }, select: { status: true } });
     if (!stocktake) {
-      throw new NotFoundException(`Ревізію №${id} не знайдено`);
+      throw new CodedException('STOCKTAKE_NOT_FOUND', { id });
     }
     if (stocktake.status !== 'IN_PROGRESS') {
-      throw new BadRequestException('Ревізію вже проведено, її не можна змінити');
+      throw new CodedException('STOCKTAKE_POSTED_READONLY');
     }
   }
 }

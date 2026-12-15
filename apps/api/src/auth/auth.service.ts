@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { CurrentUser } from '@crm/shared';
+import { CodedException } from '../common/coded-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DUMMY_HASH, verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
@@ -17,7 +18,7 @@ export class AuthService {
   async login(body: unknown): Promise<{ user: CurrentUser; token: string }> {
     const input = (body ?? {}) as { login?: unknown; password?: unknown };
     if (!isNonEmptyString(input.login) || normalizeLogin(input.login) === '' || !isNonEmptyString(input.password)) {
-      throw new BadRequestException('Вкажіть логін і пароль');
+      throw new CodedException('CREDENTIALS_REQUIRED');
     }
 
     const user = await this.prisma.user.findUnique({ where: { login: normalizeLogin(input.login) } });
@@ -27,7 +28,7 @@ export class AuthService {
     }
     const passwordOk = await verifyPassword(input.password, hash);
     if (!user || !passwordOk || !user.isActive) {
-      throw new UnauthorizedException('Невірний логін або пароль');
+      throw new CodedException('INVALID_CREDENTIALS');
     }
 
     const token = await this.sessions.create(user.id);

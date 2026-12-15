@@ -1,8 +1,9 @@
 import { ActionIcon, Group, Popover, Text } from '@mantine/core';
 import { IconDiscount } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import type { CartDiscount, CartLine } from '../types/cart';
 import { isLineDiscountValid } from '../utils/cart';
-import { formatDiscount } from '../utils/discount';
 import { DiscountInput } from './DiscountInput';
 
 const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
@@ -14,13 +15,15 @@ interface LineDiscountButtonProps {
 
 /** The discount button of one line; opens a popover with the discount input. */
 export const LineDiscountButton = ({ line, onChange }: LineDiscountButtonProps) => {
+  const { t } = useTranslation();
+  const { formatDiscount } = useFormat();
   const discount = line.discount ?? NO_DISCOUNT;
   const valid = isLineDiscountValid(line);
   const hasDiscount = discount.value > 0;
 
   let error: string | undefined;
   if (!valid) {
-    error = 'Знижка більша за суму';
+    error = t('pos.checkout.discountTooBig');
   }
 
   return (
@@ -30,13 +33,13 @@ export const LineDiscountButton = ({ line, onChange }: LineDiscountButtonProps) 
           <ActionIcon
             variant={hasDiscount ? 'light' : 'default'}
             color={valid ? undefined : 'red'}
-            aria-label={`Знижка на ${line.product.name}`}
+            aria-label={t('pos.discount.onProduct', { name: line.product.name })}
           >
             <IconDiscount size={16} />
           </ActionIcon>
         </Popover.Target>
         <Popover.Dropdown>
-          <DiscountInput discount={discount} onChange={onChange} error={error} label="Знижка на товар" />
+          <DiscountInput discount={discount} onChange={onChange} error={error} label={t('pos.discount.onTheProduct')} />
         </Popover.Dropdown>
       </Popover>
       {hasDiscount && (

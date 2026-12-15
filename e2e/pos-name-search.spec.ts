@@ -24,22 +24,22 @@ test('till finds a product by name, sells it at stock 0 and stock goes to -1', a
 
   // Till: search by part of the name and pick the result
   await page.goto('/');
-  await openFromMenu(page, 'Каса');
-  await page.getByLabel('Пошук товару').fill(`Nivea Крем ${unique}`.slice(0, 18));
+  await openFromMenu(page, 'Till');
+  await page.getByLabel('Find a product').fill(`Nivea Крем ${unique}`.slice(0, 18));
   await page.getByText(productName, { exact: true }).click();
 
   // Cart row shows the yellow shortage badge
   const cartRow = page.getByRole('row').filter({ hasText: productName });
   await expect(cartRow).toBeVisible();
-  await expect(cartRow.getByText('на складі 0')).toBeVisible();
+  await expect(cartRow.getByText('in stock 0')).toBeVisible();
 
   // Pay in cash
-  await page.getByRole('button', { name: 'Готівка' }).click();
-  await expect(page.getByText(/Чек №\d+ на 120,00\s*грн,/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cash' }).click();
+  await expect(page.getByText(/Sale #\d+ for 120\.00\s*UAH,/)).toBeVisible();
 
   // Products: stock -1
-  await openFromMenu(page, 'Товари');
-  await page.getByLabel('Пошук').fill(productName);
+  await openFromMenu(page, 'Products');
+  await page.getByLabel('Search', { exact: true }).fill(productName);
   const productRow = page.getByRole('row').filter({ hasText: productName });
   await expect(productRow).toHaveCount(1);
   await expect(productRow.getByRole('cell').last()).toHaveText(/^-1$/);

@@ -1,7 +1,9 @@
 import type { OrderList } from '@crm/shared';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError, apiErrorFromInfo } from '../api/request';
+import { i18n } from '../i18n';
 import { render } from '../test/render';
 import type { ConversationItem } from '../types/questions';
 import { QuestionTurns } from './QuestionTurns';
@@ -111,7 +113,7 @@ describe('QuestionTurns', () => {
     const onCopy = vi.fn();
     render(<QuestionTurns items={[item({ orderList })]} onCopy={onCopy} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Скопіювати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(onCopy).toHaveBeenCalledWith(orderList);
   });
@@ -132,11 +134,69 @@ describe('QuestionTurns', () => {
   });
 
   it('AC-16: shows the error in red under the table', () => {
-    render(<QuestionTurns items={[item({ answer: null, error: 'AI не налаштований', orderList })]} onCopy={vi.fn()} />);
+    render(
+      <QuestionTurns
+        items={[item({ answer: null, error: new Error('AI не налаштований'), orderList })]}
+        onCopy={vi.fn()}
+      />,
+    );
 
     const error = screen.getByText('AI не налаштований');
 
     expect(follows(screen.getByRole('table'), error)).toBe(true);
     expect(error.getAttribute('style') ?? '').toMatch(/red/);
+  });
+
+  describe('texts and errors (AC-25)', () => {
+    const aiDown = () => apiErrorFromInfo({ code: 'AI_UNAVAILABLE', message: 'AI is not answering now. Try again' });
+
+    it('AC-25: the waiting label is "Waiting for the answer" in English and the old text in Ukrainian', () => {
+      const items = [item({ answer: null, loading: true })];
+      const english = render(<QuestionTurns items={items} onCopy={vi.fn()} />, { language: 'en' });
+      expect(screen.getByLabelText('Waiting for the answer')).toBeInTheDocument();
+      english.unmount();
+
+      render(<QuestionTurns items={items} onCopy={vi.fn()} />, { language: 'uk' });
+      expect(screen.getByLabelText('Чекаємо відповідь')).toBeInTheDocument();
+    });
+
+    it('AC-25: a coded error is shown in the UI language', () => {
+      render(<QuestionTurns items={[item({ answer: null, error: aiDown(), orderList })]} onCopy={vi.fn()} />, {
+        language: 'uk',
+      });
+
+      expect(screen.getByText('AI зараз не відповідає. Спробуйте ще раз')).toBeInTheDocument();
+    });
+
+    it('AC-25: a shown error follows a later language switch', async () => {
+      render(<QuestionTurns items={[item({ answer: null, error: aiDown(), orderList })]} onCopy={vi.fn()} />, {
+        language: 'en',
+      });
+      expect(screen.getByText('AI is not answering now. Try again')).toBeInTheDocument();
+
+      await act(async () => {
+        await i18n.changeLanguage('uk');
+      });
+
+      expect(screen.getByText('AI зараз не відповідає. Спробуйте ще раз')).toBeInTheDocument();
+      expect(screen.queryByText('AI is not answering now. Try again')).not.toBeInTheDocument();
+    });
+
+    it('AC-25: a plain Error shows its message, an unknown code shows the API message', () => {
+      const unknown = new ApiError('Something new happened', 200);
+      unknown.code = 'SOMETHING_NEW' as never;
+      render(
+        <QuestionTurns
+          items={[
+            item({ question: 'Q1', answer: null, error: new Error('Network down') }),
+            item({ question: 'Q2', answer: null, error: unknown }),
+          ]}
+          onCopy={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByText('Network down')).toBeInTheDocument();
+      expect(screen.getByText('Something new happened')).toBeInTheDocument();
+    });
   });
 });

@@ -1,6 +1,7 @@
-import type { Product, RecognizeInvoiceResponse, RecognizedLine } from '@crm/shared';
+import type { Language, Product, RecognizeInvoiceResponse, RecognizedLine } from '@crm/shared';
 import type { PendingInvoiceLine, ReceiptDraft, ReceiptLine } from '../types/receipt';
-import { formatAmount } from './money';
+import { formatMoney } from './money';
+import { recognitionNote } from './recognitionNote';
 
 /** "40.82" or 40.82 -> 4082. Rounded, so float noise like 40.819999 cannot leak in. */
 const toKopecks = (value: number | string): number => Math.round(Number(value) * 100);
@@ -82,6 +83,7 @@ export const applyRecognition = (
   draft: ReceiptDraft,
   response: RecognizeInvoiceResponse,
   supplierId: number,
+  language: Language,
 ): ReceiptDraft => {
   let lines = draft.lines;
   const pendingLines: PendingInvoiceLine[] = [...draft.pendingLines];
@@ -98,7 +100,7 @@ export const applyRecognition = (
     ...draft,
     supplierId,
     invoiceNumber: draft.invoiceNumber === '' ? (response.invoiceNumber ?? '') : draft.invoiceNumber,
-    note: draft.note === '' ? (response.note ?? '') : draft.note,
+    note: draft.note === '' ? recognitionNote(response, language) : draft.note,
     lines,
     pendingLines,
     recognition: { expectedTotal: response.expectedTotal, differenceVisible: true },
@@ -124,10 +126,10 @@ export const removePendingLine = (draft: ReceiptDraft, key: string): ReceiptDraf
 });
 
 /**
- * Receipt total minus the invoice total, e.g. "0,12 ₴" or "-0,12 ₴", in whole kopecks.
+ * Receipt total minus the invoice total in whole kopecks, e.g. "0.12 UAH" or "-0.12 UAH".
  * Null when it is hidden, some line has no quantity or price, or the difference is zero.
  */
-export const invoiceDifference = (draft: ReceiptDraft): string | null => {
+export const invoiceDifference = (draft: ReceiptDraft, language: Language): string | null => {
   if (draft.recognition === null || !draft.recognition.differenceVisible) {
     return null;
   }
@@ -149,7 +151,7 @@ export const invoiceDifference = (draft: ReceiptDraft): string | null => {
     return null;
   }
   const sign = difference < 0 ? '-' : '';
-  return `${sign}${formatAmount(Math.abs(difference) / 100)} ₴`;
+  return `${sign}${formatMoney(Math.abs(difference) / 100, language)}`;
 };
 
 export const hideDifference = (draft: ReceiptDraft): ReceiptDraft => {

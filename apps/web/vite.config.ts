@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: { '/api': process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3000' },
   },
   test: {
+    env: { TZ: 'Europe/Kyiv' },
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],

@@ -2,6 +2,7 @@ import type { Product, StocktakeItem } from '@crm/shared';
 import { Alert, Group, Paper, Progress, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { countProgress, filterLines, type CountFilter } from '../utils/stocktake';
 import { BarcodeForm } from './BarcodeForm';
 import { ProductPicker } from './ProductPicker';
@@ -22,11 +23,11 @@ interface StocktakeCountPanelProps {
   onRemoveLine: (productId: number) => void;
 }
 
-const emptyTexts: Record<CountFilter, string> = {
-  uncounted: 'Усі товари пораховано',
-  counted: 'Ще нічого не пораховано',
-  all: 'Товарів ще немає. Відскануйте штрихкод або знайдіть товар за назвою.',
-};
+const emptyKeys = {
+  uncounted: 'stocktakes.emptyUncounted',
+  counted: 'stocktakes.emptyCounted',
+  all: 'stocktakes.emptyAll',
+} as const;
 
 /** Step 1 of a stocktake: scan or type the amounts. */
 export const StocktakeCountPanel = ({
@@ -41,6 +42,7 @@ export const StocktakeCountPanel = ({
   onSetCount,
   onRemoveLine,
 }: StocktakeCountPanelProps) => {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<CountFilter>('all');
   const progress = countProgress(items);
 
@@ -51,9 +53,8 @@ export const StocktakeCountPanel = ({
 
   return (
     <Stack>
-      <Alert variant="light" color="blue" icon={<IconInfoCircle />} title="Як рахувати">
-        Скануйте кожну одиницю товару: одне сканування = 1 шт. Або впишіть кількість у таблиці вручну. Усе зберігається
-        автоматично, тож ревізію можна перервати й продовжити пізніше.
+      <Alert variant="light" color="blue" icon={<IconInfoCircle />} title={t('stocktakes.countHowTitle')}>
+        {t('stocktakes.countHowText')}
       </Alert>
 
       <BarcodeForm onScan={onScan} />
@@ -69,7 +70,7 @@ export const StocktakeCountPanel = ({
       {lastCounted && (
         <Paper withBorder p="sm" radius="md" bg="var(--mantine-color-green-light)">
           <Text size="lg">
-            {lastCounted.product.name}: <b>{lastCounted.counted ?? 0} шт</b>
+            {lastCounted.product.name}: <b>{t('stocktakes.pcsCount', { quantity: lastCounted.counted ?? 0 })}</b>
           </Text>
         </Paper>
       )}
@@ -77,7 +78,11 @@ export const StocktakeCountPanel = ({
       <Stack gap={4}>
         <Group justify="space-between">
           <Text size="sm">
-            Пораховано позицій: <b>{progress.counted}</b> з {progress.total}
+            <Trans
+              i18nKey="stocktakes.progressLine"
+              values={{ counted: progress.counted, total: progress.total }}
+              components={{ b: <b /> }}
+            />
           </Text>
           <Text size="sm" c="dimmed">
             {progress.percent}%
@@ -90,9 +95,9 @@ export const StocktakeCountPanel = ({
         value={filter}
         onChange={(value) => setFilter(value as CountFilter)}
         data={[
-          { value: 'all', label: `Усі (${progress.total})` },
-          { value: 'uncounted', label: `Не пораховано (${progress.total - progress.counted})` },
-          { value: 'counted', label: `Пораховано (${progress.counted})` },
+          { value: 'all', label: t('stocktakes.filterAll', { count: progress.total }) },
+          { value: 'uncounted', label: t('stocktakes.filterUncounted', { count: progress.total - progress.counted }) },
+          { value: 'counted', label: t('stocktakes.filterCounted', { count: progress.counted }) },
         ]}
       />
 
@@ -100,7 +105,7 @@ export const StocktakeCountPanel = ({
         items={filterLines(items, filter)}
         onSetCount={onSetCount}
         onRemoveLine={onRemoveLine}
-        emptyText={emptyTexts[filter]}
+        emptyText={t(emptyKeys[filter])}
       />
     </Stack>
   );

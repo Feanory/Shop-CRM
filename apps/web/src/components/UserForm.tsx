@@ -2,6 +2,8 @@ import type { CreateUserRequest, UpdateUserRequest } from '@crm/shared';
 import { Button, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../hooks/useLanguage';
 import { emptyUserForm, toCreateUser, toUpdateUser, userFormRules, type UserFormValues } from '../utils/userForm';
 
 interface UserFormProps {
@@ -15,12 +17,15 @@ interface UserFormProps {
 }
 
 export const UserForm = ({ mode, initialValues = emptyUserForm, isSelf = false, onSubmit }: UserFormProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const [saving, setSaving] = useState(false);
   const isCreate = mode === 'create';
+  const rules = userFormRules(language);
   const form = useForm<UserFormValues>({
     mode: 'controlled',
     initialValues,
-    validate: isCreate ? userFormRules : { name: userFormRules.name },
+    validate: isCreate ? rules : { name: rules.name },
   });
 
   const handleSubmit = async (values: UserFormValues) => {
@@ -36,26 +41,26 @@ export const UserForm = ({ mode, initialValues = emptyUserForm, isSelf = false, 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)}>
       <Stack>
-        <TextInput label="Ім'я" withAsterisk data-autofocus {...form.getInputProps('name')} />
-        {isCreate && <TextInput label="Логін" withAsterisk {...form.getInputProps('login')} />}
-        {isCreate && <PasswordInput label="Пароль" withAsterisk {...form.getInputProps('password')} />}
+        <TextInput label={t('users.name')} withAsterisk data-autofocus {...form.getInputProps('name')} />
+        {isCreate && <TextInput label={t('users.login')} withAsterisk {...form.getInputProps('login')} />}
+        {isCreate && <PasswordInput label={t('users.password')} withAsterisk {...form.getInputProps('password')} />}
         <Stack gap={4}>
           <Text size="sm" fw={500}>
-            Роль
+            {t('users.role')}
           </Text>
           <SegmentedControl
             fullWidth
             disabled={isSelf}
             data={[
-              { value: 'SELLER', label: 'Продавець' },
-              { value: 'OWNER', label: 'Власник' },
+              { value: 'SELLER', label: t('users.seller') },
+              { value: 'OWNER', label: t('users.owner') },
             ]}
             {...form.getInputProps('role')}
           />
         </Stack>
         <Group justify="flex-end">
           <Button type="submit" loading={saving}>
-            {isCreate ? 'Додати' : 'Зберегти'}
+            {isCreate ? t('users.add') : t('common.save')}
           </Button>
         </Group>
       </Stack>

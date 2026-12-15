@@ -3,14 +3,17 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   Length,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { API_ERRORS } from '../common/api-errors.js';
 
-const QUESTION_MESSAGE = 'Питання має містити від 1 до 500 символів';
+const QUESTION_OPTIONS = { message: API_ERRORS.QUESTION_LENGTH.message({}), context: { code: 'QUESTION_LENGTH' } };
+const LANGUAGE_OPTIONS = { message: API_ERRORS.LANGUAGE_INVALID.message({}), context: { code: 'LANGUAGE_INVALID' } };
 
 export class QuestionTurnDto {
   @IsString() @MaxLength(500) question!: string;
@@ -19,8 +22,8 @@ export class QuestionTurnDto {
 
 export class AskQuestionDto {
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString({ message: QUESTION_MESSAGE })
-  @Length(1, 500, { message: QUESTION_MESSAGE })
+  @IsString(QUESTION_OPTIONS)
+  @Length(1, 500, QUESTION_OPTIONS)
   question!: string;
 
   @IsOptional()
@@ -31,4 +34,6 @@ export class AskQuestionDto {
   history?: QuestionTurnDto[];
 
   @IsOptional() @IsBoolean() explainOrderList?: boolean;
+
+  @IsOptional() @IsIn(['en', 'uk'], LANGUAGE_OPTIONS) language?: 'en' | 'uk';
 }

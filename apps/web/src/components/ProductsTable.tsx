@@ -2,7 +2,8 @@ import type { Product, ProductSortField, SortOrder } from '@crm/shared';
 import { Badge, Group, ScrollArea, Table, Text, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconChevronUp, IconSelector } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 
 export interface ProductSort {
   field: ProductSortField;
@@ -79,10 +80,13 @@ const SortableHeader = ({ field, sort, onSortChange, alignRight, children }: Sor
 
 /** Product list with sortable columns. Click a row to open the product card. */
 export const ProductsTable = ({ products, sort, onSortChange, onOpen, showCost = true }: ProductsTableProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
+
   if (products.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Товарів не знайдено
+        {t('products.table.empty')}
       </Text>
     );
   }
@@ -95,27 +99,27 @@ export const ProductsTable = ({ products, sort, onSortChange, onOpen, showCost =
         <Table.Thead>
           <Table.Tr>
             <SortableHeader field="sku" {...header}>
-              Артикул
+              {t('products.table.sku')}
             </SortableHeader>
             <SortableHeader field="name" {...header}>
-              Назва
+              {t('products.table.name')}
             </SortableHeader>
             <SortableHeader field="brand" {...header}>
-              Бренд
+              {t('products.table.brand')}
             </SortableHeader>
             <SortableHeader field="category" {...header}>
-              Категорія
+              {t('products.table.category')}
             </SortableHeader>
             {showCost && (
               <SortableHeader field="purchasePrice" alignRight {...header}>
-                Закупівля
+                {t('products.table.cost')}
               </SortableHeader>
             )}
             <SortableHeader field="retailPrice" alignRight {...header}>
-              Ціна
+              {t('products.table.price')}
             </SortableHeader>
             <SortableHeader field="stock" alignRight {...header}>
-              Залишок
+              {t('products.table.stock')}
             </SortableHeader>
           </Table.Tr>
         </Table.Thead>

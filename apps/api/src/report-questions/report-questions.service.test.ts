@@ -3,12 +3,25 @@ import type { OrderList } from '@crm/shared';
 import { AI_TOOL_DEFINITIONS } from './ai-tools.js';
 import type { AiToolsService, ToolOutcome } from './ai-tools.js';
 import type { CreateInteractionParams, GeminiClient } from './gemini-client.js';
-import { GEMINI_MESSAGES, GeminiError } from './gemini-errors.js';
+import { GeminiError } from './gemini-errors.js';
+
+// T-11: the in-band `error` is an ApiErrorInfo { code, message } with the English catalog text.
+const AI_TEXT = {
+  notConfigured: { code: 'AI_NOT_CONFIGURED', message: 'AI is not set up: add a Gemini key to the server settings' },
+  keyRejected: { code: 'AI_KEY_REJECTED', message: 'Gemini did not accept the key. Check it in the server settings' },
+  rateLimited: { code: 'AI_RATE_LIMITED', message: 'The free Gemini limit is used up. Try later' },
+  unavailable: { code: 'AI_UNAVAILABLE', message: 'AI is not answering now. Try again' },
+  requestRejected: {
+    code: 'AI_REQUEST_REJECTED',
+    message: 'Gemini rejected the request. Check the model settings on the server',
+  },
+};
+import { buildSystemInstruction } from './system-instruction.js';
 import { ReportQuestionsService } from './report-questions.service.js';
 
 const NOW = new Date('2026-12-02T22:30:00.000Z');
-const FAILED = 'AI не зміг відповісти. Спробуйте сформулювати питання інакше';
-const FAILED_EXPLAIN = 'AI не зміг пояснити список';
+const FAILED = { code: 'AI_ANSWER_FAILED', message: 'AI could not answer. Try asking differently' };
+const FAILED_EXPLAIN = { code: 'AI_EXPLAIN_FAILED', message: 'AI could not explain the list' };
 
 const text = (value: string) => ({ type: 'model_output', content: [{ type: 'text', text: value }] });
 const call = (id: string, name: string, args: unknown = {}) => ({ type: 'function_call', id, name, arguments: args });
@@ -296,13 +309,13 @@ describe('ReportQuestionsService', () => {
 
     it('returns the list together with the error when Gemini fails after order_list', async () => {
       const { service } = setup(
-        [{ steps: [call('c1', 'order_list')] }, new GeminiError(GEMINI_MESSAGES.unavailable)],
+        [{ steps: [call('c1', 'order_list')] }, new GeminiError('AI_UNAVAILABLE')],
         [okOutcome(undefined, LIST)],
       );
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: LIST, error: GEMINI_MESSAGES.unavailable });
+      expect(response).toEqual({ answer: null, orderList: LIST, error: AI_TEXT.unavailable });
     });
 
     it('returns the list together with the AC-27 text when the final answer is empty', async () => {
@@ -329,16 +342,19 @@ describe('ReportQuestionsService', () => {
   });
 
   describe('errors', () => {
-    it.each(Object.entries(GEMINI_MESSAGES))(
-      'turns GeminiError (%s) into error with a normal result',
-      async (_key, message) => {
-        const { service } = setup([new GeminiError(message)]);
+    it.each([
+      ['AI_NOT_CONFIGURED', AI_TEXT.notConfigured],
+      ['AI_KEY_REJECTED', AI_TEXT.keyRejected],
+      ['AI_RATE_LIMITED', AI_TEXT.rateLimited],
+      ['AI_UNAVAILABLE', AI_TEXT.unavailable],
+      ['AI_REQUEST_REJECTED', AI_TEXT.requestRejected],
+    ] as const)('turns GeminiError (%s) into error with a normal result', async (code, message) => {
+      const { service } = setup([new GeminiError(code)]);
 
-        const response = await service.ask({ question: 'q' }, NOW);
+      const response = await service.ask({ question: 'q' }, NOW);
 
-        expect(response).toEqual({ answer: null, orderList: null, error: message });
-      },
-    );
+      expect(response).toEqual({ answer: null, orderList: null, error: message });
+    });
 
     it('lets any other exception through as a real failure', async () => {
       const { service } = setup([new TypeError('boom')]);
@@ -354,11 +370,7 @@ describe('ReportQuestionsService', () => {
     });
 
     it('always has exactly one of answer and error', async () => {
-      const cases: Reply[][] = [
-        [{ steps: [text('ok')] }],
-        [{ steps: [] }],
-        [new GeminiError(GEMINI_MESSAGES.rateLimited)],
-      ];
+      const cases: Reply[][] = [[{ steps: [text('ok')] }], [{ steps: [] }], [new GeminiError('AI_RATE_LIMITED')]];
       for (const replies of cases) {
         const response = await setup(replies).service.ask({ question: 'q' }, NOW);
         expect((response.answer === null) !== (response.error === null)).toBe(true);
@@ -398,7 +410,7 @@ describe('ReportQuestionsService', () => {
       expect(sent).not.toContain('360.00');
     });
 
-    it('AC-16: an empty answer gives "AI не зміг пояснити список"', async () => {
+    it('AC-16: an empty answer gives the AI_EXPLAIN_FAILED error', async () => {
       const { service } = explain([{ steps: [text('  ')] }]);
 
       const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
@@ -407,11 +419,11 @@ describe('ReportQuestionsService', () => {
     });
 
     it('AC-16: a Gemini error shows its own message, with orderList null', async () => {
-      const { service } = explain([new GeminiError(GEMINI_MESSAGES.notConfigured)]);
+      const { service } = explain([new GeminiError('AI_NOT_CONFIGURED')]);
 
       const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.notConfigured });
+      expect(response).toEqual({ answer: null, orderList: null, error: AI_TEXT.notConfigured });
     });
 
     it('sends history before the order list data', async () => {
@@ -430,8 +442,8 @@ describe('ReportQuestionsService', () => {
   describe('AC-35: fallback model', () => {
     // Assumed: GeminiClient has `models: string[]` (tried in order) and createInteraction takes `model`;
     // GeminiError(message, { fallbackMayHelp: true }) exposes `fallbackMayHelp`.
-    const overloaded = () => new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true });
-    const limited = () => new GeminiError(GEMINI_MESSAGES.rateLimited, { fallbackMayHelp: true });
+    const overloaded = () => new GeminiError('AI_UNAVAILABLE', { fallbackMayHelp: true });
+    const limited = () => new GeminiError('AI_RATE_LIMITED', { fallbackMayHelp: true });
 
     it('AC-35: the first request goes to the primary model', async () => {
       const { service, requests } = setup([{ steps: [text('ok')] }]);
@@ -498,38 +510,38 @@ describe('ReportQuestionsService', () => {
     it('AC-35: both models failing shows the error of the fallback', async () => {
       const { service, createInteraction } = setup([
         limited(),
-        new GeminiError(GEMINI_MESSAGES.unavailable, { fallbackMayHelp: true }),
+        new GeminiError('AI_UNAVAILABLE', { fallbackMayHelp: true }),
       ]);
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(response).toEqual({ answer: null, orderList: null, error: AI_TEXT.unavailable });
       expect(createInteraction).toHaveBeenCalledTimes(2);
     });
 
     it('AC-35: a 4xx from the fallback after an overloaded primary shows the fallback message', async () => {
-      const { service } = setup([overloaded(), new GeminiError(GEMINI_MESSAGES.requestRejected)]);
+      const { service } = setup([overloaded(), new GeminiError('AI_REQUEST_REJECTED')]);
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.requestRejected });
+      expect(response).toEqual({ answer: null, orderList: null, error: AI_TEXT.requestRejected });
     });
 
     it('does not try the fallback after a timeout or network failure (flag not set)', async () => {
-      const { service, createInteraction } = setup([new GeminiError(GEMINI_MESSAGES.unavailable)]);
+      const { service, createInteraction } = setup([new GeminiError('AI_UNAVAILABLE')]);
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response.error).toBe(GEMINI_MESSAGES.unavailable);
+      expect(response.error).toEqual(AI_TEXT.unavailable);
       expect(createInteraction).toHaveBeenCalledTimes(1);
     });
 
     it('does not try the fallback after another 4xx (flag not set)', async () => {
-      const { service, createInteraction } = setup([new GeminiError(GEMINI_MESSAGES.requestRejected)]);
+      const { service, createInteraction } = setup([new GeminiError('AI_REQUEST_REJECTED')]);
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response.error).toBe(GEMINI_MESSAGES.requestRejected);
+      expect(response.error).toEqual(AI_TEXT.requestRejected);
       expect(createInteraction).toHaveBeenCalledTimes(1);
     });
 
@@ -538,7 +550,7 @@ describe('ReportQuestionsService', () => {
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(response).toEqual({ answer: null, orderList: null, error: AI_TEXT.unavailable });
       expect(createInteraction).toHaveBeenCalledTimes(1);
       expect((createInteraction.mock.calls[0][0] as { model?: string }).model).toBe(FALLBACK);
     });
@@ -558,13 +570,13 @@ describe('ReportQuestionsService', () => {
 
       it('AC-33: the fallback fails without asking for a list: the primary list and the fallback error are returned', async () => {
         const { service } = setup(
-          [primaryAsksForList(), overloaded(), new GeminiError(GEMINI_MESSAGES.rateLimited, { fallbackMayHelp: true })],
+          [primaryAsksForList(), overloaded(), new GeminiError('AI_RATE_LIMITED', { fallbackMayHelp: true })],
           [okOutcome([{ name: 'Мус' }], LIST)],
         );
 
         const response = await service.ask({ question: 'q' }, NOW);
 
-        expect(response).toEqual({ answer: null, orderList: LIST, error: GEMINI_MESSAGES.rateLimited });
+        expect(response).toEqual({ answer: null, orderList: LIST, error: AI_TEXT.rateLimited });
       });
 
       it('AC-33: the fallback answers without asking for a list: orderList is null', async () => {
@@ -584,14 +596,14 @@ describe('ReportQuestionsService', () => {
             primaryAsksForList(),
             overloaded(),
             { steps: [call('c2', 'order_list')] },
-            new GeminiError(GEMINI_MESSAGES.unavailable),
+            new GeminiError('AI_UNAVAILABLE'),
           ],
           [okOutcome([{ name: 'Мус' }], LIST), okOutcome([{ name: 'Мус' }], LIST_B)],
         );
 
         const response = await service.ask({ question: 'q' }, NOW);
 
-        expect(response).toEqual({ answer: null, orderList: LIST_B, error: GEMINI_MESSAGES.unavailable });
+        expect(response).toEqual({ answer: null, orderList: LIST_B, error: AI_TEXT.unavailable });
       });
     });
 
@@ -616,19 +628,89 @@ describe('ReportQuestionsService', () => {
 
       const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
 
-      expect(response).toEqual({ answer: null, orderList: null, error: GEMINI_MESSAGES.unavailable });
+      expect(response).toEqual({ answer: null, orderList: null, error: AI_TEXT.unavailable });
       expect(createInteraction).toHaveBeenCalledTimes(2);
     });
 
     it('explainOrderList does not fall back after a timeout (flag not set)', async () => {
       const { service, createInteraction } = setup(
-        [new GeminiError(GEMINI_MESSAGES.unavailable)],
+        [new GeminiError('AI_UNAVAILABLE')],
         [okOutcome([{ name: 'Мус' }], LIST)],
       );
 
       await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
 
       expect(createInteraction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('language (AC-25)', () => {
+    const LANG_QUESTION = 'q';
+
+    it('AC-25: uk reaches the instruction of a normal answer', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'uk' }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'uk'));
+    });
+
+    it('AC-25: en reaches the instruction of a normal answer', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'en' }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'en'));
+      expect(requests[0].systemInstruction).not.toBe(buildSystemInstruction(NOW, 'uk'));
+    });
+
+    it('AC-25: a missing language means English', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'en'));
+    });
+
+    it('AC-25: the language reaches the instruction of every tool round', async () => {
+      const { service, requests } = setup([{ steps: [call('c1', 'order_list')] }, { steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'uk' }, NOW);
+
+      expect(requests.map((request) => request.systemInstruction)).toEqual([
+        buildSystemInstruction(NOW, 'uk'),
+        buildSystemInstruction(NOW, 'uk'),
+      ]);
+    });
+
+    it.each([
+      ['uk', 'uk'],
+      ['en', 'en'],
+      [undefined, 'en'],
+    ] as const)('AC-25: explain mode with language %s uses the %s instruction', async (language, used) => {
+      const { service, requests } = setup([{ steps: [text('ok')] }], [okOutcome([{ name: 'Мус' }], LIST)]);
+
+      await service.ask({ question: 'Що замовити?', explainOrderList: true, language }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, used));
+    });
+
+    it('AC-25: the explain prompt is unchanged in English mode', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }], [okOutcome([{ name: 'Мус' }], LIST)]);
+
+      await service.ask({ question: 'What to order?', explainOrderList: true, language: 'en' }, NOW);
+
+      const sent = JSON.stringify(requests[0].input);
+      expect(sent).toContain('CRM уже порахувала замовлення із запасом на 14 днів');
+      expect(sent).toContain('sold — продано за останні 30 днів');
+    });
+
+    it('AC-25: a failed answer has the code AI_ANSWER_FAILED', async () => {
+      const { service } = setup([{ steps: [text('')] }]);
+
+      const response = await service.ask({ question: LANG_QUESTION, language: 'en' }, NOW);
+
+      expect(response.error).toEqual(FAILED);
     });
   });
 });

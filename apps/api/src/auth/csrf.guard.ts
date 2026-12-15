@@ -1,5 +1,6 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { CodedException } from '../common/coded-exception.js';
 import { SKIP_CSRF_KEY } from './auth.decorators.js';
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
@@ -28,6 +29,6 @@ export class CsrfGuard implements CanActivate {
     if (request.headers['x-requested-with'] === 'crm') {
       return true;
     }
-    throw new ForbiddenException('Недостатньо прав');
+    throw new CodedException('FORBIDDEN');
   }
 }

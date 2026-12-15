@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AskQuestionResponse, OrderList } from '@crm/shared';
+import type { ApiErrorInfo, AskQuestionResponse, OrderList } from '@crm/shared';
 import { GeminiError } from './gemini-errors.js';
 import { failedAttempt, finishedAttempt, onEachModel } from './model-fallback.js';
 import type { AttemptResult } from './model-fallback.js';
@@ -7,14 +7,15 @@ import type { AttemptResult } from './model-fallback.js';
 const LIST_A: OrderList = { days: 7, brand: 'Kallos', items: [], total: '0.00' };
 const LIST_B: OrderList = { days: 14, brand: 'Other', items: [], total: '0.00' };
 
+const err = (message: string): ApiErrorInfo => ({ code: 'AI_UNAVAILABLE', message });
 const answered = (answer: string, orderList: OrderList | null = null): AttemptResult =>
   finishedAttempt({ answer, orderList, error: null });
-const retry = (orderList: OrderList | null = null, error = 'busy'): AttemptResult => ({
-  response: { answer: null, orderList, error },
+const retry = (orderList: OrderList | null = null, message = 'busy'): AttemptResult => ({
+  response: { answer: null, orderList, error: err(message) },
   retryOnNextModel: true,
 });
-const stop = (orderList: OrderList | null = null, error = 'rejected'): AttemptResult => ({
-  response: { answer: null, orderList, error },
+const stop = (orderList: OrderList | null = null, message = 'rejected'): AttemptResult => ({
+  response: { answer: null, orderList, error: err(message) },
   retryOnNextModel: false,
 });
 
@@ -33,7 +34,7 @@ describe('onEachModel', () => {
 
   it('stops on an error that another model cannot fix', async () => {
     const { attempt, result } = run(['a', 'b'], [stop(null, 'nope')]);
-    await expect(result).resolves.toEqual({ answer: null, orderList: null, error: 'nope' });
+    await expect(result).resolves.toEqual({ answer: null, orderList: null, error: err('nope') });
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 
@@ -45,19 +46,19 @@ describe('onEachModel', () => {
 
   it('does not retry after the last model, and returns its error', async () => {
     const { attempt, result } = run(['a', 'b'], [retry(null, 'first'), retry(null, 'last')]);
-    await expect(result).resolves.toEqual({ answer: null, orderList: null, error: 'last' });
+    await expect(result).resolves.toEqual({ answer: null, orderList: null, error: err('last') });
     expect(attempt).toHaveBeenCalledTimes(2);
   });
 
   it('does not try a second model when there is only one', async () => {
     const { attempt, result } = run(['a'], [retry(null, 'only')]);
-    await expect(result).resolves.toMatchObject({ error: 'only' });
+    await expect(result).resolves.toMatchObject({ error: err('only') });
     expect(attempt).toHaveBeenCalledTimes(1);
   });
 
   it('uses the abandoned order list when the final response has neither an answer nor a list', async () => {
     const { result } = run(['a', 'b'], [retry(LIST_A), stop(null, 'final')]);
-    await expect(result).resolves.toEqual({ answer: null, orderList: LIST_A, error: 'final' });
+    await expect(result).resolves.toEqual({ answer: null, orderList: LIST_A, error: err('final') });
   });
 
   it('does not use the abandoned list when the final response has an answer', async () => {
@@ -67,7 +68,7 @@ describe('onEachModel', () => {
 
   it('does not use the abandoned list when the final response has its own list', async () => {
     const { result } = run(['a', 'b'], [retry(LIST_A), stop(LIST_B, 'final')]);
-    await expect(result).resolves.toEqual({ answer: null, orderList: LIST_B, error: 'final' });
+    await expect(result).resolves.toEqual({ answer: null, orderList: LIST_B, error: err('final') });
   });
 
   it('keeps the latest abandoned list across three models', async () => {
@@ -104,12 +105,23 @@ describe('finishedAttempt', () => {
 
 describe('failedAttempt', () => {
   it('turns a GeminiError into an error response with the given list and its retry flag', () => {
-    expect(failedAttempt(new GeminiError('busy', { fallbackMayHelp: true }), LIST_A)).toEqual({
-      response: { answer: null, orderList: LIST_A, error: 'busy' },
+    expect(failedAttempt(new GeminiError('AI_UNAVAILABLE', { fallbackMayHelp: true }), LIST_A)).toEqual({
+      response: {
+        answer: null,
+        orderList: LIST_A,
+        error: { code: 'AI_UNAVAILABLE', message: 'AI is not answering now. Try again' },
+      },
       retryOnNextModel: true,
     });
-    expect(failedAttempt(new GeminiError('bad'), null)).toEqual({
-      response: { answer: null, orderList: null, error: 'bad' },
+    expect(failedAttempt(new GeminiError('AI_REQUEST_REJECTED'), null)).toEqual({
+      response: {
+        answer: null,
+        orderList: null,
+        error: {
+          code: 'AI_REQUEST_REJECTED',
+          message: 'Gemini rejected the request. Check the model settings on the server',
+        },
+      },
       retryOnNextModel: false,
     });
   });

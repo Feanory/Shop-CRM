@@ -1,17 +1,12 @@
 import type { Product } from '@crm/shared';
+import { WRITE_OFF_REASONS, writeOffNote, type WriteOffReason } from '@crm/shared/system-notes';
 import { Button, Group, NumberInput, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import type { StockOperation, StockOperationValues } from '../types/product';
 
-export const WRITE_OFF_REASONS = [
-  'Брак / пошкодження',
-  'Закінчився термін придатності',
-  'Тестер',
-  'Втрата / нестача',
-  'Подарунок клієнту',
-  'Інше',
-];
+const reasonKeys = Object.keys(WRITE_OFF_REASONS) as WriteOffReason[];
 
 interface StockOperationFormProps {
   operation: StockOperation;
@@ -23,15 +18,9 @@ interface StockOperationFormProps {
 interface FormValues {
   quantity: number | string;
   unitCost: number | string;
-  reason: string | null;
+  reason: WriteOffReason | null;
   note: string;
 }
-
-const submitLabels: Record<StockOperation, string> = {
-  receipt: 'Оприбуткувати',
-  writeOff: 'Списати',
-  inventory: 'Зберегти залишок',
-};
 
 /** New stock after the operation, for the live hint under the form. */
 const stockAfter = (operation: StockOperation, stock: number, quantity: number): number => {
@@ -46,6 +35,7 @@ const stockAfter = (operation: StockOperation, stock: number, quantity: number):
 
 /** One form for receipt, write-off and stock count. */
 export const StockOperationForm = ({ operation, product, onSubmit }: StockOperationFormProps) => {
+  const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const isInventory = operation === 'inventory';
   const form = useForm<FormValues>({
@@ -59,27 +49,34 @@ export const StockOperationForm = ({ operation, product, onSubmit }: StockOperat
       quantity: (value) => {
         const quantity = Number(value);
         if (value === '' || !Number.isInteger(quantity)) {
-          return 'Вкажіть кількість';
+          return t('stockOperation.enterQuantity');
         }
         if (isInventory && quantity < 0) {
-          return 'Не може бути менше 0';
+          return t('stockOperation.notNegative');
         }
         if (!isInventory && quantity <= 0) {
-          return 'Має бути більше 0';
+          return t('stockOperation.moreThanZero');
         }
         if (operation === 'writeOff' && quantity > product.stock) {
-          return `На складі лише ${product.stock}`;
+          return t('stockOperation.onlyInStock', { stock: product.stock });
         }
         return null;
       },
-      reason: (value) => (operation === 'writeOff' && !value ? 'Оберіть причину' : null),
+      reason: (value) => (operation === 'writeOff' && !value ? t('stockOperation.chooseReason') : null),
     },
   });
 
+  const submitLabels: Record<StockOperation, string> = {
+    receipt: t('stockOperation.receive'),
+    writeOff: t('stockOperation.writeOff'),
+    inventory: t('stockOperation.inventory'),
+  };
+  const reasonOptions = reasonKeys.map((key) => ({ value: key, label: t(`systemNotes.reasons.${key}`) }));
+
   const handleSubmit = async (values: FormValues) => {
     let note = values.note.trim();
-    if (operation === 'writeOff') {
-      note = [values.reason, note].filter(Boolean).join(': ');
+    if (operation === 'writeOff' && values.reason !== null) {
+      note = writeOffNote(values.reason, note);
     }
     const result: StockOperationValues = { quantity: Number(values.quantity), note };
     if (operation === 'receipt' && values.unitCost !== '') {
@@ -102,7 +99,7 @@ export const StockOperationForm = ({ operation, product, onSubmit }: StockOperat
       <Stack>
         <Group grow align="flex-start">
           <NumberInput
-            label={isInventory ? 'Фактична кількість' : 'Кількість, шт.'}
+            label={isInventory ? t('stockOperation.countedQuantity') : t('stockOperation.quantity')}
             withAsterisk
             min={0}
             allowDecimal={false}
@@ -111,8 +108,8 @@ export const StockOperationForm = ({ operation, product, onSubmit }: StockOperat
           />
           {operation === 'receipt' && (
             <NumberInput
-              label="Ціна закупівлі за шт., грн"
-              description="Закупівельна ціна товару стане середньозваженою"
+              label={t('stockOperation.purchasePrice')}
+              description={t('stockOperation.purchasePriceHint')}
               min={0}
               decimalScale={2}
               hideControls
@@ -120,16 +117,25 @@ export const StockOperationForm = ({ operation, product, onSubmit }: StockOperat
             />
           )}
           {operation === 'writeOff' && (
-            <Select label="Причина" withAsterisk data={WRITE_OFF_REASONS} {...form.getInputProps('reason')} />
+            <Select
+              label={t('stockOperation.reason')}
+              withAsterisk
+              data={reasonOptions}
+              {...form.getInputProps('reason')}
+            />
           )}
         </Group>
         <TextInput
-          label={operation === 'receipt' ? 'Коментар (постачальник, № накладної)' : 'Коментар'}
+          label={operation === 'receipt' ? t('stockOperation.receiptComment') : t('stockOperation.comment')}
           {...form.getInputProps('note')}
         />
         <Group justify="space-between">
           <Text c="dimmed">
-            Зараз: <b>{product.stock}</b> шт. → буде: <b>{newStock}</b> шт.
+            <Trans
+              i18nKey="stockOperation.hint"
+              values={{ stock: product.stock, after: newStock }}
+              components={{ b: <b /> }}
+            />
           </Text>
           <Button type="submit" loading={saving} color={operation === 'writeOff' ? 'red' : undefined}>
             {submitLabels[operation]}

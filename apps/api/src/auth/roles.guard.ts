@@ -1,6 +1,7 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Role } from '@crm/shared';
+import { CodedException } from '../common/coded-exception.js';
 import { NO_MCP_KEY, ROLES_KEY, SELLER_FORBIDS_KEY, type SellerForbidsOptions } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
 
@@ -72,6 +73,6 @@ export class RolesGuard implements CanActivate {
   }
 
   private forbidden() {
-    return new ForbiddenException('Недостатньо прав');
+    return new CodedException('FORBIDDEN');
   }
 }

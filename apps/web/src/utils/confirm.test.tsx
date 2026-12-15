@@ -17,12 +17,29 @@ describe('confirmAction', () => {
     await expect(result).resolves.toBe(true);
   });
 
-  it('resolves false when cancelled', async () => {
+  it('resolves false when cancelled, with an English "Cancel" button', async () => {
     render(<div />);
+    const result = confirmAction(options);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await expect(result).resolves.toBe(false);
+  });
+
+  it('the cancel button is "Скасувати" in Ukrainian', async () => {
+    render(<div />, { language: 'uk' });
     const result = confirmAction(options);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Скасувати' }));
 
     await expect(result).resolves.toBe(false);
+  });
+
+  it('uses the confirmLabel the caller passes, not a default', async () => {
+    render(<div />);
+    void confirmAction(options);
+
+    expect(await screen.findByRole('button', { name: 'Списати' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
   });
 });

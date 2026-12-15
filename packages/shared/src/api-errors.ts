@@ -1,0 +1,86 @@
+// Error contract shared by the API and the web app (docs/features/i18n/contracts.md).
+
+export type ApiErrorCode =
+  | 'CREDENTIALS_REQUIRED'
+  | 'INVALID_CREDENTIALS'
+  | 'LOGIN_REQUIRED'
+  | 'FORBIDDEN'
+  | 'LOGIN_TAKEN'
+  | 'NAME_TAKEN'
+  | 'USER_NOT_FOUND'
+  | 'SELF_ACTION_FORBIDDEN'
+  | 'OWN_PASSWORD_VIA_PROFILE'
+  | 'USER_HAS_HISTORY'
+  | 'WRONG_CURRENT_PASSWORD'
+  | 'NAME_REQUIRED'
+  | 'NAME_TOO_LONG'
+  | 'LOGIN_INVALID'
+  | 'PASSWORD_TOO_SHORT'
+  | 'ROLE_UNKNOWN'
+  | 'SALE_NOT_FOUND'
+  | 'PRODUCT_ARCHIVED'
+  | 'PRODUCT_NOT_FOUND'
+  | 'DISCOUNT_EXCEEDS_LINE'
+  | 'DISCOUNT_EXCEEDS_SUBTOTAL'
+  | 'DISCOUNT_AMOUNT_AND_PERCENT'
+  | 'DATE_INVALID'
+  | 'RETURN_ONLY_TILL_SALES'
+  | 'RETURN_ITEM_NOT_FROM_SALE'
+  | 'RETURN_ALREADY_FULL'
+  | 'RETURN_QUANTITY_TOO_HIGH'
+  | 'RETURN_NO_ITEMS'
+  | 'RETURN_BAD_QUANTITY'
+  | 'RETURN_DUPLICATE_ITEM'
+  | 'RETURN_COMMENT_TOO_LONG'
+  | 'NOT_ENOUGH_STOCK'
+  | 'STOCK_CHANGED_RETRY'
+  | 'BARCODE_NOT_FOUND'
+  | 'SUPPLIER_NOT_FOUND'
+  | 'SUPPLIER_REQUIRED'
+  | 'RECEIPT_NOT_FOUND'
+  | 'RECEIPT_EMPTY'
+  | 'RECEIPT_ALREADY_POSTED'
+  | 'RECEIPT_POSTED_READONLY'
+  | 'MATCH_NOT_IN_RECEIPT'
+  | 'RATE_INVALID'
+  | 'DELIVERY_INVALID'
+  | 'FILES_INVALID'
+  | 'BODY_TOO_LARGE'
+  | 'BODY_UNREADABLE'
+  | 'NO_LINES_FOUND'
+  | 'RECOGNITION_FAILED'
+  | 'AI_OVERLOADED'
+  | 'AI_NOT_CONFIGURED'
+  | 'AI_KEY_REJECTED'
+  | 'AI_RATE_LIMITED'
+  | 'AI_UNAVAILABLE'
+  | 'AI_REQUEST_REJECTED'
+  | 'AI_ANSWER_FAILED'
+  | 'AI_EXPLAIN_FAILED'
+  | 'QUESTION_LENGTH'
+  | 'LANGUAGE_INVALID'
+  | 'STOCKTAKE_NOT_FOUND'
+  | 'STOCKTAKE_ALREADY_ACTIVE'
+  | 'STOCKTAKE_NO_PRODUCTS'
+  | 'STOCKTAKE_EMPTY'
+  | 'STOCKTAKE_ALREADY_POSTED'
+  | 'STOCKTAKE_POSTED_READONLY'
+  | 'ENVELOPE_INVALID'
+  | 'TOO_MANY_REQUESTS';
+
+export type ApiErrorParams = Record<string, string | number>;
+
+export interface ApiErrorInfo {
+  code: ApiErrorCode;
+  params?: ApiErrorParams;
+  message: string;
+}
+
+export interface ApiErrorBody {
+  statusCode: number;
+  error?: string;
+  message: string | string[];
+  code?: ApiErrorCode;
+  params?: ApiErrorParams;
+  errors?: { code?: ApiErrorCode; params?: ApiErrorParams; message: string }[];
+}

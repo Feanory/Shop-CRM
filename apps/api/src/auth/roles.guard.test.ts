@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ForbiddenException } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import { Reflector } from '@nestjs/core';
 import { NoMcp, Roles, SellerForbids } from './auth.decorators.js';
 import { RolesGuard } from './roles.guard.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 class Routes {
   plain() {}
@@ -63,7 +64,8 @@ const contextFor = (req: Req, handler: () => void = Routes.prototype.plain, cls:
   } as never;
 };
 
-const FORBIDDEN = new ForbiddenException('Недостатньо прав');
+// Same message as the catalog text; the explicit test below checks the code and status.
+const FORBIDDEN = new CodedException('FORBIDDEN');
 
 describe('RolesGuard', () => {
   const guard = new RolesGuard(new Reflector());
@@ -73,12 +75,16 @@ describe('RolesGuard', () => {
       expect(guard.canActivate(contextFor({ principal: mcp }))).toBe(true);
     });
 
+    it('AC-19: a refusal is 403 with code FORBIDDEN and the English catalog message', async () => {
+      await expectCoded(() => guard.canActivate(contextFor({ principal: mcp, method: 'POST' })), 'FORBIDDEN');
+    });
+
     it('AC-33: rejects POST with 403', () => {
       expect(() => guard.canActivate(contextFor({ principal: mcp, method: 'POST' }))).toThrow(FORBIDDEN);
     });
 
-    it.each(['PUT', 'PATCH', 'DELETE'])('rejects %s', (method) => {
-      expect(() => guard.canActivate(contextFor({ principal: mcp, method }))).toThrow(ForbiddenException);
+    it.each(['PUT', 'PATCH', 'DELETE'])('rejects %s', async (method) => {
+      await expectCoded(() => guard.canActivate(contextFor({ principal: mcp, method })), 'FORBIDDEN');
     });
 
     it.each(['/api/users', '/api/USERS', '/api/Users/', '/api/users/3', '/api/auth/me', '/api/AUTH/me'])(

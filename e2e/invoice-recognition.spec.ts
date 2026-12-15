@@ -8,9 +8,8 @@ import type {
 } from '@crm/shared';
 import { apiContext, loginBrowser } from './auth.js';
 
-const PENDING_MESSAGE = 'Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»';
-const WARNING_TEXT =
-  'Сума рядків $84.17 не збігається з підсумком накладної $88.35. Можливо, якийсь скріншот пропущено';
+const PENDING_MESSAGE = 'Confirm the products in the lines marked “Check” and “Not found”';
+const WARNING_TEXT = 'Line total $84.17 does not match the invoice subtotal $88.35. A screenshot may be missing';
 const CHECK_ITEM_NO = '028000111';
 const NOT_FOUND_ITEM_NO = '028000966';
 
@@ -48,11 +47,12 @@ test('owner recognizes an invoice, confirms one line, creates a product for the 
 
   const recognition: RecognizeInvoiceResponse = {
     invoiceNumber: null,
-    note: '',
+    rate: '41.50',
+    delivery: '0.00',
     brand: 'Bath & Body Works',
     linesSubtotal: '84.17',
     expectedTotal: '88.35',
-    warnings: [WARNING_TEXT],
+    warnings: [{ code: 'SUBTOTAL_MISMATCH', params: { linesSum: '84.17', subtotal: '88.35' } }],
     lines: [
       {
         itemNo: CHECK_ITEM_NO,
@@ -87,28 +87,28 @@ test('owner recognizes an invoice, confirms one line, creates a product for the 
 
   // Open a new receipt and the recognition window.
   await page.goto('/');
-  await openFromMenu(page, 'Прихід');
-  await page.getByRole('button', { name: 'Нова накладна' }).click();
-  await page.getByRole('button', { name: 'Розпізнати накладну' }).click();
+  await openFromMenu(page, 'Receipts');
+  await page.getByRole('button', { name: 'New receipt' }).click();
+  await page.getByRole('button', { name: 'Recognise invoice' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Розпізнати накладну' });
-  await dialog.getByLabel(/Постачальник/).click();
+  const dialog = page.getByRole('dialog', { name: 'Recognise invoice' });
+  await dialog.getByLabel(/Supplier/).click();
   await page.getByRole('option', { name: supplier.name }).click();
-  await dialog.getByLabel(/Курс/).fill('41,50');
-  await dialog.getByLabel(/Доставка/).fill('20');
+  await dialog.getByLabel(/Rate/).fill('41,50');
+  await dialog.getByLabel(/Delivery/).fill('20');
   await dialog.locator('input[type="file"]').setInputFiles({
     name: 'invoice.png',
     mimeType: 'image/png',
     buffer: PNG_BYTES,
   });
-  await dialog.getByRole('button', { name: 'Розпізнати', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Recognise', exact: true }).click();
 
   // Two pending rows and the warning notification.
   await expect(page.getByRole('alert').filter({ hasText: WARNING_TEXT })).toBeVisible();
   const checkRow = page.getByRole('row').filter({ hasText: `Item No ${CHECK_ITEM_NO}` });
   const notFoundRow = page.getByRole('row').filter({ hasText: `Item No ${NOT_FOUND_ITEM_NO}` });
-  await expect(checkRow).toContainText('Перевірте');
-  await expect(notFoundRow).toContainText('Не знайдено');
+  await expect(checkRow).toContainText('Check');
+  await expect(notFoundRow).toContainText('Not found');
   expect(recognizeBody).not.toBeNull();
   const sent = recognizeBody as unknown as RecognizeInvoiceRequest;
   expect(sent.supplierId).toBe(supplier.id);
@@ -119,20 +119,20 @@ test('owner recognizes an invoice, confirms one line, creates a product for the 
   await expect(page.getByRole('alert').filter({ hasText: WARNING_TEXT })).toHaveCount(0);
 
   // Saving is blocked while rows wait.
-  await page.getByRole('button', { name: 'Зберегти чернетку' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByRole('alert').filter({ hasText: PENDING_MESSAGE })).toBeVisible();
 
   // Confirm the first row.
-  await checkRow.getByRole('button', { name: 'Підтвердити' }).click();
+  await checkRow.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByRole('row').filter({ hasText: `Item No ${CHECK_ITEM_NO}` })).toHaveCount(0);
 
   // Create a product for the second row; the name is prefilled.
-  await notFoundRow.getByRole('button', { name: 'Створити товар' }).click();
-  const productDialog = page.getByRole('dialog', { name: 'Новий товар' });
-  await expect(productDialog.getByLabel(/Назва/)).toHaveValue('Тримач Leather Stitched');
-  await productDialog.getByLabel(/Артикул/).fill(`E2E-IR-NEW-${unique}`);
-  await productDialog.getByLabel(/Роздрібна ціна/).fill('500');
-  await productDialog.getByRole('button', { name: 'Додати товар' }).click();
+  await notFoundRow.getByRole('button', { name: 'Create product' }).click();
+  const productDialog = page.getByRole('dialog', { name: 'New product' });
+  await expect(productDialog.getByLabel(/Name/)).toHaveValue('Тримач Leather Stitched');
+  await productDialog.getByLabel(/SKU/).fill(`E2E-IR-NEW-${unique}`);
+  await productDialog.getByLabel(/Retail price/).fill('500');
+  await productDialog.getByRole('button', { name: 'Add product' }).click();
   await expect(productDialog).toBeHidden();
   await expect(page.getByRole('row').filter({ hasText: `Item No ${NOT_FOUND_ITEM_NO}` })).toHaveCount(0);
 
@@ -140,11 +140,11 @@ test('owner recognizes an invoice, confirms one line, creates a product for the 
   const saveRequest = page.waitForRequest(
     (req) => req.url().includes('/api/receipts') && !req.url().includes('recognize') && req.method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Зберегти чернетку' }).click();
+  await page.getByRole('button', { name: 'Save draft' }).click();
   const saveBody = (await saveRequest).postDataJSON() as SaveReceiptRequest;
   const matchedItemNos = (saveBody.itemMatches ?? []).map((match) => match.itemNo).sort();
   expect(matchedItemNos).toEqual([CHECK_ITEM_NO, NOT_FOUND_ITEM_NO].sort());
-  await expect(page.getByRole('heading', { name: /Накладна №\d+/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Receipt #\d+/ })).toBeVisible();
 
   // The saved draft has two lines with the invoice prices.
   const list = await request.get('/api/receipts?status=DRAFT&pageSize=50');

@@ -1,7 +1,8 @@
 import type { StocktakeItem } from '@crm/shared';
 import { ScrollArea, Stack, Switch, Table, Text } from '@mantine/core';
 import { useState } from 'react';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import { formatDifference, lineDifference, lineDifferenceCost } from '../utils/stocktake';
 
 interface StocktakeReviewTableProps {
@@ -26,6 +27,8 @@ const needsAttention = (item: StocktakeItem): boolean => lineDifference(item) !=
 
 /** Step 2 of a stocktake: what the system expected next to what was counted. */
 export const StocktakeReviewTable = ({ items }: StocktakeReviewTableProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
   const [showAll, setShowAll] = useState(false);
 
   let shown = items;
@@ -36,24 +39,24 @@ export const StocktakeReviewTable = ({ items }: StocktakeReviewTableProps) => {
   return (
     <Stack>
       <Switch
-        label="Показати всі товари, не лише розбіжності"
+        label={t('stocktakes.showAllProducts')}
         checked={showAll}
         onChange={(event) => setShowAll(event.currentTarget.checked)}
       />
       {shown.length === 0 ? (
         <Text c="dimmed" ta="center" py="xl">
-          Розбіжностей немає: усе збігається з програмою
+          {t('stocktakes.noDifferences')}
         </Text>
       ) : (
         <ScrollArea type="auto">
           <Table striped verticalSpacing="xs" miw={640}>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Товар</Table.Th>
-                <Table.Th ta="right">За програмою</Table.Th>
-                <Table.Th ta="right">Пораховано</Table.Th>
-                <Table.Th ta="right">Різниця</Table.Th>
-                <Table.Th ta="right">Сума</Table.Th>
+                <Table.Th>{t('stocktakes.columnProduct')}</Table.Th>
+                <Table.Th ta="right">{t('stocktakes.columnExpected')}</Table.Th>
+                <Table.Th ta="right">{t('stocktakes.columnCountedShort')}</Table.Th>
+                <Table.Th ta="right">{t('stocktakes.columnDifference')}</Table.Th>
+                <Table.Th ta="right">{t('stocktakes.columnTotal')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -72,7 +75,7 @@ export const StocktakeReviewTable = ({ items }: StocktakeReviewTableProps) => {
                     <Table.Td ta="right">
                       {item.counted === null ? (
                         <Text span size="sm" c="orange">
-                          не пораховано
+                          {t('stocktakes.notCountedYet')}
                         </Text>
                       ) : (
                         item.counted

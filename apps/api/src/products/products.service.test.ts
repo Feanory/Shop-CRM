@@ -1,5 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectCoded } from '../test/expect-coded.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { ReceiptsService } from '../receipts/receipts.service.js';
 import { ProductsService } from './products.service.js';
@@ -111,17 +111,17 @@ describe('ProductsService', () => {
     prisma.product.findUnique.mockResolvedValue({ id: 1, stock: 1, purchasePrice: '30.00' });
     prisma.product.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.writeOff(1, { quantity: 2, reason: 'Брак' })).rejects.toThrow('Not enough stock: 1 left');
+    await expectCoded(() => service.writeOff(1, { quantity: 2, reason: 'Брак' }), 'NOT_ENOUGH_STOCK', { stock: 1 });
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
 
   it('writeOff: 404 for an unknown product', async () => {
     prisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(service.writeOff(1, { quantity: 1, reason: 'x' })).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.writeOff(1, { quantity: 1, reason: 'x' }), 'PRODUCT_NOT_FOUND', { id: 1 });
   });
 
-  it('inventory: sets the counted stock and logs the difference', async () => {
+  it('AC-22: inventory: sets the counted stock and logs the difference with the stored note "Інвентаризація"', async () => {
     prisma.product.findUnique.mockResolvedValue({ id: 1, stock: 5, purchasePrice: '30.00' });
     prisma.product.updateMany.mockResolvedValue({ count: 1 });
     prisma.product.findUniqueOrThrow.mockResolvedValue({ id: 1, stock: 3 });
@@ -146,7 +146,7 @@ describe('ProductsService', () => {
     prisma.product.findUnique.mockResolvedValue({ id: 1, stock: 5 });
     prisma.product.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.inventory(1, { actualStock: 3 })).rejects.toThrow('Stock changed');
+    await expectCoded(() => service.inventory(1, { actualStock: 3 }), 'STOCK_CHANGED_RETRY');
   });
 
   it('get: returns the product', async () => {
@@ -158,13 +158,13 @@ describe('ProductsService', () => {
   it('get: throws 404 when the product does not exist', async () => {
     prisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(service.get(1)).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.get(1), 'PRODUCT_NOT_FOUND', { id: 1 });
   });
 
   it('findByBarcode: throws 404 for an unknown barcode', async () => {
     prisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(service.findByBarcode('123')).rejects.toThrow('No product with barcode 123');
+    await expectCoded(() => service.findByBarcode('123'), 'BARCODE_NOT_FOUND', { barcode: '123' });
     expect(prisma.product.findUnique).toHaveBeenCalledWith({ where: { barcode: '123' } });
   });
 
@@ -220,7 +220,7 @@ describe('ProductsService', () => {
   it('update: 404 for an unknown product', async () => {
     prisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(service.update(1, { name: 'x' })).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.update(1, { name: 'x' }), 'PRODUCT_NOT_FOUND', { id: 1 });
     expect(prisma.product.update).not.toHaveBeenCalled();
   });
 

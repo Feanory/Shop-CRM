@@ -27,40 +27,40 @@ describe('ReceiptLinesTable', () => {
   it('shows a hint while the receipt is empty', () => {
     render(<ReceiptLinesTable lines={[]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
 
-    expect(screen.getByText(/Товарів ще немає/)).toBeInTheDocument();
+    expect(screen.getByText('No products yet. Scan a barcode or find a product by name.')).toBeInTheDocument();
   });
 
   it('shows the line total and the markup over the current retail price', () => {
     render(<Editable />);
 
     expect(screen.getByText('Мило')).toBeInTheDocument();
-    expect(screen.getByText(/60,00/)).toBeInTheDocument();
-    expect(screen.getByText('67%')).toBeInTheDocument();
+    expect(screen.getByText(/60\.00 UAH/)).toBeInTheDocument();
+    expect(screen.getByText('66.7%')).toBeInTheDocument();
   });
 
   it('recalculates when quantity, cost or retail price change', async () => {
     render(<Editable />);
 
-    const quantity = screen.getByLabelText('Кількість: Мило');
+    const quantity = screen.getByLabelText('Quantity: Мило');
     await userEvent.clear(quantity);
     await userEvent.type(quantity, '4');
-    expect(screen.getByText(/120,00/)).toBeInTheDocument();
+    expect(screen.getByText(/120\.00 UAH/)).toBeInTheDocument();
 
-    const cost = screen.getByLabelText('Ціна закупівлі: Мило');
+    const cost = screen.getByLabelText('Purchase price: Мило');
     await userEvent.clear(cost);
     await userEvent.type(cost, '25');
-    expect(screen.getByText(/100,00/)).toBeInTheDocument();
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText(/100\.00 UAH/)).toBeInTheDocument();
+    expect(screen.getByText('100.0%')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('Роздрібна ціна: Мило'), '75');
-    expect(screen.getByText('200%')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Retail price: Мило'), '75');
+    expect(screen.getByText('200.0%')).toBeInTheDocument();
   });
 
   it('removes a line', async () => {
     const onRemoveLine = vi.fn();
     render(<Editable onRemoveLine={onRemoveLine} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Прибрати: Мило' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Мило' }));
 
     expect(onRemoveLine).toHaveBeenCalledWith(1);
   });
@@ -68,22 +68,71 @@ describe('ReceiptLinesTable', () => {
   it('shows a posted receipt as text without inputs', () => {
     render(<ReceiptLinesTable lines={[soapLine]} readOnly onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
 
-    expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Прибрати: Мило' })).not.toBeInTheDocument();
-    expect(screen.getByText(/30,00/)).toBeInTheDocument();
-    expect(screen.getByText(/50,00/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Quantity: Мило')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove: Мило' })).not.toBeInTheDocument();
+    expect(screen.getByText(/30\.00 UAH/)).toBeInTheDocument();
+    expect(screen.getByText(/50\.00 UAH/)).toBeInTheDocument();
   });
 
   it('AC-20: marks a line taken from the supplier memory', () => {
     const fromMemory: ReceiptLine = { ...soapLine, fromMemory: true };
     render(<ReceiptLinesTable lines={[fromMemory]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
 
-    expect(screen.getByText("З пам'яті")).toBeInTheDocument();
+    expect(screen.getByText('From memory')).toBeInTheDocument();
   });
 
   it('shows no memory badge for an ordinary line', () => {
     render(<ReceiptLinesTable lines={[soapLine]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
 
-    expect(screen.queryByText("З пам'яті")).not.toBeInTheDocument();
+    expect(screen.queryByText('From memory')).not.toBeInTheDocument();
+  });
+
+  it('shows the column headers in English', () => {
+    render(<Editable />);
+
+    for (const header of ['Product', 'Stock', 'Qty', 'Purchase price, UAH', 'Total', 'Retail price, UAH', 'Markup']) {
+      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
+    }
+  });
+
+  it('shows no markup for a zero cost', () => {
+    const free: ReceiptLine = { ...soapLine, unitCost: 0 };
+    render(<ReceiptLinesTable lines={[free]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('renders the table in Ukrainian: headers, labels, money and markup', () => {
+    const fromMemory: ReceiptLine = { ...soapLine, fromMemory: true };
+    render(<ReceiptLinesTable lines={[fromMemory]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />, {
+      language: 'uk',
+    });
+
+    for (const header of ['Товар', 'Залишок', 'К-сть', 'Закупівля, грн', 'Сума', 'Роздрібна, грн', 'Націнка']) {
+      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText('Кількість: Мило')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ціна закупівлі: Мило')).toBeInTheDocument();
+    expect(screen.getByLabelText('Роздрібна ціна: Мило')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Прибрати: Мило' })).toBeInTheDocument();
+    expect(screen.getByText("З пам'яті")).toBeInTheDocument();
+    expect(screen.getByText(/60,00 грн/)).toBeInTheDocument();
+    expect(screen.getByText('66,7 %')).toBeInTheDocument();
+  });
+
+  it('shows the hint and a posted receipt in Ukrainian', () => {
+    const { unmount } = render(<ReceiptLinesTable lines={[]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />, {
+      language: 'uk',
+    });
+    expect(
+      screen.getByText('Товарів ще немає. Відскануйте штрихкод або знайдіть товар за назвою.'),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<ReceiptLinesTable lines={[soapLine]} readOnly onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />, {
+      language: 'uk',
+    });
+    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+    expect(screen.getByText(/50,00 грн/)).toBeInTheDocument();
   });
 });

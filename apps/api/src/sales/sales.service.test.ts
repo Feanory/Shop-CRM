@@ -1,10 +1,11 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SalesService } from './sales.service.js';
 import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 const soap = {
   id: 1,
@@ -129,8 +130,11 @@ describe('SalesService', () => {
       expect(data.total.toFixed(2)).toBe('90.00');
     });
 
-    it('rejects an amount and a percent discount together', async () => {
-      await expect(service.create({ ...dto, discount: 5, discountPercent: 5 }, 4)).rejects.toThrow(BadRequestException);
+    it('rejects an amount and a percent discount together with DISCOUNT_AMOUNT_AND_PERCENT', async () => {
+      await expectCoded(
+        () => service.create({ ...dto, discount: 5, discountPercent: 5 }, 4),
+        'DISCOUNT_AMOUNT_AND_PERCENT',
+      );
       expect(prisma.sale.create).not.toHaveBeenCalled();
     });
 
@@ -148,19 +152,18 @@ describe('SalesService', () => {
       });
     });
 
-    it('AC-25: rejects an archived product before writing anything', async () => {
+    it('rejects an archived product before writing anything', async () => {
       prisma.product.findMany.mockResolvedValue([{ ...soap, name: 'Мус Old', isActive: false }]);
 
-      await expect(service.create(dto, 4)).rejects.toThrow('Товар «Мус Old» в архіві');
+      await expectCoded(() => service.create(dto, 4), 'PRODUCT_ARCHIVED', { name: 'Мус Old' });
       expect(prisma.sale.create).not.toHaveBeenCalled();
       expect(prisma.product.updateMany).not.toHaveBeenCalled();
     });
 
-    it('AC-25: updateMany count 0 (archived between read and write) gives 400 «Товар «Soap» в архіві»', async () => {
+    it('updateMany count 0 (archived between read and write) gives PRODUCT_ARCHIVED for "Soap"', async () => {
       prisma.product.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.create(dto, 4)).rejects.toThrow(BadRequestException);
-      await expect(service.create(dto, 4)).rejects.toThrow('Товар «Soap» в архіві');
+      await expectCoded(() => service.create(dto, 4), 'PRODUCT_ARCHIVED', { name: 'Soap' });
       expect(fiscal.fiscalize).not.toHaveBeenCalled();
     });
 
@@ -402,13 +405,10 @@ describe('SalesService', () => {
       expect(detail.sellerName).toBeNull();
     });
 
-    it('throws 404 «Чек №N не знайдено» for an unknown sale', async () => {
+    it('throws SALE_NOT_FOUND (404) with the id for an unknown sale', async () => {
       prisma.sale.findUnique.mockResolvedValue(null);
 
-      const error = await service.get(5).catch((e: unknown) => e);
-
-      expect(error).toBeInstanceOf(NotFoundException);
-      expect((error as NotFoundException).message).toBe('Чек №5 не знайдено');
+      await expectCoded(() => service.get(5), 'SALE_NOT_FOUND', { id: 5 });
     });
   });
 });

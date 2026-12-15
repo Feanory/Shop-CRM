@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { GeminiError } from '../../report-questions/gemini-errors.js';
 import { parseRecognition } from './recognition-response.js';
 
-const MESSAGE = 'Не вдалося розпізнати накладну, спробуйте ще раз';
+const MESSAGE = 'Could not recognise the invoice, please try again';
 
 const stepsWith = (text: string) => [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text }] }];
 
@@ -32,6 +32,7 @@ const expectRejected = (steps: unknown[]) => {
   }
   expect(error).toBeInstanceOf(GeminiError);
   expect((error as GeminiError).kind).toBe('rejected');
+  expect((error as GeminiError).code).toBe('RECOGNITION_FAILED');
   expect((error as GeminiError).message).toBe(MESSAGE);
 };
 

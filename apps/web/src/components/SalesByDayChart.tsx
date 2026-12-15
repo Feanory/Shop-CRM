@@ -1,8 +1,8 @@
 import { BarChart } from '@mantine/charts';
 import { Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import type { DailySales } from '../types/reports';
-import { formatDay } from '../utils/date';
-import { formatMoney } from '../utils/money';
 
 interface SalesByDayChartProps {
   days: DailySales[];
@@ -12,10 +12,13 @@ interface SalesByDayChartProps {
 
 /** Revenue and gross profit per day as bars. Days without sales are not in the data. */
 export const SalesByDayChart = ({ days, showCost = true }: SalesByDayChartProps) => {
+  const { t } = useTranslation();
+  const { formatDay, formatMoney } = useFormat();
+
   if (days.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        За цей період продажів не було
+        {t('reports.noSales')}
       </Text>
     );
   }
@@ -27,9 +30,9 @@ export const SalesByDayChart = ({ days, showCost = true }: SalesByDayChartProps)
     receipts: day.receipts,
   }));
 
-  const series = [{ name: 'revenue', label: 'Виручка', color: 'grape.6' }];
+  const series = [{ name: 'revenue', label: t('reports.revenue'), color: 'grape.6' }];
   if (showCost) {
-    series.push({ name: 'profit', label: 'Прибуток', color: 'teal.6' });
+    series.push({ name: 'profit', label: t('reports.profit'), color: 'teal.6' });
   }
 
   return (
@@ -42,7 +45,7 @@ export const SalesByDayChart = ({ days, showCost = true }: SalesByDayChartProps)
       valueFormatter={(value) => formatMoney(value)}
       tickLine="y"
       gridAxis="y"
-      aria-label="Виручка по днях"
+      aria-label={t('reports.revenueByDay')}
     />
   );
 };

@@ -9,8 +9,9 @@ import {
   IconPackageExport,
   IconPackageImport,
 } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import type { NewProduct, StockOperation, StockOperationValues } from '../types/product';
-import { formatMoney } from '../utils/money';
 import { productToFormValues } from '../utils/productForm';
 import { MovementsTable } from './MovementsTable';
 import { ProductForm } from './ProductForm';
@@ -46,19 +47,6 @@ const Stat = ({ label, value, color }: StatProps) => (
   </Paper>
 );
 
-/**
- * Markup (націнка) over the purchase price: bought for 150, sold for 300 -> "100 %".
- * Unknown purchase price (0) gives "—". Display only, so float math is fine.
- */
-export const markupPercent = (product: Product): string => {
-  const purchase = Number(product.purchasePrice);
-  if (purchase <= 0) {
-    return '—';
-  }
-  const markup = ((Number(product.retailPrice) - purchase) / purchase) * 100;
-  return `${Math.round(markup)} %`;
-};
-
 const stockColor = (product: Product): string | undefined => {
   if (product.stock <= 0) {
     return 'red';
@@ -81,6 +69,9 @@ export const ProductCard = ({
   onArchiveToggle,
   showCost = true,
 }: ProductCardProps) => {
+  const { t } = useTranslation();
+  const { formatMoney, formatMarkup } = useFormat();
+
   const operationForm = (operation: StockOperation) => (
     <StockOperationForm
       key={`${operation}-${product.stock}`}
@@ -99,7 +90,7 @@ export const ProductCard = ({
             {product.category}
           </Badge>
         )}
-        {!product.isActive && <Badge color="gray">В архіві</Badge>}
+        {!product.isActive && <Badge color="gray">{t('products.card.archivedBadge')}</Badge>}
         <Text c="dimmed" ff="monospace">
           {product.sku}
           {product.barcode && ` · ${product.barcode}`}
@@ -107,39 +98,45 @@ export const ProductCard = ({
       </Group>
 
       <SimpleGrid cols={{ base: 2, sm: 4 }}>
-        <Stat label="Залишок" value={`${product.stock} шт.`} color={stockColor(product)} />
-        <Stat label="Роздріб" value={formatMoney(product.retailPrice)} />
-        {showCost && <Stat label="Закупівля" value={formatMoney(product.purchasePrice ?? 0)} />}
-        {showCost && <Stat label="Націнка" value={markupPercent(product)} />}
+        <Stat
+          label={t('products.card.stock')}
+          value={t('products.pcs', { quantity: product.stock })}
+          color={stockColor(product)}
+        />
+        <Stat label={t('products.card.retail')} value={formatMoney(product.retailPrice)} />
+        {showCost && <Stat label={t('products.card.cost')} value={formatMoney(product.purchasePrice ?? 0)} />}
+        {showCost && (
+          <Stat label={t('products.card.markup')} value={formatMarkup(product.retailPrice, product.purchasePrice)} />
+        )}
       </SimpleGrid>
 
       <Tabs defaultValue="edit" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="edit" leftSection={<IconEdit size={16} />}>
-            Дані
+            {t('products.card.details')}
           </Tabs.Tab>
           {showCost && (
             <Tabs.Tab value="receipt" leftSection={<IconPackageImport size={16} />}>
-              Прихід
+              {t('products.card.receive')}
             </Tabs.Tab>
           )}
           <Tabs.Tab value="writeOff" leftSection={<IconPackageExport size={16} />}>
-            Списання
+            {t('products.card.writeOff')}
           </Tabs.Tab>
           {showCost && (
             <Tabs.Tab value="inventory" leftSection={<IconClipboardCheck size={16} />}>
-              Інвентаризація
+              {t('products.card.stockCount')}
             </Tabs.Tab>
           )}
           <Tabs.Tab value="history" leftSection={<IconHistory size={16} />}>
-            Історія
+            {t('products.card.history')}
           </Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="edit" pt="md">
           <ProductForm
             initialValues={productToFormValues(product)}
-            submitLabel="Зберегти зміни"
+            submitLabel={t('products.card.saveChanges')}
             resetOnSuccess={false}
             brands={brands}
             categories={categories}
@@ -169,11 +166,11 @@ export const ProductCard = ({
       <Group justify="flex-end">
         {product.isActive ? (
           <Button variant="subtle" color="gray" leftSection={<IconArchive size={18} />} onClick={onArchiveToggle}>
-            В архів
+            {t('products.card.archive')}
           </Button>
         ) : (
           <Button variant="light" leftSection={<IconArchiveOff size={18} />} onClick={onArchiveToggle}>
-            Повернути з архіву
+            {t('products.card.restore')}
           </Button>
         )}
       </Group>

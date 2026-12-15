@@ -3,7 +3,7 @@ import { apiContext, loginPage } from './auth.js';
 import { E2E_OWNER, WEB_URL } from './stand.js';
 
 const BROWSER_DSN = 'https://crm@errors.invalid/1';
-const CRASH_TEXT = 'Щось пішло не так';
+const CRASH_TEXT = 'Something went wrong';
 
 const buildEnvelope = (dsn: string) => {
   const eventId = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
@@ -57,6 +57,6 @@ test('alerts webhook answers 404 for any secret when alerts are not configured',
 
 test('after owner login the till shows and the crash screen is not visible', async ({ page }) => {
   await loginPage(page, E2E_OWNER.login, E2E_OWNER.password);
-  await expect(page.getByRole('heading', { name: 'Каса' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Till' })).toBeVisible();
   await expect(page.getByText(CRASH_TEXT)).toHaveCount(0);
 });

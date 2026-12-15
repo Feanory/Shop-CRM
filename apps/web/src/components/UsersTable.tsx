@@ -1,6 +1,7 @@
 import type { UserSummary } from '@crm/shared';
 import { ActionIcon, Badge, Group, Menu, ScrollArea, Table, Text } from '@mantine/core';
 import { IconDotsVertical } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 
 interface UsersTableProps {
   users: UserSummary[];
@@ -20,10 +21,12 @@ export const UsersTable = ({
   onToggleActive,
   onDelete,
 }: UsersTableProps) => {
+  const { t } = useTranslation();
+
   if (users.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Користувачів немає
+        {t('users.empty')}
       </Text>
     );
   }
@@ -33,9 +36,9 @@ export const UsersTable = ({
       <Table striped highlightOnHover miw={600}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Ім'я</Table.Th>
-            <Table.Th>Логін</Table.Th>
-            <Table.Th>Роль</Table.Th>
+            <Table.Th>{t('users.name')}</Table.Th>
+            <Table.Th>{t('users.login')}</Table.Th>
+            <Table.Th>{t('users.role')}</Table.Th>
             <Table.Th />
           </Table.Tr>
         </Table.Thead>
@@ -49,7 +52,7 @@ export const UsersTable = ({
                     <Text fw={500}>{user.name}</Text>
                     {!user.isActive && (
                       <Badge color="red" variant="light">
-                        Вимкнений
+                        {t('users.disabled')}
                       </Badge>
                     )}
                   </Group>
@@ -57,26 +60,26 @@ export const UsersTable = ({
                 <Table.Td>{user.login}</Table.Td>
                 <Table.Td>
                   <Badge color={user.role === 'OWNER' ? 'grape' : 'gray'} variant="light">
-                    {user.role === 'OWNER' ? 'Власник' : 'Продавець'}
+                    {user.role === 'OWNER' ? t('users.owner') : t('users.seller')}
                   </Badge>
                 </Table.Td>
                 <Table.Td w={50}>
                   <Menu position="bottom-end" withinPortal>
                     <Menu.Target>
-                      <ActionIcon variant="subtle" color="gray" aria-label={`Дії: ${user.name}`}>
+                      <ActionIcon variant="subtle" color="gray" aria-label={t('users.actions', { name: user.name })}>
                         <IconDotsVertical size={18} />
                       </ActionIcon>
                     </Menu.Target>
                     <Menu.Dropdown>
-                      <Menu.Item onClick={() => onEdit(user)}>Редагувати</Menu.Item>
+                      <Menu.Item onClick={() => onEdit(user)}>{t('users.edit')}</Menu.Item>
                       <Menu.Item disabled={isSelf} onClick={() => onSetPassword(user)}>
-                        Новий пароль
+                        {t('users.newPassword')}
                       </Menu.Item>
                       <Menu.Item disabled={isSelf} onClick={() => onToggleActive(user)}>
-                        {user.isActive ? 'Вимкнути' : 'Увімкнути'}
+                        {user.isActive ? t('users.disable') : t('users.enable')}
                       </Menu.Item>
                       <Menu.Item color="red" disabled={isSelf} onClick={() => onDelete(user)}>
-                        Видалити
+                        {t('users.delete')}
                       </Menu.Item>
                     </Menu.Dropdown>
                   </Menu>

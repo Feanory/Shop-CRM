@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { expectCoded } from '../test/expect-coded.js';
 import { SalesController } from './sales.controller.js';
 import type { SaleReturnsService } from './sale-returns.service.js';
 import type { SalesService } from './sales.service.js';
@@ -38,11 +39,10 @@ describe('SalesController', () => {
     expect(service.list).toHaveBeenCalledWith(undefined);
   });
 
-  it.each(['2026-13-40', '01.12.2026', 'abc'])('AC-1: rejects date %j with 400 and does not query', (date) => {
+  it.each(['2026-13-40', '01.12.2026', 'abc'])('AC-1: rejects date %j with 400 and does not query', async (date) => {
     const { service, controller } = createController();
 
-    expect(() => controller.list(date)).toThrow(BadRequestException);
-    expect(() => controller.list(date)).toThrow('Дата має бути у форматі РРРР-ММ-ДД');
+    await expectCoded(() => controller.list(date), 'DATE_INVALID');
     expect(service.list).not.toHaveBeenCalled();
   });
 
@@ -71,7 +71,7 @@ describe('SalesController', () => {
 
   it('createReturn propagates service errors', async () => {
     const { saleReturns, controller } = createController();
-    const error = new BadRequestException('Виберіть хоча б одну позицію');
+    const error = new BadRequestException('Choose at least one line');
     saleReturns.create.mockRejectedValue(error);
 
     await expect(controller.createReturn(7, { items: [] }, user)).rejects.toBe(error);

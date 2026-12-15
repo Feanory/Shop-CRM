@@ -1,9 +1,10 @@
 import type { PaymentMethod } from '@crm/shared';
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { IconCash, IconCreditCard, IconPhone } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import type { CartDiscount } from '../types/cart';
 import { discountAmount, isDiscountValid } from '../utils/discount';
-import { formatMoney } from '../utils/money';
 import { DiscountInput } from './DiscountInput';
 
 interface CheckoutBarProps {
@@ -34,6 +35,8 @@ export const CheckoutBar = ({
   paying,
   onPay,
 }: CheckoutBarProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
   const discountValid = isDiscountValid(subtotal, discount);
   const discountSum = discountAmount(subtotal, discount);
   const hasDiscount = discountValid && discountSum > 0;
@@ -42,7 +45,7 @@ export const CheckoutBar = ({
 
   let discountError: string | undefined;
   if (!discountValid) {
-    discountError = 'Знижка більша за суму';
+    discountError = t('pos.checkout.discountTooBig');
   }
 
   return (
@@ -50,7 +53,7 @@ export const CheckoutBar = ({
       <TextInput
         w={{ base: '100%', sm: 280 }}
         leftSection={<IconPhone size={18} />}
-        placeholder="Телефон клієнта (необов'язково)"
+        placeholder={t('pos.checkout.phone')}
         value={phone}
         onChange={(event) => onPhoneChange(event.currentTarget.value)}
       />
@@ -58,12 +61,12 @@ export const CheckoutBar = ({
       <Stack gap={0} ml={{ sm: 'auto' }} align="flex-end">
         {hasDiscount && (
           <>
-            <Text c="dimmed">Сума: {formatMoney(subtotal)}</Text>
-            <Text c="red">Знижка: −{formatMoney(discountSum)}</Text>
+            <Text c="dimmed">{t('pos.checkout.subtotal', { sum: formatMoney(subtotal) })}</Text>
+            <Text c="red">{t('pos.checkout.discount', { sum: formatMoney(discountSum) })}</Text>
           </>
         )}
         <Text size="xl" fw={700}>
-          Разом: {formatMoney(total)}
+          {t('pos.checkout.total', { sum: formatMoney(total) })}
         </Text>
       </Stack>
       <Group grow w={{ base: '100%', sm: 'auto' }}>
@@ -75,7 +78,7 @@ export const CheckoutBar = ({
           loading={paying}
           onClick={() => onPay('CASH')}
         >
-          Готівка
+          {t('paymentMethod.CASH')}
         </Button>
         <Button
           size="md"
@@ -84,7 +87,7 @@ export const CheckoutBar = ({
           loading={paying}
           onClick={() => onPay('CARD')}
         >
-          Картка
+          {t('paymentMethod.CARD')}
         </Button>
       </Group>
     </Group>

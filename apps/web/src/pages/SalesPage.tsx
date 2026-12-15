@@ -7,6 +7,8 @@ import { createSaleReturn, getSale, getSales } from '../api/sales';
 import { ReturnForm } from '../components/ReturnForm';
 import { SaleCard } from '../components/SaleCard';
 import { SalesTable } from '../components/SalesTable';
+import { useTranslation } from 'react-i18next';
+import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
 import { todayIso } from '../utils/date';
 import { notifyError, notifySuccess } from '../utils/notify';
@@ -14,6 +16,8 @@ import { returnSuccessMessage } from '../utils/returnMessage';
 
 /** Sales of a day, and one sale's card where a return can be made. */
 export const SalesPage = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const [date, setDate] = useState(todayIso());
   const [saleNumber, setSaleNumber] = useState('');
   const [opened, setOpened] = useState<SaleDetail | null>(null);
@@ -65,7 +69,7 @@ export const SalesPage = () => {
       return false;
     }
     returnModal.close();
-    notifySuccess(returnSuccessMessage(saleReturn));
+    notifySuccess(returnSuccessMessage(saleReturn, language));
     try {
       setOpened(await getSale(opened.id));
     } catch (error) {
@@ -80,13 +84,13 @@ export const SalesPage = () => {
       <Stack>
         <Group>
           <Button variant="subtle" leftSection={<IconArrowLeft size={18} />} onClick={() => setOpened(null)}>
-            До списку
+            {t('sales.backToList')}
           </Button>
         </Group>
         <Paper withBorder p="md" radius="md">
           <SaleCard sale={opened} onReturn={returnModal.open} />
         </Paper>
-        <Modal opened={returnOpened} onClose={returnModal.close} title="Повернення" size="xl">
+        <Modal opened={returnOpened} onClose={returnModal.close} title={t('sales.returnAction')} size="xl">
           <ReturnForm sale={opened} onSubmit={handleReturn} />
         </Modal>
       </Stack>
@@ -95,17 +99,22 @@ export const SalesPage = () => {
 
   return (
     <Stack>
-      <Title order={2}>Продажі</Title>
+      <Title order={2}>{t('sales.title')}</Title>
       <Group align="flex-end" gap="sm">
-        <TextInput type="date" label="Дата" value={date} onChange={(event) => setDate(event.currentTarget.value)} />
         <TextInput
-          label="Номер чека"
+          type="date"
+          label={t('sales.date')}
+          value={date}
+          onChange={(event) => setDate(event.currentTarget.value)}
+        />
+        <TextInput
+          label={t('sales.saleNumber')}
           inputMode="numeric"
           value={saleNumber}
           onChange={handleNumberChange}
           onKeyDown={handleSearchKeyDown}
         />
-        <Button onClick={handleSearch}>Знайти</Button>
+        <Button onClick={handleSearch}>{t('sales.find')}</Button>
       </Group>
       <Paper withBorder p="md" radius="md" pos="relative" mih={160}>
         <LoadingOverlay visible={list.loading} overlayProps={{ blur: 1 }} />

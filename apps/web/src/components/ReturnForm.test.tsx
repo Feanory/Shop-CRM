@@ -1,7 +1,8 @@
 import type { SaleDetail, SaleDetailItem } from '@crm/shared';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { i18n } from '../i18n';
 import { render } from '../test/render';
 import { ReturnForm } from './ReturnForm';
 
@@ -40,17 +41,17 @@ const makeSale = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   ...overrides,
 });
 
-const confirmButton = () => screen.getByRole('button', { name: 'Підтвердити' });
+const confirmButton = () => screen.getByRole('button', { name: 'Confirm' });
 
 describe('ReturnForm', () => {
-  it('AC-9: "Повернути все" fills the maximums and shows the total 300,00', async () => {
+  it('AC-9: "Return all" fills the maximums and shows the total 300.00', async () => {
     render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
 
     expect(screen.getByLabelText(/Помада/)).toHaveValue('2');
     expect(screen.getByLabelText(/Крем/)).toHaveValue('1');
-    expect(screen.getByText(/300,00/)).toBeInTheDocument();
+    expect(screen.getByText(/300\.00/)).toBeInTheDocument();
     expect(confirmButton()).toBeEnabled();
   });
 
@@ -60,31 +61,31 @@ describe('ReturnForm', () => {
     await userEvent.clear(screen.getByLabelText(/Помада/));
     await userEvent.type(screen.getByLabelText(/Помада/), '1');
 
-    expect(screen.getByText(/100,00/)).toBeInTheDocument();
+    expect(screen.getByText(/100\.00/)).toBeInTheDocument();
   });
 
-  it('AC-9: "Повернути все" takes only what is left of a partly returned item', async () => {
+  it('AC-9: "Return all" takes only what is left of a partly returned item', async () => {
     const sale = makeSale({
       items: [makeItem({ id: 1, quantity: 3, returnedQuantity: 1, amount: '300.00' })],
     });
     render(<ReturnForm sale={sale} onSubmit={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
 
     expect(screen.getByLabelText(/Помада/)).toHaveValue('2');
-    expect(screen.getByText(/200,00/)).toBeInTheDocument();
+    expect(screen.getByText(/200\.00/)).toBeInTheDocument();
   });
 
   it('AC-9: shows the payment method as plain text', () => {
     render(<ReturnForm sale={makeSale({ paymentMethod: 'CARD' })} onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('Спосіб повернення: Картка')).toBeInTheDocument();
+    expect(screen.getByText('Refund method: Card')).toBeInTheDocument();
   });
 
   it('AC-9: shows cash for a cash sale', () => {
     render(<ReturnForm sale={makeSale({ paymentMethod: 'CASH' })} onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('Спосіб повернення: Готівка')).toBeInTheDocument();
+    expect(screen.getByText('Refund method: Cash')).toBeInTheDocument();
   });
 
   it('AC-10: a field does not accept more than the remaining quantity', async () => {
@@ -107,7 +108,7 @@ describe('ReturnForm', () => {
 
     expect(field).toHaveFocus();
     expect(field).toHaveValue('2');
-    expect(screen.getByText(/Разом до повернення/)).toHaveTextContent('200,00');
+    expect(screen.getByText(/Total to refund/)).toHaveTextContent('200.00');
   });
 
   it('AC-10: pressing Enter after an oversized entry sends at most the remaining quantity', async () => {
@@ -146,13 +147,13 @@ describe('ReturnForm', () => {
     expect(screen.getByLabelText(/Крем/)).toBeEnabled();
   });
 
-  it('AC-11: "Підтвердити" is disabled while every quantity is 0', async () => {
+  it('AC-11: "Confirm" is disabled while every quantity is 0', async () => {
     const onSubmit = vi.fn();
     render(<ReturnForm sale={makeSale()} onSubmit={onSubmit} />);
 
     expect(confirmButton()).toBeDisabled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
     expect(confirmButton()).toBeEnabled();
 
     await userEvent.clear(screen.getByLabelText(/Помада/));
@@ -165,7 +166,7 @@ describe('ReturnForm', () => {
 
   it('AC-18: the comment field is capped at 500 characters', async () => {
     render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />);
-    const comment = screen.getByLabelText(/Коментар/);
+    const comment = screen.getByLabelText(/Comment/);
 
     expect(comment).toHaveAttribute('maxlength', '500');
 
@@ -181,7 +182,7 @@ describe('ReturnForm', () => {
 
     await userEvent.clear(screen.getByLabelText(/Помада/));
     await userEvent.type(screen.getByLabelText(/Помада/), '1');
-    await userEvent.type(screen.getByLabelText(/Коментар/), 'брак');
+    await userEvent.type(screen.getByLabelText(/Comment/), 'брак');
     await userEvent.click(confirmButton());
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -195,7 +196,7 @@ describe('ReturnForm', () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
     render(<ReturnForm sale={makeSale()} onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
     await userEvent.click(confirmButton());
 
     const request = onSubmit.mock.calls[0][0];
@@ -216,13 +217,13 @@ describe('ReturnForm', () => {
     });
     render(<ReturnForm sale={sale} onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
     await userEvent.click(confirmButton());
 
     expect(onSubmit.mock.calls[0][0].items).toEqual([{ saleItemId: 2, quantity: 1 }]);
   });
 
-  it('"Підтвердити" is disabled while the request is running', async () => {
+  it('"Confirm" is disabled while the request is running', async () => {
     let finish: (ok: boolean) => void = () => undefined;
     const onSubmit = vi.fn().mockReturnValue(
       new Promise<boolean>((resolve) => {
@@ -231,10 +232,64 @@ describe('ReturnForm', () => {
     );
     render(<ReturnForm sale={makeSale()} onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return all' }));
     await userEvent.click(confirmButton());
 
     expect(confirmButton()).toBeDisabled();
     finish(true);
+  });
+
+  it('AC-9: shows the English labels, the remaining quantity and the total', () => {
+    const sale = makeSale({
+      items: [makeItem({ id: 1, productName: 'Помада', quantity: 3, returnedQuantity: 1 })],
+    });
+    render(<ReturnForm sale={sale} onSubmit={vi.fn()} />);
+
+    expect(screen.getByLabelText('Помада (max. 2)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Comment')).toBeInTheDocument();
+    expect(screen.getByText('Total to refund: 0.00 UAH')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Return all' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+  });
+
+  it('shows the Ukrainian texts', async () => {
+    render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />, { language: 'uk' });
+
+    expect(screen.getByLabelText('Помада (макс. 2)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Коментар')).toBeInTheDocument();
+    expect(screen.getByText('Спосіб повернення: Картка')).toBeInTheDocument();
+    expect(screen.getByText('Разом до повернення: 0,00 грн')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Повернути все' }));
+
+    expect(screen.getByText('Разом до повернення: 300,00 грн')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Підтвердити' })).toBeEnabled();
+  });
+
+  it('typed quantities and comment survive a language switch', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true);
+    render(<ReturnForm sale={makeSale()} onSubmit={onSubmit} />);
+
+    await userEvent.clear(screen.getByLabelText(/Помада/));
+    await userEvent.type(screen.getByLabelText(/Помада/), '1');
+    await userEvent.type(screen.getByLabelText('Comment'), 'брак');
+
+    await act(async () => {
+      await i18n.changeLanguage('uk');
+    });
+
+    expect(screen.getByLabelText('Помада (макс. 2)')).toHaveValue('1');
+    expect(screen.getByLabelText('Коментар')).toHaveValue('брак');
+    expect(screen.getByText('Разом до повернення: 100,00 грн')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }));
+    expect(onSubmit).toHaveBeenCalledWith({ items: [{ saleItemId: 1, quantity: 1 }], comment: 'брак' });
+  });
+
+  it.each(['{{x}}', '$t(a)', 'A & <b>'])('keeps the product name "%s" literal in the label', (name) => {
+    const sale = makeSale({ items: [makeItem({ id: 1, productName: name, quantity: 2 })] });
+    render(<ReturnForm sale={sale} onSubmit={vi.fn()} />);
+
+    expect(screen.getByLabelText(`${name} (max. 2)`)).toBeInTheDocument();
   });
 });

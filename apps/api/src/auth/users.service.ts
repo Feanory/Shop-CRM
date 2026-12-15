@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
@@ -12,14 +13,6 @@ const SUMMARY_SELECT = {
   isActive: true,
   createdAt: true,
 } as const;
-
-const MSG_LOGIN_TAKEN = 'Логін уже зайнятий';
-const MSG_NAME_TAKEN = "Ім'я вже зайняте";
-const MSG_NOT_FOUND = 'Користувача не знайдено';
-const MSG_SELF_ACTION = 'Не можна вимкнути, видалити чи понизити себе';
-const MSG_SELF_PASSWORD = 'Свій пароль змінюйте через «Змінити пароль»';
-const MSG_HAS_HISTORY = 'Користувач має продажі або повернення, вимкніть його замість видалення';
-const MSG_WRONG_PASSWORD = 'Поточний пароль невірний';
 
 const errorCode = (error: unknown): string | undefined => {
   if (typeof error === 'object' && error !== null && 'code' in error) {
@@ -89,7 +82,7 @@ export class UsersService {
   async update(actorId: number, id: number, body: unknown) {
     const input = parseUpdateUser(body);
     if (id === actorId && (input.isActive === false || input.role === 'SELLER')) {
-      throw new ConflictException(MSG_SELF_ACTION);
+      throw new CodedException('SELF_ACTION_FORBIDDEN');
     }
     const data: { name?: string; nameKey?: string; role?: 'OWNER' | 'SELLER'; isActive?: boolean } = {};
     if (input.name !== undefined) {
@@ -118,7 +111,7 @@ export class UsersService {
     const record = asRecord(body);
     const password = parsePassword(record.password);
     if (id === actorId) {
-      throw new ConflictException(MSG_SELF_PASSWORD);
+      throw new CodedException('OWN_PASSWORD_VIA_PROFILE');
     }
     const passwordHash = await hashPassword(password);
     try {
@@ -132,18 +125,18 @@ export class UsersService {
 
   async remove(actorId: number, id: number) {
     if (id === actorId) {
-      throw new ConflictException(MSG_SELF_ACTION);
+      throw new CodedException('SELF_ACTION_FORBIDDEN');
     }
     const sales = await this.prisma.sale.count({ where: { userId: id } });
     const returns = await this.prisma.saleReturn.count({ where: { userId: id } });
     if (sales + returns > 0) {
-      throw new ConflictException(MSG_HAS_HISTORY);
+      throw new CodedException('USER_HAS_HISTORY');
     }
     try {
       await this.prisma.user.delete({ where: { id } });
     } catch (error) {
       if (errorCode(error) === 'P2003') {
-        throw new ConflictException(MSG_HAS_HISTORY);
+        throw new CodedException('USER_HAS_HISTORY');
       }
       throw this.mapError(error);
     }
@@ -156,7 +149,7 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
     const current = record.currentPassword;
     if (!user || typeof current !== 'string' || !(await verifyPassword(current, user.passwordHash))) {
-      throw new BadRequestException(MSG_WRONG_PASSWORD);
+      throw new CodedException('WRONG_CURRENT_PASSWORD');
     }
     const passwordHash = await hashPassword(newPassword);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash }, select: { id: true } });
@@ -167,15 +160,15 @@ export class UsersService {
   private mapError(error: unknown): unknown {
     const code = errorCode(error);
     if (code === 'P2025') {
-      return new NotFoundException(MSG_NOT_FOUND);
+      return new CodedException('USER_NOT_FOUND');
     }
     if (code === 'P2002') {
       const targets = uniqueTargets(error);
       if (hasTarget(targets, 'login')) {
-        return new ConflictException(MSG_LOGIN_TAKEN);
+        return new CodedException('LOGIN_TAKEN');
       }
       if (hasTarget(targets, 'nameKey')) {
-        return new ConflictException(MSG_NAME_TAKEN);
+        return new CodedException('NAME_TAKEN');
       }
     }
     return error;

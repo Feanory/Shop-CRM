@@ -14,14 +14,17 @@ import {
 import type { CurrentUser } from '@crm/shared';
 import { useEffect, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import { useTranslation } from 'react-i18next';
 import { changeOwnPassword, getMe, logout } from './api/auth';
 import { setUnauthorizedHandler } from './api/request';
 import { CurrentUserProvider } from './auth/CurrentUserContext';
 import { AppNav, type NavItem } from './components/AppNav';
 import { ChangePasswordForm } from './components/ChangePasswordForm';
 import { ErrorFallback } from './components/ErrorFallback';
+import { LanguageSwitch } from './components/LanguageSwitch';
 import { UserMenu } from './components/UserMenu';
 import { captureRenderError, setTrackedUser } from './errors/errorTracking';
+import { useLanguage } from './hooks/useLanguage';
 import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -35,17 +38,19 @@ import { notifyError, notifySuccess } from './utils/notify';
 
 type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports' | 'users';
 
-type AppNavItem = NavItem<PageId> & { ownerOnly?: boolean };
+type NavLabelKey = `nav.${PageId}`;
+
+type AppNavItem = Omit<NavItem<PageId>, 'label'> & { labelKey: NavLabelKey; ownerOnly?: boolean };
 
 const navItems: AppNavItem[] = [
-  { id: 'pos', label: 'Каса', icon: <IconCash size={20} /> },
-  { id: 'sales', label: 'Продажі', icon: <IconReceipt size={20} /> },
-  { id: 'products', label: 'Товари', icon: <IconPackage size={20} /> },
-  { id: 'receipts', label: 'Прихід', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
-  { id: 'stocktakes', label: 'Ревізія', icon: <IconClipboardCheck size={20} />, ownerOnly: true },
-  { id: 'suppliers', label: 'Постачальники', icon: <IconTruck size={20} /> },
-  { id: 'reports', label: 'Звіти', icon: <IconChartBar size={20} /> },
-  { id: 'users', label: 'Користувачі', icon: <IconUsers size={20} />, ownerOnly: true },
+  { id: 'pos', labelKey: 'nav.pos', icon: <IconCash size={20} /> },
+  { id: 'sales', labelKey: 'nav.sales', icon: <IconReceipt size={20} /> },
+  { id: 'products', labelKey: 'nav.products', icon: <IconPackage size={20} /> },
+  { id: 'receipts', labelKey: 'nav.receipts', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
+  { id: 'stocktakes', labelKey: 'nav.stocktakes', icon: <IconClipboardCheck size={20} />, ownerOnly: true },
+  { id: 'suppliers', labelKey: 'nav.suppliers', icon: <IconTruck size={20} /> },
+  { id: 'reports', labelKey: 'nav.reports', icon: <IconChartBar size={20} /> },
+  { id: 'users', labelKey: 'nav.users', icon: <IconUsers size={20} />, ownerOnly: true },
 ];
 
 type ShellProps = {
@@ -55,6 +60,8 @@ type ShellProps = {
 
 /** Layout: header, side menu (a burger on phones) and the current page. */
 const Shell = ({ user, onLoggedOut }: ShellProps) => {
+  const { t } = useTranslation();
+  const { language, changeLanguage } = useLanguage();
   const [page, setPage] = useState<PageId>('pos');
   const [menuOpened, menu] = useDisclosure();
   const [passwordOpened, passwordModal] = useDisclosure();
@@ -75,12 +82,14 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
       notifyError(error);
       return false;
     }
-    notifySuccess('Пароль змінено');
+    notifySuccess(t('shell.passwordChanged'));
     passwordModal.close();
     return true;
   };
 
-  const visibleNavItems = navItems.filter((item) => !item.ownerOnly || user.role === 'OWNER');
+  const visibleNavItems = navItems
+    .filter((item) => !item.ownerOnly || user.role === 'OWNER')
+    .map((item) => ({ id: item.id, icon: item.icon, label: t(item.labelKey) }));
 
   const openPage = (id: PageId) => {
     setPage(id);
@@ -94,11 +103,14 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
       padding="md"
     >
       <AppShell.Header>
-        <Group h="100%" px="md">
-          <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label="Меню" />
+        <Group h="100%" px="md" wrap="nowrap">
+          <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label={t('shell.menu')} />
           <IconBuildingStore />
-          <Title order={4}>Магазин косметики</Title>
-          <Group ml="auto">
+          <Title order={4} lineClamp={1} visibleFrom="sm">
+            {t('app.title')}
+          </Title>
+          <Group ml="auto" gap="xs" wrap="nowrap">
+            <LanguageSwitch value={language} onChange={changeLanguage} />
             <UserMenu name={user.name} onChangePassword={passwordModal.open} onLogout={handleLogout} />
           </Group>
         </Group>
@@ -113,7 +125,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
           key={page}
           onError={(error) => captureRenderError(error, page)}
           fallbackRender={({ resetErrorBoundary }) => (
-            <ErrorFallback actionLabel="Відкрити знову" onAction={resetErrorBoundary} />
+            <ErrorFallback actionLabel={t('shell.reopen')} onAction={resetErrorBoundary} />
           )}
         >
           {page === 'pos' && <PosPage />}
@@ -127,7 +139,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
         </ErrorBoundary>
       </AppShell.Main>
 
-      <Modal opened={passwordOpened} onClose={passwordModal.close} title="Змінити пароль">
+      <Modal opened={passwordOpened} onClose={passwordModal.close} title={t('shell.changePassword')}>
         <ChangePasswordForm onSubmit={handleChangePassword} />
       </Modal>
     </AppShell>
@@ -183,11 +195,17 @@ const AppContent = () => {
 };
 
 /** Root boundary: a crash outside the page content (shell, login) offers a full reload. */
-export const App = () => (
-  <ErrorBoundary
-    onError={(error) => captureRenderError(error, 'app')}
-    fallbackRender={() => <ErrorFallback actionLabel="Оновити сторінку" onAction={() => window.location.reload()} />}
-  >
-    <AppContent />
-  </ErrorBoundary>
-);
+export const App = () => {
+  const { t } = useTranslation();
+
+  return (
+    <ErrorBoundary
+      onError={(error) => captureRenderError(error, 'app')}
+      fallbackRender={() => (
+        <ErrorFallback actionLabel={t('shell.reloadPage')} onAction={() => window.location.reload()} />
+      )}
+    >
+      <AppContent />
+    </ErrorBoundary>
+  );
+};

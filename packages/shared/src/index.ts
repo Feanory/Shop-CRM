@@ -1,5 +1,14 @@
-// Types shared between API, web and MCP server.
+// Types shared between API, web and MCP server. Types only: the API runs this package's .ts files
+// directly in Node, where `./x.js` imports do not resolve. Runtime code gets its own entry in
+// package.json `exports` (e.g. `@crm/shared/system-notes`).
 // Money values come over JSON as strings (Prisma Decimal) — convert with Number() only for display.
+
+import type { ApiErrorInfo } from './api-errors.js';
+
+export type * from './api-errors.js';
+export type { SystemNote, WriteOffReason } from './system-notes.js';
+
+export type Language = 'en' | 'uk';
 
 export type PaymentMethod = 'CASH' | 'CARD';
 export type FiscalStatus = 'PENDING' | 'FISCALIZED' | 'FAILED' | 'SKIPPED';
@@ -273,14 +282,23 @@ export interface RecognizedLine {
   candidates: Product[];
 }
 
+/** A warning about the recognised invoice; the web turns it into text in the current language. */
+export type InvoiceWarning =
+  | { code: 'SUBTOTAL_MISMATCH'; params: { linesSum: string; subtotal: string } }
+  | { code: 'EXTRAS_NOT_INCLUDED'; params: { tax: string | null; orderDiscount: string | null } }
+  | { code: 'DELIVERY_NOT_DISTRIBUTED'; params: { delivery: string } };
+
 /** Answer of POST /api/receipts/recognize. */
 export interface RecognizeInvoiceResponse {
   invoiceNumber: string | null;
-  note: string;
+  /** Rate with 2 to 4 decimals, "." as the separator. */
+  rate: string;
+  /** Delivery with 2 decimals. */
+  delivery: string;
   brand: string | null;
   linesSubtotal: string;
   expectedTotal: string;
-  warnings: string[];
+  warnings: InvoiceWarning[];
   lines: RecognizedLine[];
 }
 
@@ -445,6 +463,8 @@ export interface AskQuestionRequest {
   question: string;
   history?: QuestionTurn[];
   explainOrderList?: boolean;
+  /** Language of the answer; the server uses 'en' when missing. */
+  language?: Language;
 }
 
 /** Answer of POST /api/report-questions: exactly one of answer and error is not null. */
@@ -452,5 +472,5 @@ export interface AskQuestionResponse {
   answer: string | null;
   /** The last order list the model asked for; null in explain mode. */
   orderList: OrderList | null;
-  error: string | null;
+  error: ApiErrorInfo | null;
 }

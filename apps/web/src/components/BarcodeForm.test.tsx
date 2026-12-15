@@ -8,7 +8,7 @@ describe('BarcodeForm', () => {
   it('sends the trimmed code on Enter and clears the input', async () => {
     const onScan = vi.fn();
     render(<BarcodeForm onScan={onScan} />);
-    const input = screen.getByPlaceholderText(/штрихкод/i);
+    const input = screen.getByPlaceholderText(/barcode/i);
 
     await userEvent.type(input, ' 4820000000001 {Enter}');
 
@@ -20,7 +20,7 @@ describe('BarcodeForm', () => {
     const onScan = vi.fn();
     render(<BarcodeForm onScan={onScan} />);
 
-    await userEvent.type(screen.getByPlaceholderText(/штрихкод/i), '   {Enter}');
+    await userEvent.type(screen.getByPlaceholderText(/barcode/i), '   {Enter}');
 
     expect(onScan).not.toHaveBeenCalled();
   });
@@ -28,6 +28,18 @@ describe('BarcodeForm', () => {
   it('is focused on start, ready for the scanner', () => {
     render(<BarcodeForm onScan={() => {}} />);
 
-    expect(screen.getByPlaceholderText(/штрихкод/i)).toHaveFocus();
+    expect(screen.getByPlaceholderText(/barcode/i)).toHaveFocus();
+  });
+
+  it('AC-3: shows the placeholder in English', () => {
+    render(<BarcodeForm onScan={() => {}} />);
+
+    expect(screen.getByPlaceholderText('Scan a barcode or type it in')).toBeInTheDocument();
+  });
+
+  it('AC-3: shows the placeholder in Ukrainian', () => {
+    render(<BarcodeForm onScan={() => {}} />, { language: 'uk' });
+
+    expect(screen.getByPlaceholderText('Скануйте штрихкод або введіть вручну')).toBeInTheDocument();
   });
 });

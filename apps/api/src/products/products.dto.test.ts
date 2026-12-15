@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { ValidationPipe } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { createValidationPipe } from '../common/validation-errors.js';
 import {
   CreateProductDto,
   CreateReceiptDto,
@@ -106,7 +106,7 @@ describe('CreateProductDto invoiceLine', () => {
   });
 
   it('AC-26: UpdateProductDto does not accept invoiceLine: the whitelist drops it', async () => {
-    const pipe = new ValidationPipe({ whitelist: true, transform: true });
+    const pipe = createValidationPipe();
 
     const result = await pipe.transform(
       { name: 'New', invoiceLine: { type: 'Hand Sanitizer', scent: 'Mahogany' } },
@@ -118,7 +118,7 @@ describe('CreateProductDto invoiceLine', () => {
   });
 
   it('AC-26: CreateProductDto keeps invoiceLine through the whitelist pipe', async () => {
-    const pipe = new ValidationPipe({ whitelist: true, transform: true });
+    const pipe = createValidationPipe();
 
     const result = await pipe.transform(
       { ...base, invoiceLine: { type: 'Hand Sanitizer', scent: 'Mahogany' } },

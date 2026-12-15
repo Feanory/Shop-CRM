@@ -1,7 +1,8 @@
 import type { UserSummary } from '@crm/shared';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { i18n } from '../i18n';
 import { render } from '../test/render';
 import { UsersTable } from './UsersTable';
 
@@ -28,9 +29,22 @@ const renderTable = (users: UserSummary[], currentUserId = 1) => {
   return handlers;
 };
 
-/** Opens the row menu: the trigger button has aria-label "Дії: <name>". */
+const renderTableIn = (language: 'en' | 'uk', users: UserSummary[]) =>
+  render(
+    <UsersTable
+      users={users}
+      currentUserId={1}
+      onEdit={vi.fn()}
+      onSetPassword={vi.fn()}
+      onToggleActive={vi.fn()}
+      onDelete={vi.fn()}
+    />,
+    { language },
+  );
+
+/** Opens the row menu: the trigger button has aria-label "Actions: <name>". */
 const openMenu = async (name: string) => {
-  await userEvent.click(screen.getByRole('button', { name: `Дії: ${name}` }));
+  await userEvent.click(screen.getByRole('button', { name: `Actions: ${name}` }));
 };
 
 describe('UsersTable', () => {
@@ -40,9 +54,26 @@ describe('UsersTable', () => {
     expect(screen.getByText('Іван')).toBeInTheDocument();
     expect(screen.getByText('ivan')).toBeInTheDocument();
     expect(screen.getByText('owner')).toBeInTheDocument();
-    expect(screen.getAllByText('Продавець')).toHaveLength(2);
-    expect(screen.getAllByText('Власник').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Вимкнений')).toHaveLength(1);
+    expect(screen.getAllByText('Seller')).toHaveLength(2);
+    expect(screen.getAllByText('Owner')).toHaveLength(1);
+    expect(screen.getAllByText('Disabled')).toHaveLength(1);
+    expect(screen.queryByText('Продавець')).not.toBeInTheDocument();
+    expect(screen.queryByText('Вимкнений')).not.toBeInTheDocument();
+  });
+
+  it('has the columns Name, Login, Role', () => {
+    renderTable([owner, makeUser()]);
+
+    for (const label of ['Name', 'Login', 'Role']) {
+      expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('shows a hint when there are no users', () => {
+    renderTable([]);
+
+    expect(screen.getByText('No users')).toBeInTheDocument();
+    expect(screen.queryByText('Користувачів немає')).not.toBeInTheDocument();
   });
 
   it('AC-24a: Edit calls onEdit with the user', async () => {
@@ -50,7 +81,7 @@ describe('UsersTable', () => {
     const handlers = renderTable([owner, ivan]);
 
     await openMenu('Іван');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Редагувати' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
     expect(handlers.onEdit).toHaveBeenCalledWith(ivan);
   });
@@ -60,7 +91,7 @@ describe('UsersTable', () => {
     const handlers = renderTable([owner, ivan]);
 
     await openMenu('Іван');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Новий пароль' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'New password' }));
 
     expect(handlers.onSetPassword).toHaveBeenCalledWith(ivan);
   });
@@ -71,7 +102,7 @@ describe('UsersTable', () => {
     const handlers = renderTable([owner, ivan, olena]);
 
     await openMenu('Іван');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Вимкнути' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Disable' }));
     expect(handlers.onToggleActive).toHaveBeenCalledWith(ivan);
   });
 
@@ -80,8 +111,8 @@ describe('UsersTable', () => {
     const handlers = renderTable([owner, olena]);
 
     await openMenu('Олена');
-    expect(screen.queryByRole('menuitem', { name: 'Вимкнути' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Увімкнути' }));
+    expect(screen.queryByRole('menuitem', { name: 'Disable' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Enable' }));
 
     expect(handlers.onToggleActive).toHaveBeenCalledWith(olena);
   });
@@ -91,7 +122,7 @@ describe('UsersTable', () => {
     const handlers = renderTable([owner, ivan]);
 
     await openMenu('Іван');
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(handlers.onDelete).toHaveBeenCalledWith(ivan);
   });
@@ -101,12 +132,12 @@ describe('UsersTable', () => {
 
     await openMenu('Власник');
 
-    expect(screen.getByRole('menuitem', { name: 'Редагувати' })).toBeEnabled();
-    expect(screen.getByRole('menuitem', { name: 'Вимкнути' })).toBeDisabled();
-    expect(screen.getByRole('menuitem', { name: 'Видалити' })).toBeDisabled();
-    expect(screen.getByRole('menuitem', { name: 'Новий пароль' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Disable' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'New password' })).toBeDisabled();
 
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Видалити' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(handlers.onDelete).not.toHaveBeenCalled();
   });
 
@@ -116,8 +147,57 @@ describe('UsersTable', () => {
     await openMenu('Іван');
     const menu = screen.getByRole('menu');
 
-    for (const name of ['Редагувати', 'Новий пароль', 'Вимкнути', 'Видалити']) {
+    for (const name of ['Edit', 'New password', 'Disable', 'Delete']) {
       expect(within(menu).getByRole('menuitem', { name })).toBeEnabled();
     }
+  });
+
+  it('renders in Ukrainian', async () => {
+    const olena = makeUser({ id: 3, name: 'Олена', login: 'olena', isActive: false });
+    renderTableIn('uk', [owner, makeUser(), olena]);
+
+    for (const label of ["Ім'я", 'Логін', 'Роль']) {
+      expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getAllByText('Продавець')).toHaveLength(2);
+    expect(screen.getAllByText('Власник').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Вимкнений')).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Дії: Іван' }));
+    const menu = screen.getByRole('menu');
+    for (const name of ['Редагувати', 'Новий пароль', 'Вимкнути', 'Видалити']) {
+      expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('shows Enable in Ukrainian for a disabled user', async () => {
+    renderTableIn('uk', [owner, makeUser({ id: 3, name: 'Олена', login: 'olena', isActive: false })]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Дії: Олена' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Увімкнути' })).toBeInTheDocument();
+  });
+
+  it('says there are no users in Ukrainian', () => {
+    renderTableIn('uk', []);
+
+    expect(screen.getByText('Користувачів немає')).toBeInTheDocument();
+  });
+
+  it('follows a language switch', async () => {
+    renderTable([owner, makeUser()]);
+    expect(screen.getAllByText('Seller')).toHaveLength(1);
+
+    await act(() => i18n.changeLanguage('uk'));
+
+    expect(screen.getAllByText('Продавець')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Дії: Іван' })).toBeInTheDocument();
+  });
+
+  it('shows names as stored', () => {
+    renderTable([owner, makeUser({ name: '{{x}} $t(common.cancel)' })]);
+
+    expect(screen.getByText('{{x}} $t(common.cancel)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions: {{x}} $t(common.cancel)' })).toBeInTheDocument();
   });
 });

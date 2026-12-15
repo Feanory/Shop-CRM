@@ -1,8 +1,11 @@
-import type { MovementType } from '@crm/shared';
+import type { Language, MovementType } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
-import { formatDateTime } from '../utils/date';
-import { formatMoney } from '../utils/money';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { formatQuantityChange, movementTypeInfo } from '../utils/movementType';
+import { systemNoteText } from '../utils/systemNote';
 
 /** The fields this table needs; fits both product history and the movements journal. */
 export interface MovementRow {
@@ -17,14 +20,16 @@ export interface MovementRow {
 }
 
 /** Comment cell text: sale reference first, then the note. */
-const movementComment = (movement: MovementRow): string => {
+const movementComment = (movement: MovementRow, language: Language, t: TFunction): string => {
+  const note = systemNoteText(movement.note, movement.type, language);
   if (movement.saleId) {
-    if (movement.note) {
-      return `Чек №${movement.saleId} · ${movement.note}`;
+    const saleRef = t('movements.saleRef', { id: movement.saleId });
+    if (note) {
+      return `${saleRef} · ${note}`;
     }
-    return `Чек №${movement.saleId}`;
+    return saleRef;
   }
-  return movement.note ?? '';
+  return note;
 };
 
 interface MovementsTableProps {
@@ -43,10 +48,14 @@ export const MovementsTable = ({
   maxHeight = 400,
   showCost = true,
 }: MovementsTableProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatDateTime, formatMoney } = useFormat();
+
   if (movements.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="lg">
-        Рухів немає
+        {t('movements.empty')}
       </Text>
     );
   }
@@ -56,17 +65,17 @@ export const MovementsTable = ({
       <Table striped stickyHeader>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Дата</Table.Th>
-            {withProduct && <Table.Th>Товар</Table.Th>}
-            <Table.Th>Операція</Table.Th>
-            <Table.Th ta="right">Кількість</Table.Th>
-            {showCost && <Table.Th ta="right">Собівартість</Table.Th>}
-            <Table.Th>Коментар</Table.Th>
+            <Table.Th>{t('movements.date')}</Table.Th>
+            {withProduct && <Table.Th>{t('movements.product')}</Table.Th>}
+            <Table.Th>{t('movements.operation')}</Table.Th>
+            <Table.Th ta="right">{t('movements.quantity')}</Table.Th>
+            {showCost && <Table.Th ta="right">{t('movements.cost')}</Table.Th>}
+            <Table.Th>{t('movements.comment')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
           {movements.map((movement) => {
-            const info = movementTypeInfo(movement.type);
+            const info = movementTypeInfo(movement.type, language);
             return (
               <Table.Tr key={movement.id}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(movement.createdAt)}</Table.Td>
@@ -93,7 +102,7 @@ export const MovementsTable = ({
                       : formatMoney(movement.unitCost)}
                   </Table.Td>
                 )}
-                <Table.Td c="dimmed">{movementComment(movement)}</Table.Td>
+                <Table.Td c="dimmed">{movementComment(movement, language, t)}</Table.Td>
               </Table.Tr>
             );
           })}

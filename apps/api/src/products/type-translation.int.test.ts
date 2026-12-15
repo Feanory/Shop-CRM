@@ -1,5 +1,5 @@
-import { ValidationPipe } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createValidationPipe } from '../common/validation-errors.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
@@ -80,7 +80,7 @@ describe('Type translation memory (PostgreSQL)', () => {
 
   it('AC-26: PATCH with invoiceLine ignores the field: the whitelist drops it and nothing is remembered', async () => {
     const created = await products.create(newProduct('Санітайзер Mahogany Teakwood'));
-    const pipe = new ValidationPipe({ whitelist: true, transform: true });
+    const pipe = createValidationPipe();
 
     const dto = (await pipe.transform(
       { name: 'Санітайзер Mahogany Teakwood 2', invoiceLine: line },

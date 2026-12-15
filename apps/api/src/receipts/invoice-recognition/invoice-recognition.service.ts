@@ -1,12 +1,12 @@
-import { HttpException, Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { RecognizeInvoiceFile, RecognizeInvoiceResponse } from '@crm/shared';
 import { Prisma, type Product } from '../../generated/prisma/client.js';
-import { GEMINI_MESSAGES, GeminiError } from '../../report-questions/gemini-errors.js';
+import { CodedException } from '../../common/coded-exception.js';
+import { GeminiError } from '../../report-questions/gemini-errors.js';
 import { GEMINI_CLIENT, type GeminiClient } from '../../report-questions/gemini-client.js';
 import { dedupeLines } from './dedupe-lines.js';
 import { calculateInvoiceCosts } from './invoice-costs.js';
 import { LineMatchingRepository } from './line-matching.repository.js';
-import { buildRecognitionNote } from './recognition-note.js';
 import { RECOGNITION_RESPONSE_FORMAT, buildRecognitionInput } from './recognition-request.js';
 import { parseRecognition } from './recognition-response.js';
 import { INVOICE_SYSTEM_INSTRUCTION } from './system-instruction.js';
@@ -14,10 +14,6 @@ import { INVOICE_SYSTEM_INSTRUCTION } from './system-instruction.js';
 const TIMEOUT_MS = 90_000;
 const MAX_HEADER_TEXT = 100;
 const MAX_NAME = 200;
-
-const OVERLOADED_MESSAGE = 'Gemini зараз перевантажений, спробуйте за хвилину';
-const RECOGNITION_FAILED_MESSAGE = 'Не вдалося розпізнати накладну, спробуйте ще раз';
-const NO_LINES_MESSAGE = 'Не вдалося знайти товари на зображеннях';
 
 export interface RecognizeInvoiceInput {
   supplierId: number;
@@ -46,17 +42,20 @@ const toDecimal = (value: Prisma.Decimal | string | undefined): Prisma.Decimal =
 
 const cut = (value: string | null, max: number): string | null => (value === null ? null : value.slice(0, max));
 
-const mapGeminiError = (error: GeminiError): HttpException => {
+/** Rate with 2 to 4 decimals, "." as the separator. */
+const formatRate = (rate: Prisma.Decimal): string => rate.toFixed(Math.max(2, rate.decimalPlaces()));
+
+const mapGeminiError = (error: GeminiError): CodedException => {
   if (error.kind === 'notConfigured') {
-    return new HttpException(GEMINI_MESSAGES.notConfigured, 503);
+    return new CodedException('AI_NOT_CONFIGURED');
   }
   if (error.kind === 'keyRejected') {
-    return new HttpException(GEMINI_MESSAGES.keyRejected, 502);
+    return new CodedException('AI_KEY_REJECTED');
   }
   if (error.kind === 'overloaded') {
-    return new HttpException(OVERLOADED_MESSAGE, 503);
+    return new CodedException('AI_OVERLOADED');
   }
-  return new HttpException(RECOGNITION_FAILED_MESSAGE, 502);
+  return new CodedException('RECOGNITION_FAILED');
 };
 
 @Injectable()
@@ -83,7 +82,7 @@ export class InvoiceRecognitionService {
 
     const lines = dedupeLines(parsed.lines);
     if (lines.length === 0) {
-      throw new UnprocessableEntityException(NO_LINES_MESSAGE);
+      throw new CodedException('NO_LINES_FOUND');
     }
 
     const costs = calculateInvoiceCosts({ lines, header: parsed.header, delivery, rate });
@@ -91,7 +90,8 @@ export class InvoiceRecognitionService {
 
     return {
       invoiceNumber: cut(parsed.header.orderNumber, MAX_HEADER_TEXT),
-      note: buildRecognitionNote(rate, delivery),
+      rate: formatRate(rate),
+      delivery: delivery.toFixed(2),
       brand: cut(parsed.header.brand, MAX_HEADER_TEXT),
       linesSubtotal: costs.linesSum,
       expectedTotal: costs.expectedTotal,
@@ -140,6 +140,6 @@ export class InvoiceRecognitionService {
         throw mapGeminiError(error);
       }
     }
-    throw new HttpException(RECOGNITION_FAILED_MESSAGE, 502);
+    throw new CodedException('RECOGNITION_FAILED');
   }
 }

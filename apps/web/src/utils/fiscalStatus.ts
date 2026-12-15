@@ -1,11 +1,6 @@
-import type { FiscalStatus } from '@crm/shared';
+import type { FiscalStatus, Language } from '@crm/shared';
+import { i18n } from '../i18n';
 
-const labels: Record<FiscalStatus, string> = {
-  PENDING: 'очікує фіскалізації',
-  FISCALIZED: 'фіскалізовано',
-  FAILED: 'помилка фіскалізації',
-  SKIPPED: 'без фіскалізації',
-};
-
-/** Ukrainian text for a sale's fiscal status. */
-export const fiscalStatusLabel = (status: FiscalStatus): string => labels[status];
+/** Text for a sale's fiscal status in the given language. */
+export const fiscalStatusLabel = (status: FiscalStatus, language: Language): string =>
+  i18n.getFixedT(language)(`fiscalStatus.${status}`);

@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSupplierDto, UpdateSupplierDto, type SupplierStatus } from './suppliers.dto.js';
@@ -22,7 +23,7 @@ export class SuppliersService {
   async get(id: number) {
     const supplier = await this.prisma.supplier.findUnique({ where: { id } });
     if (!supplier) {
-      throw new NotFoundException(`Supplier ${id} not found`);
+      throw new CodedException('SUPPLIER_NOT_FOUND', { id });
     }
     return supplier;
   }

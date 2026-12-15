@@ -16,7 +16,7 @@ export const finishedAttempt = (response: AskQuestionResponse): AttemptResult =>
 export const failedAttempt = (error: unknown, orderList: OrderList | null): AttemptResult => {
   if (error instanceof GeminiError) {
     return {
-      response: { answer: null, orderList, error: error.message },
+      response: { answer: null, orderList, error: { code: error.code, message: error.message } },
       retryOnNextModel: error.fallbackMayHelp,
     };
   }
