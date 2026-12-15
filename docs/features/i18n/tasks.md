@@ -203,7 +203,7 @@ Files: e2e/{auth.spec.ts,auth.ts,error-tracking.spec.ts,invoice-recognition.spec
 Context: [ux-flow.md#e2e] new scenario: login page → «УКР» → sign in → "Каса" → reload → "Каса".
 Definition of done: `npm run test:e2e` green.
 
-### [ ] T-26 Docs: CLAUDE.md, design system, architecture map
+### [x] T-26 Docs: CLAUDE.md, design system, architecture map
 Depends on: T-25 · Closes: — (docs)
 Files: CLAUDE.md, docs/design-system.md, docs/architecture-map.md
 Context: CLAUDE.md "UI language: Ukrainian" → English by default, Ukrainian on demand; texts live in `apps/web/src/i18n/`; API errors via `CodedException`; formatters through `useFormat()`. Design system: `LanguageSwitch`. Architecture map: `i18n/`, `common/` in the API, `app-setup.ts`, header commit.

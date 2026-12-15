@@ -1,6 +1,6 @@
 # Architecture map
 
-> Written against commit **`356bd4d`**. If `git log 356bd4d..HEAD -- apps/` shows changes to
+> Written against commit **`2940f85`**. If `git log 2940f85..HEAD -- apps/` shows changes to
 > controllers, folders or layers, this map may be stale: check and update it.
 
 Where things live and how they talk to each other. Conventions and rules (file naming, tests,
@@ -46,7 +46,7 @@ flowchart LR
 | `apps/api` | REST API, all business rules and DB access |
 | `apps/web` | POS and back-office UI |
 | `apps/mcp` | Read-only MCP tools over the REST API (`server.ts` tools, `crm-api.ts` HTTP client) |
-| `packages/shared` | Types shared by `api` and `web` (`@crm/shared`) |
+| `packages/shared` | Types shared by `api` and `web` (`@crm/shared`), API error codes (`api-errors.ts`) and the stored system note texts (`system-notes.ts`) |
 
 ## API feature folders (`apps/api/src/`)
 
@@ -55,6 +55,8 @@ All routes are under the global prefix `/api`.
 | Folder | Routes | Purpose |
 |---|---|---|
 | `health.controller.ts` | `GET /health` | Liveness check |
+| `app-setup.ts` | — | `configureApp`: global prefix, body parsers and the validation pipe, shared by `main.ts` and the integration tests |
+| `common/` | — | API error contract: `CodedException`, the catalog of codes, statuses and English texts (`api-errors.ts`), coded validation errors (`validation-errors.ts`) ([ADR 0008](adr/0008-i18n.md)) |
 | `auth/` | `POST /auth/login` (`@Public()`), `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`, `GET /users`, `POST /users`, `PATCH /users/:id`, `PUT /users/:id/password`, `DELETE /users/:id` (`/users*` owner-only) | Login and roles: global `AuthGuard`, `CsrfGuard`, `RolesGuard` (`@Public()`, `@Roles('OWNER')`, `@SellerForbids()` in `auth.decorators.ts`), sessions (`sessions.service.ts`), users (`users.service.ts`, `users.bootstrap.ts` creates the first owner from `OWNER_LOGIN`/`OWNER_PASSWORD`), password hashing, MCP token principal, `CostRedactionInterceptor` (keys in `cost-redaction.ts`) |
 | `cli/` | — (CLI: `npm run user:set-password -w api`, built as `dist/cli/set-password-main.js`) | Password recovery; logic in `set-password.ts` |
 | `prisma/` | — | `PrismaService` / module shared by every feature |
@@ -63,7 +65,7 @@ All routes are under the global prefix `/api`.
 | `receipts/` | `POST /receipts/recognize`, `GET /receipts`, `GET /receipts/:id`, `POST /receipts`, `PUT /receipts/:id`, `DELETE /receipts/:id`, `POST /receipts/:id/post` (all owner-only) | Goods-in documents: editable drafts, posting updates stock and weighted average cost; saving a draft also saves supplier item matches. `invoice-recognition/` sends invoice images or a PDF to Gemini and returns lines matched to the catalog (item memory, type translation, name search); it writes nothing ([ADR 0007](adr/0007-invoice-recognition.md)) |
 | `suppliers/` | `GET /suppliers`, `GET /suppliers/:id`, `POST /suppliers`, `PATCH /suppliers/:id` | Supplier directory |
 | `sales/` | `POST /sales`, `GET /sales`, `GET /sales/:id`, `POST /sales/:id/returns` | POS sale in one transaction (stock check, write-down, movements, discounts), then fiscalization via `FiscalService`; full or partial returns in `sale-returns.service.ts` ([ADR 0002](adr/0002-sale-returns.md)) |
-| `stocktakes/` | `GET /stocktakes`, `GET /stocktakes/:id`, `POST /stocktakes`, `POST /stocktakes/:id/scan`, `PUT /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id`, `POST /stocktakes/:id/post` | Blind stock counts (ревізія) by scope; posting writes adjustments |
+| `stocktakes/` | `GET /stocktakes`, `GET /stocktakes/:id`, `POST /stocktakes`, `POST /stocktakes/:id/scan`, `PUT /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id`, `POST /stocktakes/:id/post` | Blind stock counts by scope; posting writes adjustments |
 | `report-questions/` | `POST /report-questions` (owner-only) | Questions about sales in plain language: Gemini calls read-only tools (`ai-tools.ts`, `ai-sales.service.ts`); `gemini.module.ts` provides the shared `GeminiClient` with model fallback, also used by `receipts/invoice-recognition/` |
 | `reports/` | `GET /reports/summary`, `GET /reports/sales-by-day`, `GET /reports/sales-by-group`, `GET /reports/discounts`, `GET /reports/stock-value`, `GET /reports/movements`, `GET /reports/dead-stock`, `GET /reports/low-stock`, `GET /reports/order-list` | Read-only analytics by period; `low-stock`, `order-list`, `discounts`, `stock-value`, `movements` and `dead-stock` are owner-only |
 | `torgsoft-import/` | — (CLI: `npm run import:torgsoft -w api`, `npm run import:torgsoft-sales -w api`) | One-off import of products/stock and sales history from Torgsoft exports |
@@ -80,24 +82,34 @@ not in the service.
 flowchart TD
   App[App.tsx<br/>AppShell + page switch] --> pages
   pages[pages/<br/>one per screen, owns state] --> components[components/<br/>presentational]
-  pages --> hooks[hooks/<br/>useLoad]
+  pages --> hooks[hooks/<br/>useLoad, useLanguage, useFormat]
+  components --> hooks
+  hooks --> i18n[i18n/<br/>en and uk dictionaries]
   pages --> apiMod[api/<br/>one module per resource]
   apiMod --> request[api/request.ts]
   pages --> utils[utils/<br/>pure functions, notify, confirm]
   components --> utils
+  utils --> i18n
 ```
 
 | Layer | May import | Must not |
 |---|---|---|
 | `pages/` (+ `pages/reports/` tabs) | `api/`, `components/`, `hooks/`, `utils/`, `types/` | — |
-| `components/` | `utils/`, `types/`, other components | call `api/`, own server data |
+| `components/` | `utils/`, `types/`, `useLanguage` / `useFormat`, other components | call `api/`, own server data |
 | `api/` | `request.ts`, `types/`, pure `utils/` (query strings, periods), `@crm/shared` | touch UI or notifications |
-| `hooks/` | `utils/` (e.g. `notifyError`) | contain screen-specific logic |
-| `utils/` | other utils, Mantine notifications/modals in `notify.ts` / `confirm.tsx` | call `api/` |
+| `hooks/` | `utils/` (e.g. `notifyError`), `i18n/` | contain screen-specific logic |
+| `utils/` | other utils, `i18n/`, Mantine notifications/modals in `notify.ts` / `confirm.tsx` | call `api/` |
+| `i18n/` | `@crm/shared` | import anything else from the app |
 
-Screens today: `LoginPage`, `PosPage` (Каса), `SalesPage` (Продажі), `ProductsPage` (Товари), `ReceiptsPage` (Прихід),
-`StocktakesPage` (Ревізія), `SuppliersPage` (Постачальники), `UsersPage` (Користувачі, owner-only), `ReportsPage` (Звіти) with tabs in
+Screens today: `LoginPage`, `PosPage` (Till), `SalesPage`, `ProductsPage`, `ReceiptsPage`,
+`StocktakesPage`, `SuppliersPage`, `UsersPage` (owner-only), `ReportsPage` with tabs in
 `pages/reports/`: `SalesReport`, `DiscountsReport`, `StockReport`, `DeadStockReport`,
 `MovementsReport`, `QuestionsReport` (questions to Gemini and the order list). API modules match the API folders: `products`, `receipts`, `suppliers`,
 `sales`, `stocktakes`, `reports`, `reportQuestions`, plus `auth` and `users`. The current user lives in `auth/CurrentUserContext.tsx`;
 `errors/errorTracking.ts` sends browser errors to the API tunnel. Nav and screens depend on the role (`AppNav`, `UserMenu`).
+
+Language: `i18n/` holds the typed English and Ukrainian dictionaries; the choice lives in `localStorage`
+(`crm.language`), English by default. The API never translates: errors carry a `code` and `params` with an
+English `message`, and the web picks the text by code (`utils/errorMessage.ts`); notes written by the system are
+stored in Ukrainian and translated on display (`utils/systemNote.ts`); AI answers follow the `language` field
+of the request. `no-cyrillic.test.ts` in `web` and `api` keeps Ukrainian text out of the source.
