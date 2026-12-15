@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { apiContext, loginBrowser, loginPage } from './auth.js';
 
-const NO_KEY_TEXT = 'AI не налаштований: додайте ключ Gemini в налаштування сервера';
+const NO_KEY_TEXT = 'AI is not set up: add a Gemini key to the server settings';
 
 /** Opens a page from the side menu. */
 const openFromMenu = async (page: Page, label: string) => {
@@ -36,36 +36,36 @@ test('owner gets the order list without AI, copies it and a typed question shows
   });
   expect(sold.ok()).toBeTruthy();
 
-  // Owner opens Reports -> Questions -> "Що замовити?"
+  // Owner opens Reports -> Questions -> "What to order?"
   await page.goto('/');
-  await openFromMenu(page, 'Звіти');
-  await page.getByRole('tab', { name: 'Питання' }).click();
-  await page.getByRole('button', { name: 'Що замовити?' }).click();
+  await openFromMenu(page, 'Reports');
+  await page.getByRole('tab', { name: 'Questions' }).click();
+  await page.getByRole('button', { name: 'What to order?' }).click();
 
-  // The product row: stock 4, sold 30, order 10, sum 1 200,00
+  // The product row: stock 4, sold 30, order 10, sum 1,200.00
   const row = page.getByRole('row').filter({ hasText: productName });
   await expect(row).toHaveCount(1);
   const cells = row.getByRole('cell');
   await expect(cells.nth(1)).toHaveText('4');
   await expect(cells.nth(2)).toHaveText('30');
   await expect(cells.nth(3)).toHaveText('10');
-  await expect(cells.nth(4)).toHaveText(/^1\s200,00/);
+  await expect(cells.nth(4)).toHaveText(/^1,200\.00/);
 
   // AI is off: the AC-23 text stands under the table
   await expect(page.getByText(NO_KEY_TEXT)).toBeVisible();
 
   // Copy puts the product's line into the clipboard
-  await page.getByRole('button', { name: 'Скопіювати' }).click();
-  await expect(page.getByText('Список скопійовано')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.getByText('List copied')).toBeVisible();
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-  expect(clipboard.split('\n')).toContain(`${productName} (${sku}) — 10 шт`);
+  expect(clipboard.split('\n')).toContain(`${productName} (${sku}) — 10 pcs`);
 
   // A typed question shows the same text as a notification and stays in the field
   const question = `Скільки продано ${unique}?`;
-  await page.getByRole('textbox', { name: 'Питання' }).fill(question);
-  await page.getByRole('button', { name: 'Запитати' }).click();
+  await page.getByRole('textbox', { name: 'Question', exact: true }).fill(question);
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: NO_KEY_TEXT })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Питання' })).toHaveValue(question);
+  await expect(page.getByRole('textbox', { name: 'Question', exact: true })).toHaveValue(question);
 });
 
 test('seller does not see the Questions tab', async ({ browser, playwright }) => {
@@ -80,8 +80,8 @@ test('seller does not see the Questions tab', async ({ browser, playwright }) =>
   const sellerContext = await browser.newContext();
   const sellerPage = await sellerContext.newPage();
   await loginPage(sellerPage, seller.login, seller.password);
-  await openFromMenu(sellerPage, 'Звіти');
-  await expect(sellerPage.getByRole('tab', { name: 'Продажі' })).toBeVisible();
-  await expect(sellerPage.getByRole('tab', { name: 'Питання' })).toHaveCount(0);
+  await openFromMenu(sellerPage, 'Reports');
+  await expect(sellerPage.getByRole('tab', { name: 'Sales' })).toBeVisible();
+  await expect(sellerPage.getByRole('tab', { name: 'Questions' })).toHaveCount(0);
   await sellerContext.close();
 });

@@ -197,7 +197,7 @@ Files: apps/web/src/no-cyrillic.test.ts, apps/api/src/no-cyrillic.test.ts, apps/
 Context: [contracts.md#Guards] exact allow-lists for web and API.
 Definition of done: both guard tests green; typecheck green with required `language` (proves every call site passes it).
 
-### [ ] T-25 e2e in English plus the language scenario
+### [x] T-25 e2e in English plus the language scenario
 Depends on: T-24 · Closes: AC-28
 Files: e2e/{auth.spec.ts,auth.ts,error-tracking.spec.ts,invoice-recognition.spec.ts,report-questions.spec.ts,sale-returns.spec.ts,pos-name-search.spec.ts}, e2e/language.spec.ts (new)
 Context: [ux-flow.md#e2e] new scenario: login page → «УКР» → sign in → "Каса" → reload → "Каса".

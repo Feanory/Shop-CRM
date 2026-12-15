@@ -29,8 +29,8 @@ export const loginBrowser = async (context: BrowserContext, api: APIRequestConte
 /** Logs in through the login form (opens `/` first) and waits for the app shell. */
 export const loginPage = async (page: Page, login: string, password: string) => {
   await page.goto('/');
-  await page.getByLabel('Логін').fill(login);
-  await page.getByLabel('Пароль').fill(password);
-  await page.getByRole('button', { name: 'Увійти' }).click();
+  await page.getByLabel('Login', { exact: true }).fill(login);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('navigation').first()).toBeVisible();
 };

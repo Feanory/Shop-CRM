@@ -39,22 +39,19 @@ const createSale = async (request: APIRequestContext, productId: number, quantit
   return (await response.json()) as CreatedSale;
 };
 
-/** Reads a money card on the reports page ("Виручка413,33 грн" -> 413.33). */
+/** Reads a money card on the reports page ("Revenue1,413.33 UAH" -> 1413.33). */
 const readReportMoney = async (page: Page, label: string): Promise<number> => {
   const text = (await page.getByLabel(label, { exact: true }).textContent()) ?? '';
-  const amount = text
-    .replace(label, '')
-    .replace(/[^\d,-]/g, '')
-    .replace(',', '.');
+  const amount = text.replace(label, '').replace(/[^\d.-]/g, '');
   return Number(amount);
 };
 
 /** Opens today's report and returns its revenue and returns, so other specs' sales today do not matter. */
 const readTodayReport = async (page: Page): Promise<{ revenue: number; returns: number }> => {
-  await openFromMenu(page, 'Звіти');
-  await page.getByLabel('Період').getByText('Сьогодні', { exact: true }).click();
-  await expect(page.getByLabel('Виручка', { exact: true })).toContainText('грн');
-  return { revenue: await readReportMoney(page, 'Виручка'), returns: await readReportMoney(page, 'Повернення') };
+  await openFromMenu(page, 'Reports');
+  await page.getByLabel('Period').getByText('Today', { exact: true }).click();
+  await expect(page.getByLabel('Revenue', { exact: true })).toContainText('UAH');
+  return { revenue: await readReportMoney(page, 'Revenue'), returns: await readReportMoney(page, 'Returns') };
 };
 
 /** Opens a page from the side menu. */
@@ -76,35 +73,35 @@ test('sale, partial return, stock and report', async ({ page, context, playwrigh
 
   // Sales list shows today's receipt
   await page.goto('/');
-  await openFromMenu(page, 'Продажі');
+  await openFromMenu(page, 'Sales');
   const saleRow = page.getByRole('row').filter({ has: page.getByRole('cell', { name: String(sale.id), exact: true }) });
   await expect(saleRow).toBeVisible();
   await saleRow.click();
 
-  // Sale card: sold 3 / returned 0, total 440,00
-  await expect(page.getByRole('heading', { name: `Чек № ${sale.id}` })).toBeVisible();
+  // Sale card: sold 3 / returned 0, total 440.00
+  await expect(page.getByRole('heading', { name: `Sale #${sale.id}` })).toBeVisible();
   const itemRow = page.getByRole('row').filter({ hasText: productName });
   await expect(itemRow).toContainText('3 / 0');
-  await expect(itemRow).toContainText(/440,00\s*грн/);
+  await expect(itemRow).toContainText(/440\.00\s*UAH/);
 
   // Return 1 unit: 440.00 / 3 = 146.67
-  await page.getByRole('button', { name: 'Повернення' }).click();
+  await page.getByRole('button', { name: 'Return', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(new RegExp(`${productName}.*макс\\. 3`)).fill('1');
-  await expect(dialog.getByText(/Разом до повернення:\s*146,67\s*грн/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Підтвердити' }).click();
+  await dialog.getByLabel(new RegExp(`${productName}.*max\\. 3`)).fill('1');
+  await expect(dialog.getByText(/Total to refund:\s*146\.67\s*UAH/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Confirm' }).click();
 
-  // Success notification (uses "₴", the card uses "грн")
-  await expect(page.getByText(/Повернення на 146,67\s*₴ проведено/)).toBeVisible();
+  // Success notification
+  await expect(page.getByText(/Return of 146\.67\s*UAH completed/)).toBeVisible();
 
   // Card now shows returned 1 and a return row
   await expect(dialog).toBeHidden();
   await expect(itemRow).toContainText('3 / 1');
-  await expect(page.getByTestId('sale-return')).toContainText(/146,67\s*грн/);
+  await expect(page.getByTestId('sale-return')).toContainText(/146\.67\s*UAH/);
 
   // Stock: 5 - 3 + 1 = 3
-  await openFromMenu(page, 'Товари');
-  await page.getByLabel('Пошук').fill(productName);
+  await openFromMenu(page, 'Products');
+  await page.getByLabel('Search', { exact: true }).fill(productName);
   const productRow = page.getByRole('row').filter({ hasText: productName });
   await expect(productRow).toHaveCount(1);
   await expect(productRow.getByRole('cell').last()).toHaveText('3');

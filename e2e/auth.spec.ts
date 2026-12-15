@@ -32,62 +32,62 @@ test('owner creates a seller, seller sells without cost access, owner disables h
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   await loginPage(ownerPage, E2E_OWNER.login, E2E_OWNER.password);
-  await expect(ownerPage.getByRole('heading', { name: 'Каса' })).toBeVisible();
+  await expect(ownerPage.getByRole('heading', { name: 'Till' })).toBeVisible();
 
-  await openFromMenu(ownerPage, 'Користувачі');
-  await ownerPage.getByRole('button', { name: 'Додати користувача' }).click();
+  await openFromMenu(ownerPage, 'Users');
+  await ownerPage.getByRole('button', { name: 'Add user' }).click();
   const dialog = ownerPage.getByRole('dialog');
-  await dialog.getByLabel("Ім'я").fill('Олена');
-  await dialog.getByLabel('Логін').fill(SELLER.login);
-  await dialog.getByLabel('Пароль').fill(SELLER.password);
-  await dialog.getByRole('button', { name: 'Додати' }).click();
+  await dialog.getByLabel(/^Name/).fill('Олена');
+  await dialog.getByLabel(/^Login/).fill(SELLER.login);
+  await dialog.getByLabel(/^Password/).fill(SELLER.password);
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(ownerPage.getByRole('row').filter({ hasText: SELLER.login })).toBeVisible();
 
   // Owner can see the cost column.
-  await openFromMenu(ownerPage, 'Товари');
-  await expect(ownerPage.getByRole('columnheader', { name: 'Закупівля' })).toBeVisible();
+  await openFromMenu(ownerPage, 'Products');
+  await expect(ownerPage.getByRole('columnheader', { name: 'Cost' })).toBeVisible();
 
   // Scenario 2: seller logs in in her own context.
   const sellerContext = await browser.newContext();
   const sellerPage = await sellerContext.newPage();
   await loginPage(sellerPage, SELLER.login, SELLER.password);
   const nav = sellerPage.getByRole('navigation');
-  await expect(nav.getByText('Каса', { exact: true })).toBeVisible();
-  for (const hidden of ['Прихід', 'Ревізія', 'Користувачі']) {
+  await expect(nav.getByText('Till', { exact: true })).toBeVisible();
+  for (const hidden of ['Receipts', 'Stocktakes', 'Users']) {
     await expect(nav.getByText(hidden, { exact: true })).toHaveCount(0);
   }
 
-  await openFromMenu(sellerPage, 'Товари');
+  await openFromMenu(sellerPage, 'Products');
   await expect(sellerPage.getByText(productName)).toBeVisible();
-  await expect(sellerPage.getByText('Закупівля')).toHaveCount(0);
+  await expect(sellerPage.getByText('Cost', { exact: true })).toHaveCount(0);
 
   // Sell one unit through the POS.
-  await openFromMenu(sellerPage, 'Каса');
-  await sellerPage.getByPlaceholder('Скануйте штрихкод або введіть вручну').fill(barcode);
+  await openFromMenu(sellerPage, 'Till');
+  await sellerPage.getByPlaceholder('Scan a barcode or type it in').fill(barcode);
   await sellerPage.keyboard.press('Enter');
   await expect(sellerPage.getByText(productName)).toBeVisible();
-  await sellerPage.getByRole('button', { name: 'Готівка' }).click();
-  await expect(sellerPage.getByText(/Чек №\d+ на/)).toBeVisible();
+  await sellerPage.getByRole('button', { name: 'Cash' }).click();
+  await expect(sellerPage.getByText(/Sale #\d+ for/)).toBeVisible();
 
   // Sale card shows the seller.
-  await openFromMenu(sellerPage, 'Продажі');
+  await openFromMenu(sellerPage, 'Sales');
   await sellerPage
     .getByRole('row')
-    .filter({ hasText: /150,00/ })
+    .filter({ hasText: /150\.00/ })
     .first()
     .click();
-  await expect(sellerPage.getByText('Продавець: Олена')).toBeVisible();
+  await expect(sellerPage.getByText('Seller: Олена')).toBeVisible();
 
   // Scenario 3: owner disables Olena; her next action sends her to the login page.
   await ownerPage.goto('/');
-  await openFromMenu(ownerPage, 'Користувачі');
-  await ownerPage.getByRole('button', { name: 'Дії: Олена' }).click();
-  await ownerPage.getByRole('menuitem', { name: 'Вимкнути' }).click();
-  await expect(ownerPage.getByRole('row').filter({ hasText: 'Вимкнений' })).toBeVisible();
+  await openFromMenu(ownerPage, 'Users');
+  await ownerPage.getByRole('button', { name: 'Actions: Олена' }).click();
+  await ownerPage.getByRole('menuitem', { name: 'Disable' }).click();
+  await expect(ownerPage.getByRole('row').filter({ hasText: 'Disabled' })).toBeVisible();
 
-  await openFromMenu(sellerPage, 'Товари');
-  await expect(sellerPage.getByText('Сесія закінчилась, увійдіть знову')).toBeVisible();
-  await expect(sellerPage.getByRole('button', { name: 'Увійти' })).toBeVisible();
+  await openFromMenu(sellerPage, 'Products');
+  await expect(sellerPage.getByText('Session expired, please sign in again')).toBeVisible();
+  await expect(sellerPage.getByRole('button', { name: 'Sign in' })).toBeVisible();
 
   await ownerContext.close();
   await sellerContext.close();
