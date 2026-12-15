@@ -1,9 +1,10 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
 import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
+import { expectCoded } from '../test/expect-coded.js';
 import { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
 import { SalesService } from './sales.service.js';
@@ -139,8 +140,7 @@ describe('SalesService (PostgreSQL)', () => {
       null,
     );
 
-    await expect(attempt).rejects.toBeInstanceOf(BadRequestException);
-    await expect(attempt).rejects.toThrow('Товар «Мус Old» в архіві');
+    await expectCoded(() => attempt, 'PRODUCT_ARCHIVED', { name: 'Мус Old' });
     expect((await prisma.product.findUniqueOrThrow({ where: { id: old.id } })).stock).toBe(0);
     await expectNothingWritten();
   });
@@ -149,18 +149,21 @@ describe('SalesService (PostgreSQL)', () => {
     const old = await createProduct('OLD-1', 'Мус Old', 0, false);
     const shampoo = await createProduct('KL-205', 'Шампунь Kallos', 5);
 
-    await expect(
-      service.create(
-        {
-          items: [
-            { productId: shampoo.id, quantity: 1 },
-            { productId: old.id, quantity: 1 },
-          ],
-          paymentMethod: 'CASH',
-        },
-        null,
-      ),
-    ).rejects.toThrow('Товар «Мус Old» в архіві');
+    await expectCoded(
+      () =>
+        service.create(
+          {
+            items: [
+              { productId: shampoo.id, quantity: 1 },
+              { productId: old.id, quantity: 1 },
+            ],
+            paymentMethod: 'CASH',
+          },
+          null,
+        ),
+      'PRODUCT_ARCHIVED',
+      { name: 'Мус Old' },
+    );
 
     expect((await prisma.product.findUniqueOrThrow({ where: { id: shampoo.id } })).stock).toBe(5);
     expect((await prisma.product.findUniqueOrThrow({ where: { id: old.id } })).stock).toBe(0);
@@ -170,18 +173,21 @@ describe('SalesService (PostgreSQL)', () => {
   it('AC-23: an unknown productId 999 is rejected with 404 and nothing changes', async () => {
     const shampoo = await createProduct('KL-205', 'Шампунь Kallos', 5);
 
-    await expect(
-      service.create(
-        {
-          items: [
-            { productId: shampoo.id, quantity: 1 },
-            { productId: 999, quantity: 1 },
-          ],
-          paymentMethod: 'CASH',
-        },
-        null,
-      ),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expectCoded(
+      () =>
+        service.create(
+          {
+            items: [
+              { productId: shampoo.id, quantity: 1 },
+              { productId: 999, quantity: 1 },
+            ],
+            paymentMethod: 'CASH',
+          },
+          null,
+        ),
+      'PRODUCT_NOT_FOUND',
+      { id: 999 },
+    );
 
     expect((await prisma.product.findUniqueOrThrow({ where: { id: shampoo.id } })).stock).toBe(5);
     await expectNothingWritten();

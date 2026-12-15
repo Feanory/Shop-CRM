@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { allocateDiscount } from './allocate-discount.js';
 
@@ -59,16 +59,16 @@ export function calculateSaleTotals(
   for (const line of lines) {
     const product = productsById.get(line.productId);
     if (!product) {
-      throw new NotFoundException(`Product ${line.productId} not found`);
+      throw new CodedException('PRODUCT_NOT_FOUND', { id: line.productId });
     }
     if (!product.isActive) {
-      throw new BadRequestException(`Товар «${product.name}» в архіві`);
+      throw new CodedException('PRODUCT_ARCHIVED', { name: product.name });
     }
 
     const lineSum = product.retailPrice.mul(line.quantity);
     const lineDiscount = discountFor(lineSum, { amount: line.discount, percent: line.discountPercent });
     if (lineDiscount.gt(lineSum)) {
-      throw new BadRequestException(`Discount exceeds the sum for "${product.name}"`);
+      throw new CodedException('DISCOUNT_EXCEEDS_LINE', { name: product.name });
     }
 
     subtotal = subtotal.add(lineSum);
@@ -88,7 +88,7 @@ export function calculateSaleTotals(
 
   const receiptDiscountAmount = discountFor(netTotal, receiptDiscount);
   if (receiptDiscountAmount.gt(netTotal)) {
-    throw new BadRequestException('Discount exceeds subtotal');
+    throw new CodedException('DISCOUNT_EXCEEDS_SUBTOTAL');
   }
 
   const shares = allocateDiscount(receiptDiscountAmount, netAmounts);
@@ -103,7 +103,7 @@ export function calculateSaleTotals(
 
 function discountFor(sum: Prisma.Decimal, saleDiscount: SaleDiscount): Prisma.Decimal {
   if (saleDiscount.amount !== undefined && saleDiscount.percent !== undefined) {
-    throw new BadRequestException('Send either a discount amount or a discount percent, not both');
+    throw new CodedException('DISCOUNT_AMOUNT_AND_PERCENT');
   }
   if (saleDiscount.percent !== undefined) {
     return sum.mul(saleDiscount.percent).div(100).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);

@@ -1,10 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
-
-const NO_ITEMS_MESSAGE = 'Виберіть хоча б одну позицію';
-const BAD_QUANTITY_MESSAGE = 'Кількість має бути цілим числом від 1';
-const DUPLICATE_ITEM_MESSAGE = 'Позиція повторюється';
-const BAD_COMMENT_MESSAGE = 'Коментар — до 500 символів';
-const NOT_FROM_SALE_MESSAGE = 'Позиція не з цього чека';
+import type { ApiErrorCode } from '@crm/shared';
+import { codedErrorsToException } from '../common/validation-errors.js';
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -13,20 +8,52 @@ export interface ValidatedReturnRequest {
   comment: string | null;
 }
 
+type Problem = { code: ApiErrorCode };
+
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null;
 };
 
-const parseComment = (rawComment: unknown): string | null => {
+const collectItems = (rawItems: unknown[], problems: Problem[]): { saleItemId: number; quantity: number }[] => {
+  const items: { saleItemId: number; quantity: number }[] = [];
+  for (const rawItem of rawItems) {
+    const record = isRecord(rawItem) ? rawItem : {};
+    const { saleItemId, quantity } = record;
+    if (typeof saleItemId !== 'number' || !Number.isInteger(saleItemId)) {
+      problems.push({ code: 'RETURN_ITEM_NOT_FROM_SALE' });
+    }
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
+      problems.push({ code: 'RETURN_BAD_QUANTITY' });
+    }
+    if (typeof saleItemId === 'number' && typeof quantity === 'number') {
+      items.push({ saleItemId, quantity });
+    }
+  }
+  return items;
+};
+
+const hasDuplicates = (items: { saleItemId: number }[]): boolean => {
+  const seenIds = new Set<number>();
+  for (const item of items) {
+    if (seenIds.has(item.saleItemId)) {
+      return true;
+    }
+    seenIds.add(item.saleItemId);
+  }
+  return false;
+};
+
+/** Returns the trimmed comment, null when empty, or undefined when it is invalid. */
+const parseComment = (rawComment: unknown): string | null | undefined => {
   if (rawComment === undefined || rawComment === null) {
     return null;
   }
   if (typeof rawComment !== 'string') {
-    throw new BadRequestException(BAD_COMMENT_MESSAGE);
+    return undefined;
   }
   const trimmed = rawComment.trim();
   if (trimmed.length > MAX_COMMENT_LENGTH) {
-    throw new BadRequestException(BAD_COMMENT_MESSAGE);
+    return undefined;
   }
   if (trimmed.length === 0) {
     return null;
@@ -37,30 +64,25 @@ const parseComment = (rawComment: unknown): string | null => {
 export const validateReturnRequest = (body: unknown): ValidatedReturnRequest => {
   const bodyRecord = isRecord(body) ? body : {};
   const rawItems = bodyRecord.items;
+  const problems: Problem[] = [];
+  let items: { saleItemId: number; quantity: number }[] = [];
+
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
-    throw new BadRequestException(NO_ITEMS_MESSAGE);
+    problems.push({ code: 'RETURN_NO_ITEMS' });
+  } else {
+    items = collectItems(rawItems, problems);
+    if (hasDuplicates(items)) {
+      problems.push({ code: 'RETURN_DUPLICATE_ITEM' });
+    }
   }
 
-  const items: { saleItemId: number; quantity: number }[] = [];
-  for (const rawItem of rawItems) {
-    const record = isRecord(rawItem) ? rawItem : {};
-    const { saleItemId, quantity } = record;
-    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
-      throw new BadRequestException(BAD_QUANTITY_MESSAGE);
-    }
-    if (typeof saleItemId !== 'number' || !Number.isInteger(saleItemId)) {
-      throw new BadRequestException(NOT_FROM_SALE_MESSAGE);
-    }
-    items.push({ saleItemId, quantity });
+  const comment = parseComment(bodyRecord.comment);
+  if (comment === undefined) {
+    problems.push({ code: 'RETURN_COMMENT_TOO_LONG' });
   }
 
-  const seenIds = new Set<number>();
-  for (const item of items) {
-    if (seenIds.has(item.saleItemId)) {
-      throw new BadRequestException(DUPLICATE_ITEM_MESSAGE);
-    }
-    seenIds.add(item.saleItemId);
+  if (problems.length > 0 || comment === undefined) {
+    throw codedErrorsToException(problems);
   }
-
-  return { items, comment: parseComment(bodyRecord.comment) };
+  return { items, comment };
 };

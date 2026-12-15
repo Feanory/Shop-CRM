@@ -83,7 +83,7 @@ Context:
 Checklist: auth behaviour unchanged (existing guard tests stay green apart from message assertions).
 Definition of done: tests assert `code` per throw; login "a" + password "123" → two items in order; wrong password → 401 `INVALID_CREDENTIALS`.
 
-### [ ] T-08 API: sales and returns errors with codes
+### [x] T-08 API: sales and returns errors with codes
 Depends on: T-02 · Closes: AC-14
 Files: apps/api/src/sales/{sales.service.ts,sale-totals.ts,sale-returns.service.ts,store-date.ts,return-request.ts} (+ tests)
 Context:

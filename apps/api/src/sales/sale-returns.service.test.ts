@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
 import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 /**
  * Seam: the DB transaction lives in a method `saveReturn(saleId, request): Promise<{ id: number }>`
@@ -130,7 +131,7 @@ describe('SaleReturnsService fiscalization', () => {
   });
 
   it('validates the request shape before touching the DB or fiscalization', async () => {
-    await expect(service.create(5, { items: [] }, 4)).rejects.toThrow('Виберіть хоча б одну позицію');
+    await expectCoded(() => service.create(5, { items: [] }, 4), 'RETURN_NO_ITEMS');
 
     expect(saveReturn).not.toHaveBeenCalled();
     expect(fiscalizeReturn).not.toHaveBeenCalled();

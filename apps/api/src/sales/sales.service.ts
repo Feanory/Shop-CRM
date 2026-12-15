@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ErrorReporter } from '../error-tracking/error-reporter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -59,7 +60,7 @@ export class SalesService {
       },
     });
     if (!sale) {
-      throw new NotFoundException(`Чек №${id} не знайдено`);
+      throw new CodedException('SALE_NOT_FOUND', { id });
     }
     return toSaleDetail(sale);
   }
@@ -113,7 +114,7 @@ export class SalesService {
           data: { stock: { decrement: item.quantity } },
         });
         if (result.count === 0) {
-          throw new BadRequestException(`Товар «${productsById.get(item.productId)!.name}» в архіві`);
+          throw new CodedException('PRODUCT_ARCHIVED', { name: productsById.get(item.productId)!.name });
         }
 
         await tx.stockMovement.create({
