@@ -26,3 +26,23 @@ describe('formatAmount', () => {
     expect(formatAmount(1234.5)).toMatch(/^1\s234,50$/);
   });
 });
+
+describe('money in English', () => {
+  it('AC-8: formats with a comma thousands separator and UAH', () => {
+    expect(formatMoney(1234.5, 'en')).toBe('1,234.50 UAH');
+  });
+
+  it('AC-8: formats a small negative amount', () => {
+    expect(formatMoney(-0.12, 'en')).toBe('-0.12 UAH');
+  });
+
+  it('AC-8: formatAmount has no currency', () => {
+    expect(formatAmount('1234.5', 'en')).toBe('1,234.50');
+  });
+
+  it('AC-8: Ukrainian keeps the old output when passed explicitly', () => {
+    expect(formatMoney(1234.5, 'uk')).toMatch(/^1\s234,50 грн$/);
+    expect(formatMoney(-0.12, 'uk')).toBe('-0,12 грн');
+    expect(formatAmount('300.00', 'uk')).toBe('300,00');
+  });
+});

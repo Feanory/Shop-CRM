@@ -27,3 +27,25 @@ describe('todayIso', () => {
     expect(todayIso()).toBe(todayIso(new Date()));
   });
 });
+
+describe('date formatting by language', () => {
+  const iso = new Date(2026, 11, 15, 9, 5).toISOString();
+
+  it('AC-9: English date and time', () => {
+    expect(formatDateTime(iso, 'en')).toBe('15/12/2026, 09:05');
+  });
+
+  it('AC-9: English day', () => {
+    expect(formatDay('2026-12-15', 'en')).toBe('15/12');
+  });
+
+  it('AC-9: Ukrainian date and time', () => {
+    const text = formatDateTime(iso, 'uk');
+    expect(text).toContain('15.12.26');
+    expect(text).toContain('09:05');
+  });
+
+  it('AC-9: Ukrainian day', () => {
+    expect(formatDay('2026-12-15', 'uk')).toBe('15.12');
+  });
+});

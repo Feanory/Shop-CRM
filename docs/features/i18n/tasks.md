@@ -63,7 +63,7 @@ Context:
 Checklist: presentational component, state through `useLanguage()` in `App`.
 Definition of done: page tests — fresh render English (AC-1); click «УКР» → Ukrainian, stored (AC-2); App test with a cart/search-like state kept across switch (AC-3, via PosPage mocked APIs); switch present in header markup with the navbar collapsed (AC-4); stored `uk` + re-login keeps Ukrainian (AC-5).
 
-### [ ] T-06 Web: formatters by language and useFormat
+### [x] T-06 Web: formatters by language and useFormat
 Depends on: T-03 · Closes: AC-8, AC-9, AC-10, AC-11 (formatting units)
 Files: apps/web/src/utils/money.ts, date.ts, markup.ts, discount.ts, orderList.ts, apps/web/src/hooks/useFormat.ts (+ tests)
 Context:

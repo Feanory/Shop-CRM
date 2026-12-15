@@ -1,6 +1,6 @@
 import type { OrderListItem } from '@crm/shared';
 import { describe, expect, it } from 'vitest';
-import { orderListText, orderListTitle } from './orderList';
+import { daysText, orderListText, orderListTitle } from './orderList';
 
 const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
   productId: 1,
@@ -49,5 +49,47 @@ describe('orderListTitle', () => {
 
   it('AC-19: adds the brand after a middle dot', () => {
     expect(orderListTitle({ days: 14, brand: 'Kallos' })).toBe('Запас на 14 днів · Kallos');
+  });
+});
+
+describe('order list by language', () => {
+  it.each([
+    [1, '1 day'],
+    [2, '2 days'],
+    [5, '5 days'],
+    [21, '21 days'],
+  ])('AC-11: English daysText for %i', (days, text) => {
+    expect(daysText(days, 'en')).toBe(text);
+  });
+
+  it.each([
+    [1, '1 день'],
+    [2, '2 дні'],
+    [5, '5 днів'],
+    [21, '21 день'],
+  ])('AC-11: Ukrainian daysText for %i', (days, text) => {
+    expect(daysText(days, 'uk')).toBe(text);
+  });
+
+  it('AC-11: English title', () => {
+    expect(orderListTitle({ days: 2, brand: 'Brand' }, 'en')).toBe('Stock for 2 days · Brand');
+    expect(orderListTitle({ days: 1, brand: null }, 'en')).toBe('Stock for 1 day');
+  });
+
+  it('AC-11: Ukrainian title', () => {
+    expect(orderListTitle({ days: 2, brand: 'Brand' }, 'uk')).toBe('Запас на 2 дні · Brand');
+    expect(orderListTitle({ days: 21, brand: null }, 'uk')).toBe('Запас на 21 день');
+  });
+
+  it('AC-11: English text says pcs', () => {
+    const text = orderListText(
+      [item({ name: 'Hair mousse', order: 10 }), item({ productId: 2, sku: 'AB-1', name: 'Shampoo', order: 3 })],
+      'en',
+    );
+    expect(text).toBe('Hair mousse (KL-101) — 10 pcs\nShampoo (AB-1) — 3 pcs');
+  });
+
+  it('AC-11: Ukrainian text says шт', () => {
+    expect(orderListText([item({ order: 10 })], 'uk')).toBe('Мус для волосся (KL-101) — 10 шт');
   });
 });

@@ -60,8 +60,23 @@ export const en = {
   clipboard: {
     copyFailed: 'Could not copy the list',
   },
+  orderList: {
+    days_one: '{{count}} day',
+    days_other: '{{count}} days',
+    title: 'Stock for {{days}}',
+    unit: 'pcs',
+  },
 };
 
-type Strings<T> = { [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
+/**
+ * What the uk dictionary must contain: the same keys as en, and for every plural base that en has
+ * as `<base>_other` also `<base>_few` and `<base>_many` (Ukrainian has four plural forms).
+ * All other keys must match exactly: a missing or an extra key fails typecheck.
+ */
+type WithUkPlurals<Key> = Key extends `${infer Base}_other` ? Key | `${Base}_few` | `${Base}_many` : Key;
 
-export type Dictionary = Strings<typeof en>;
+type UkStrings<T> = {
+  [K in WithUkPlurals<keyof T>]: K extends keyof T ? (T[K] extends string ? string : UkStrings<T[K]>) : string;
+};
+
+export type Dictionary = UkStrings<typeof en>;

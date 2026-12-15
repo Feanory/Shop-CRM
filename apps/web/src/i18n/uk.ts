@@ -61,4 +61,12 @@ export const uk = {
   clipboard: {
     copyFailed: 'Не вдалося скопіювати список',
   },
+  orderList: {
+    days_one: '{{count}} день',
+    days_few: '{{count}} дні',
+    days_many: '{{count}} днів',
+    days_other: '{{count}} днів',
+    title: 'Запас на {{days}}',
+    unit: 'шт',
+  },
 } satisfies Dictionary;

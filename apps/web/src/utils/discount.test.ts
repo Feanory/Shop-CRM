@@ -65,3 +65,25 @@ describe('formatDiscountShare', () => {
     expect(formatDiscountShare(0, 0)).toBe('—');
   });
 });
+
+describe('discount formatting in English', () => {
+  it('formatDiscount shows a percent or an amount in UAH', () => {
+    expect(formatDiscount({ mode: 'percent', value: 15 }, 'en')).toBe('15%');
+    expect(formatDiscount({ mode: 'amount', value: 15 }, 'en')).toBe('15.00 UAH');
+  });
+
+  it('formatDiscount in Ukrainian keeps hryvnias', () => {
+    expect(formatDiscount({ mode: 'amount', value: 15 }, 'uk')).toBe('15,00 грн');
+  });
+
+  it('AC-10: formatDiscountShare uses a dot and no space', () => {
+    expect(formatDiscountShare('90.00', 900, 'en')).toBe('10.0%');
+    expect(formatDiscountShare(1, 3, 'en')).toBe('33.3%');
+  });
+
+  it('AC-10: formatDiscountShare in Ukrainian and the dash', () => {
+    expect(formatDiscountShare('90.00', 900, 'uk')).toBe('10,0 %');
+    expect(formatDiscountShare(0, 0, 'en')).toBe('—');
+    expect(formatDiscountShare(0, 0, 'uk')).toBe('—');
+  });
+});

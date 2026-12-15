@@ -26,3 +26,18 @@ describe('formatMarkup', () => {
     expect(formatMarkup('100.00', 0)).toBe('—');
   });
 });
+
+describe('formatMarkup by language', () => {
+  it('AC-10: English uses a dot and no space before the percent sign', () => {
+    expect(formatMarkup(160, 100, 'en')).toBe('60.0%');
+  });
+
+  it('AC-10: Ukrainian uses a comma and a space', () => {
+    expect(formatMarkup(160, 100, 'uk')).toBe('60,0 %');
+  });
+
+  it('AC-10: a dash without cost in both languages', () => {
+    expect(formatMarkup(100, 0, 'en')).toBe('—');
+    expect(formatMarkup(100, 0, 'uk')).toBe('—');
+  });
+});
