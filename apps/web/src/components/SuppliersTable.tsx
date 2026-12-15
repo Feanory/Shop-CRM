@@ -1,5 +1,6 @@
 import type { Supplier } from '@crm/shared';
 import { Badge, Group, ScrollArea, Table, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
 interface SuppliersTableProps {
   suppliers: Supplier[];
@@ -10,10 +11,12 @@ interface SuppliersTableProps {
 
 /** Supplier list. Click a row to edit the supplier. */
 export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersTableProps) => {
+  const { t } = useTranslation();
+
   if (suppliers.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Постачальників немає
+        {t('suppliers.empty')}
       </Text>
     );
   }
@@ -23,10 +26,10 @@ export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersT
       <Table striped highlightOnHover miw={600}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Назва</Table.Th>
-            <Table.Th>Телефон</Table.Th>
-            <Table.Th>E-mail</Table.Th>
-            <Table.Th>Нотатка</Table.Th>
+            <Table.Th>{t('suppliers.name')}</Table.Th>
+            <Table.Th>{t('suppliers.phone')}</Table.Th>
+            <Table.Th>{t('suppliers.email')}</Table.Th>
+            <Table.Th>{t('suppliers.note')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -41,7 +44,7 @@ export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersT
                   <Text fw={500}>{supplier.name}</Text>
                   {!supplier.isActive && (
                     <Badge color="gray" variant="light">
-                      архів
+                      {t('suppliers.archivedBadge')}
                     </Badge>
                   )}
                 </Group>

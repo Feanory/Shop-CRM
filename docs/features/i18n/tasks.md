@@ -185,7 +185,7 @@ Files: apps/web/src/pages/reports/{StockReport.tsx,DeadStockReport.tsx,Discounts
 Context: [spec.md#AC-11] title and copied supplier text in both languages ("Rose cream (A-1) — 3 pcs").
 Definition of done: OrderListTable tests for 1/2/5/21 days and the copied text in both languages.
 
-### [ ] T-23 Web: suppliers and users
+### [x] T-23 Web: suppliers and users
 Depends on: T-05, T-07 · Closes: AC-15 (form display)
 Files: apps/web/src/pages/{SuppliersPage.tsx,UsersPage.tsx}, components/{SuppliersTable.tsx,SupplierForm.tsx,UsersTable.tsx,UserForm.tsx,UserPasswordForm.tsx}, utils/{supplierForm.ts,userForm.ts} (+ tests)
 Context: [spec.md#AC-15] login "a" → "Login: 3–32 characters, Latin letters, digits, . _ -" / "Логін: 3–32 символи, латиниця, цифри, . _ -" (client rule texts share the `errors` dictionary keys).

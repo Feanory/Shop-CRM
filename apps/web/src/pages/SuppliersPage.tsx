@@ -3,11 +3,13 @@ import { Button, Group, LoadingOverlay, Modal, Paper, Stack, Switch, Title } fro
 import { useDisclosure } from '@mantine/hooks';
 import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { createSupplier, getSuppliers, updateSupplier } from '../api/suppliers';
 import { SupplierForm } from '../components/SupplierForm';
 import { SuppliersTable } from '../components/SuppliersTable';
 import { useLoad } from '../hooks/useLoad';
+import { i18n } from '../i18n';
 import type { NewSupplier } from '../types/supplier';
 import { confirmAction } from '../utils/confirm';
 import { notifyError, notifySuccess } from '../utils/notify';
@@ -15,6 +17,7 @@ import { supplierToFormValues } from '../utils/supplierForm';
 
 /** Suppliers: list, create, edit, archive. */
 export const SuppliersPage = () => {
+  const { t } = useTranslation();
   const canEdit = useCurrentUser().role === 'OWNER';
   const [showArchived, setShowArchived] = useState(false);
   /** Bumped to reload the list after a change. */
@@ -28,7 +31,7 @@ export const SuppliersPage = () => {
   const handleCreate = async (supplier: NewSupplier): Promise<boolean> => {
     try {
       await createSupplier(supplier);
-      notifySuccess(`Постачальника «${supplier.name}» додано`);
+      notifySuccess(i18n.t('suppliers.added', { name: supplier.name }));
       createModal.close();
       reloadList();
       return true;
@@ -44,7 +47,7 @@ export const SuppliersPage = () => {
     }
     try {
       await updateSupplier(selected.id, changes);
-      notifySuccess('Зміни збережено');
+      notifySuccess(i18n.t('suppliers.saved'));
       setSelected(null);
       reloadList();
       return true;
@@ -61,9 +64,9 @@ export const SuppliersPage = () => {
     const archive = selected.isActive;
     if (archive) {
       const confirmed = await confirmAction({
-        title: 'Перенести в архів?',
-        message: `«${selected.name}» зникне зі списку вибору в накладних. Старі накладні збережуться.`,
-        confirmLabel: 'В архів',
+        title: t('suppliers.archiveTitle'),
+        message: t('suppliers.archiveMessage', { name: selected.name }),
+        confirmLabel: t('suppliers.archive'),
         danger: true,
       });
       if (!confirmed) {
@@ -72,7 +75,7 @@ export const SuppliersPage = () => {
     }
     try {
       await updateSupplier(selected.id, { isActive: !archive });
-      notifySuccess(archive ? 'Постачальника перенесено в архів' : 'Постачальника повернуто з архіву');
+      notifySuccess(archive ? i18n.t('suppliers.archived') : i18n.t('suppliers.restored'));
       setSelected(null);
       reloadList();
     } catch (error) {
@@ -83,16 +86,16 @@ export const SuppliersPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Постачальники</Title>
+        <Title order={2}>{t('suppliers.title')}</Title>
         <Group>
           <Switch
-            label="Показати архівні"
+            label={t('suppliers.showArchived')}
             checked={showArchived}
             onChange={(event) => setShowArchived(event.currentTarget.checked)}
           />
           {canEdit && (
             <Button leftSection={<IconPlus size={18} />} onClick={createModal.open}>
-              Новий постачальник
+              {t('suppliers.newSupplier')}
             </Button>
           )}
         </Group>
@@ -103,7 +106,7 @@ export const SuppliersPage = () => {
         {list.data && <SuppliersTable suppliers={list.data} onOpen={setSelected} canEdit={canEdit} />}
       </Paper>
 
-      <Modal opened={canEdit && createOpened} onClose={createModal.close} title="Новий постачальник" size="lg">
+      <Modal opened={canEdit && createOpened} onClose={createModal.close} title={t('suppliers.newSupplier')} size="lg">
         <SupplierForm onSubmit={handleCreate} />
       </Modal>
 
@@ -113,11 +116,11 @@ export const SuppliersPage = () => {
             <SupplierForm
               onSubmit={handleSave}
               initialValues={supplierToFormValues(selected)}
-              submitLabel="Зберегти зміни"
+              submitLabel={t('suppliers.saveChanges')}
             />
             <Group>
               <Button variant="subtle" color={selected.isActive ? 'red' : undefined} onClick={handleArchiveToggle}>
-                {selected.isActive ? 'В архів' : 'Повернути з архіву'}
+                {selected.isActive ? t('suppliers.archive') : t('suppliers.restore')}
               </Button>
             </Group>
           </Stack>

@@ -3,18 +3,21 @@ import { Button, Group, LoadingOverlay, Modal, Paper, Stack, Title } from '@mant
 import { useDisclosure } from '@mantine/hooks';
 import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createUser, deleteUser, getUsers, setUserPassword, updateUser } from '../api/users';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { UserForm } from '../components/UserForm';
 import { UserPasswordForm } from '../components/UserPasswordForm';
 import { UsersTable } from '../components/UsersTable';
 import { useLoad } from '../hooks/useLoad';
+import { i18n } from '../i18n';
 import { confirmAction } from '../utils/confirm';
 import { notifyError, notifySuccess } from '../utils/notify';
 import { userToFormValues } from '../utils/userForm';
 
 /** Users: list, create, edit, set password, enable/disable, delete. Owner only. */
 export const UsersPage = () => {
+  const { t } = useTranslation();
   const currentUser = useCurrentUser();
   /** Bumped to reload the list after a change. */
   const [reloadKey, setReloadKey] = useState(0);
@@ -28,7 +31,7 @@ export const UsersPage = () => {
   const handleCreate = async (user: CreateUserRequest | UpdateUserRequest): Promise<boolean> => {
     try {
       await createUser(user as CreateUserRequest);
-      notifySuccess('Користувача додано');
+      notifySuccess(i18n.t('users.added'));
       createModal.close();
       reloadList();
       return true;
@@ -44,7 +47,7 @@ export const UsersPage = () => {
     }
     try {
       await updateUser(editing.id, changes as UpdateUserRequest);
-      notifySuccess('Зміни збережено');
+      notifySuccess(i18n.t('users.saved'));
       setEditing(null);
       reloadList();
       return true;
@@ -60,7 +63,7 @@ export const UsersPage = () => {
     }
     try {
       await setUserPassword(passwordFor.id, { password });
-      notifySuccess('Пароль змінено');
+      notifySuccess(i18n.t('users.passwordChanged'));
       setPasswordFor(null);
       return true;
     } catch (error) {
@@ -73,7 +76,7 @@ export const UsersPage = () => {
     const enable = !user.isActive;
     try {
       await updateUser(user.id, { isActive: enable });
-      notifySuccess(enable ? 'Користувача увімкнено' : 'Користувача вимкнено');
+      notifySuccess(enable ? i18n.t('users.enabled') : i18n.t('users.disabledToast'));
       reloadList();
     } catch (error) {
       notifyError(error);
@@ -82,9 +85,9 @@ export const UsersPage = () => {
 
   const handleDelete = async (user: UserSummary) => {
     const confirmed = await confirmAction({
-      title: 'Видалити користувача?',
-      message: `Видалити користувача ${user.name}? Це не можна скасувати.`,
-      confirmLabel: 'Видалити',
+      title: t('users.deleteTitle'),
+      message: t('users.deleteMessage', { name: user.name }),
+      confirmLabel: t('users.delete'),
       danger: true,
     });
     if (!confirmed) {
@@ -92,7 +95,7 @@ export const UsersPage = () => {
     }
     try {
       await deleteUser(user.id);
-      notifySuccess('Користувача видалено');
+      notifySuccess(i18n.t('users.deleted'));
       reloadList();
     } catch (error) {
       notifyError(error);
@@ -102,9 +105,9 @@ export const UsersPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Користувачі</Title>
+        <Title order={2}>{t('users.title')}</Title>
         <Button leftSection={<IconPlus size={18} />} onClick={createModal.open}>
-          Додати користувача
+          {t('users.addUser')}
         </Button>
       </Group>
 
@@ -122,7 +125,7 @@ export const UsersPage = () => {
         )}
       </Paper>
 
-      <Modal opened={createOpened} onClose={createModal.close} title="Новий користувач">
+      <Modal opened={createOpened} onClose={createModal.close} title={t('users.newUser')}>
         <UserForm mode="create" onSubmit={handleCreate} />
       </Modal>
 
@@ -137,7 +140,7 @@ export const UsersPage = () => {
         )}
       </Modal>
 
-      <Modal opened={passwordFor !== null} onClose={() => setPasswordFor(null)} title="Новий пароль">
+      <Modal opened={passwordFor !== null} onClose={() => setPasswordFor(null)} title={t('users.newPassword')}>
         {passwordFor && <UserPasswordForm onSubmit={handleSetPassword} />}
       </Modal>
     </Stack>
