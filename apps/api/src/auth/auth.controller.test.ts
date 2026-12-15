@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IS_PUBLIC_KEY } from './auth.decorators.js';
 import { AuthController } from './auth.controller.js';
 import type { Principal } from './auth-principal.js';
 import { clearedSessionCookie, sessionCookie } from './session-cookie.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 const USER = { id: 2, name: 'Олена', login: 'olena', role: 'SELLER' as const };
 const USER_PRINCIPAL: Principal = { kind: 'user', user: USER, token: 'tok-current' };
@@ -77,9 +77,9 @@ describe('AuthController', () => {
     expect(ctx.controller.me(USER_PRINCIPAL)).toEqual(USER);
   });
 
-  it('AC-34: me rejects the MCP principal with 403', () => {
-    expect(() => ctx.controller.me(MCP_PRINCIPAL)).toThrow(ForbiddenException);
-    expect(() => ctx.controller.me(MCP_PRINCIPAL)).toThrow('Недостатньо прав');
+  it('AC-34: me rejects the MCP principal with 403 FORBIDDEN', async () => {
+    await expectCoded(() => ctx.controller.me(MCP_PRINCIPAL), 'FORBIDDEN');
+    await expectCoded(() => ctx.controller.me(MCP_PRINCIPAL), 'FORBIDDEN');
   });
 
   it('AC-29: password change passes user id, current token and body to the users service', async () => {
@@ -92,7 +92,7 @@ describe('AuthController', () => {
   });
 
   it('AC-29: password change rejects the MCP principal with 403 and changes nothing', async () => {
-    await expect(ctx.controller.changePassword(MCP_PRINCIPAL, {})).rejects.toThrow(ForbiddenException);
+    await expectCoded(() => ctx.controller.changePassword(MCP_PRINCIPAL, {}), 'FORBIDDEN');
 
     expect(ctx.users.changeOwnPassword).not.toHaveBeenCalled();
   });

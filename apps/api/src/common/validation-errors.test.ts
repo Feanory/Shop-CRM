@@ -2,7 +2,7 @@ import { BadRequestException, type ValidationPipe } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsString, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { createValidationPipe } from './validation-errors.js';
+import { codedErrorsToException, createValidationPipe } from './validation-errors.js';
 
 const LOGIN_TEXT = 'Login: 3–32 characters, Latin letters, digits, . _ -';
 const PASSWORD_TEXT = 'Password must be at least 8 characters';
@@ -185,5 +185,69 @@ describe('createValidationPipe', () => {
     );
 
     expect(result).toMatchObject({ login: 'owner' });
+  });
+});
+
+describe('codedErrorsToException', () => {
+  const bodyOf = (items: Parameters<typeof codedErrorsToException>[0]) =>
+    codedErrorsToException(items).getResponse() as Record<string, unknown>;
+
+  it('AC-15: returns a BadRequestException', () => {
+    const exception = codedErrorsToException([{ code: 'LOGIN_INVALID' }]);
+
+    expect(exception).toBeInstanceOf(BadRequestException);
+    expect(exception.getStatus()).toBe(400);
+  });
+
+  it('AC-15: one item gets the top-level code, with catalog message in message and errors', () => {
+    expect(bodyOf([{ code: 'LOGIN_INVALID' }])).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'LOGIN_INVALID',
+      message: [LOGIN_TEXT],
+      errors: [{ code: 'LOGIN_INVALID', message: LOGIN_TEXT }],
+    });
+  });
+
+  it('one item with params also puts the params at the top level and on the item', () => {
+    const body = bodyOf([{ code: 'RETURN_QUANTITY_TOO_HIGH', params: { name: 'Cream', available: 2 } }]);
+    const text = 'You can return at most 2 pcs of "Cream"';
+
+    expect(body.code).toBe('RETURN_QUANTITY_TOO_HIGH');
+    expect(body.params).toEqual({ name: 'Cream', available: 2 });
+    expect(body.message).toEqual([text]);
+    expect(body.errors).toEqual([
+      { code: 'RETURN_QUANTITY_TOO_HIGH', params: { name: 'Cream', available: 2 }, message: text },
+    ]);
+  });
+
+  it('AC-15: two items keep their order and get no top-level code or params', () => {
+    const body = bodyOf([{ code: 'LOGIN_INVALID' }, { code: 'PASSWORD_TOO_SHORT' }]);
+
+    expect(body.code).toBeUndefined();
+    expect(body.params).toBeUndefined();
+    expect(body.message).toEqual([LOGIN_TEXT, PASSWORD_TEXT]);
+    expect(body.errors).toEqual([
+      { code: 'LOGIN_INVALID', message: LOGIN_TEXT },
+      { code: 'PASSWORD_TOO_SHORT', message: PASSWORD_TEXT },
+    ]);
+  });
+
+  it('reports identical items once, so a duplicate leaves one item with the top-level code', () => {
+    const body = bodyOf([{ code: 'LOGIN_INVALID' }, { code: 'LOGIN_INVALID' }]);
+
+    expect(body.errors).toEqual([{ code: 'LOGIN_INVALID', message: LOGIN_TEXT }]);
+    expect(body.message).toEqual([LOGIN_TEXT]);
+    expect(body.code).toBe('LOGIN_INVALID');
+  });
+
+  it('keeps items with the same code but different params', () => {
+    const body = bodyOf([
+      { code: 'RETURN_ALREADY_FULL', params: { name: 'A' } },
+      { code: 'RETURN_ALREADY_FULL', params: { name: 'B' } },
+    ]);
+
+    expect(body.errors).toHaveLength(2);
+    expect(body.code).toBeUndefined();
   });
 });

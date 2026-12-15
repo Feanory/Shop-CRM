@@ -9,23 +9,35 @@ import {
   parseUpdateUser,
 } from './user-input.js';
 
-const NAME_REQUIRED = "Вкажіть ім'я";
-const NAME_TOO_LONG = "Ім'я: до 50 символів";
-const LOGIN_INVALID = 'Логін: 3–32 символи, латиниця, цифри, . _ -';
-const PASSWORD_SHORT = 'Пароль має бути щонайменше 8 символів';
-const ROLE_UNKNOWN = 'Невідома роль';
+const NAME_REQUIRED = { code: 'NAME_REQUIRED', message: 'Enter a name' };
+const NAME_TOO_LONG = { code: 'NAME_TOO_LONG', message: 'Name: up to 50 characters' };
+const LOGIN_INVALID = { code: 'LOGIN_INVALID', message: 'Login: 3–32 characters, Latin letters, digits, . _ -' };
+const PASSWORD_SHORT = { code: 'PASSWORD_TOO_SHORT', message: 'Password must be at least 8 characters' };
+const ROLE_UNKNOWN = { code: 'ROLE_UNKNOWN', message: 'Unknown role' };
 
 const valid = { name: 'Іван', login: 'ivan', password: 'sklad2026', role: 'SELLER' };
 
-const messageOf = (fn: () => unknown): string => {
+const responseOf = (fn: () => unknown): Record<string, unknown> => {
   try {
     fn();
   } catch (error) {
     expect(error).toBeInstanceOf(BadRequestException);
-    return (error as BadRequestException).message;
+    return (error as BadRequestException).getResponse() as Record<string, unknown>;
   }
   throw new Error('did not throw');
 };
+
+/** The single reported problem: one coded item, with the top-level code and an English message. */
+const messageOf = (fn: () => unknown): { code: unknown; message: unknown } => {
+  const response = responseOf(fn);
+  expect(response.statusCode).toBe(400);
+  expect(response.errors).toHaveLength(1);
+  expect(response.message).toHaveLength(1);
+  return { code: response.code, message: (response.message as string[])[0] };
+};
+
+/** Every reported problem as { code, message }, in the order sent. */
+const itemsOf = (fn: () => unknown): unknown[] => responseOf(fn).errors as unknown[];
 
 describe('normalizeLogin / nameKey', () => {
   it('AC-3: normalizeLogin trims and lowercases', () => {
@@ -56,7 +68,7 @@ describe('isValidLogin', () => {
 
 describe('parsePassword', () => {
   it('AC-24: rejects 7 characters', () => {
-    expect(messageOf(() => parsePassword('1234567'))).toBe(PASSWORD_SHORT);
+    expect(messageOf(() => parsePassword('1234567'))).toEqual(PASSWORD_SHORT);
   });
 
   it('AC-24: accepts 8 characters and returns it unchanged', () => {
@@ -65,8 +77,8 @@ describe('parsePassword', () => {
   });
 
   it('rejects non-strings and undefined', () => {
-    expect(messageOf(() => parsePassword(undefined))).toBe(PASSWORD_SHORT);
-    expect(messageOf(() => parsePassword(12345678))).toBe(PASSWORD_SHORT);
+    expect(messageOf(() => parsePassword(undefined))).toEqual(PASSWORD_SHORT);
+    expect(messageOf(() => parsePassword(12345678))).toEqual(PASSWORD_SHORT);
   });
 });
 
@@ -85,60 +97,85 @@ describe('parseCreateUser', () => {
     expect(parseCreateUser({ ...valid, role: 'OWNER' }).role).toBe('OWNER');
   });
 
-  it('AC-24: name of only spaces or missing -> "Вкажіть ім\'я"', () => {
-    expect(messageOf(() => parseCreateUser({ ...valid, name: '   ' }))).toBe(NAME_REQUIRED);
-    expect(messageOf(() => parseCreateUser({ ...valid, name: '' }))).toBe(NAME_REQUIRED);
-    expect(messageOf(() => parseCreateUser({ ...valid, name: undefined }))).toBe(NAME_REQUIRED);
+  it('AC-24: name of only spaces or missing -> NAME_REQUIRED', () => {
+    expect(messageOf(() => parseCreateUser({ ...valid, name: '   ' }))).toEqual(NAME_REQUIRED);
+    expect(messageOf(() => parseCreateUser({ ...valid, name: '' }))).toEqual(NAME_REQUIRED);
+    expect(messageOf(() => parseCreateUser({ ...valid, name: undefined }))).toEqual(NAME_REQUIRED);
   });
 
   it('AC-24: name 50 chars ok, 51 chars rejected, measured after trim', () => {
     expect(parseCreateUser({ ...valid, name: 'я'.repeat(50) }).name).toBe('я'.repeat(50));
     expect(parseCreateUser({ ...valid, name: ` ${'я'.repeat(50)} ` }).name).toBe('я'.repeat(50));
-    expect(messageOf(() => parseCreateUser({ ...valid, name: 'я'.repeat(51) }))).toBe(NAME_TOO_LONG);
+    expect(messageOf(() => parseCreateUser({ ...valid, name: 'я'.repeat(51) }))).toEqual(NAME_TOO_LONG);
   });
 
   it('AC-24: login 2 chars rejected, 3 and 32 accepted, 33 rejected', () => {
-    expect(messageOf(() => parseCreateUser({ ...valid, login: 'ab' }))).toBe(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: 'ab' }))).toEqual(LOGIN_INVALID);
     expect(parseCreateUser({ ...valid, login: 'abc' }).login).toBe('abc');
     expect(parseCreateUser({ ...valid, login: 'a'.repeat(32) }).login).toBe('a'.repeat(32));
-    expect(messageOf(() => parseCreateUser({ ...valid, login: 'a'.repeat(33) }))).toBe(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: 'a'.repeat(33) }))).toEqual(LOGIN_INVALID);
   });
 
   it('AC-24: login length is measured after trim', () => {
     expect(parseCreateUser({ ...valid, login: ` ${'a'.repeat(32)} ` }).login).toBe('a'.repeat(32));
-    expect(messageOf(() => parseCreateUser({ ...valid, login: ' ab ' }))).toBe(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: ' ab ' }))).toEqual(LOGIN_INVALID);
   });
 
   it('AC-24: Cyrillic, spaces inside, or missing login rejected', () => {
-    expect(messageOf(() => parseCreateUser({ ...valid, login: 'олена' }))).toBe(LOGIN_INVALID);
-    expect(messageOf(() => parseCreateUser({ ...valid, login: 'ol ena' }))).toBe(LOGIN_INVALID);
-    expect(messageOf(() => parseCreateUser({ ...valid, login: undefined }))).toBe(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: 'олена' }))).toEqual(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: 'ol ena' }))).toEqual(LOGIN_INVALID);
+    expect(messageOf(() => parseCreateUser({ ...valid, login: undefined }))).toEqual(LOGIN_INVALID);
   });
 
   it('AC-24: password 7 rejected, 8 accepted', () => {
-    expect(messageOf(() => parseCreateUser({ ...valid, password: '1234567' }))).toBe(PASSWORD_SHORT);
+    expect(messageOf(() => parseCreateUser({ ...valid, password: '1234567' }))).toEqual(PASSWORD_SHORT);
     expect(parseCreateUser({ ...valid, password: '12345678' }).password).toBe('12345678');
   });
 
   it('rejects unknown or missing role', () => {
-    expect(messageOf(() => parseCreateUser({ ...valid, role: 'ADMIN' }))).toBe(ROLE_UNKNOWN);
-    expect(messageOf(() => parseCreateUser({ ...valid, role: 'seller' }))).toBe(ROLE_UNKNOWN);
-    expect(messageOf(() => parseCreateUser({ ...valid, role: undefined }))).toBe(ROLE_UNKNOWN);
+    expect(messageOf(() => parseCreateUser({ ...valid, role: 'ADMIN' }))).toEqual(ROLE_UNKNOWN);
+    expect(messageOf(() => parseCreateUser({ ...valid, role: 'seller' }))).toEqual(ROLE_UNKNOWN);
+    expect(messageOf(() => parseCreateUser({ ...valid, role: undefined }))).toEqual(ROLE_UNKNOWN);
   });
 
-  it('reports the first failing field in order name, login, password, role', () => {
+  it('AC-15: reports every failing field in order name, login, password, role', () => {
     const allBad = { name: '', login: 'x', password: '1', role: 'X' };
-    expect(messageOf(() => parseCreateUser(allBad))).toBe(NAME_REQUIRED);
-    expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван' }))).toBe(LOGIN_INVALID);
-    expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван', login: 'ivan' }))).toBe(PASSWORD_SHORT);
-    expect(messageOf(() => parseCreateUser({ ...allBad, name: 'Іван', login: 'ivan', password: '12345678' }))).toBe(
-      ROLE_UNKNOWN,
-    );
+    const response = responseOf(() => parseCreateUser(allBad));
+
+    expect(response.statusCode).toBe(400);
+    expect(response.error).toBe('Bad Request');
+    expect(response.code).toBeUndefined();
+    expect(response.errors).toEqual([NAME_REQUIRED, LOGIN_INVALID, PASSWORD_SHORT, ROLE_UNKNOWN]);
+    expect(response.message).toEqual([
+      NAME_REQUIRED.message,
+      LOGIN_INVALID.message,
+      PASSWORD_SHORT.message,
+      ROLE_UNKNOWN.message,
+    ]);
   });
 
-  it('rejects a non-object body with a BadRequestException', () => {
-    expect(messageOf(() => parseCreateUser(undefined))).toBe(NAME_REQUIRED);
-    expect(messageOf(() => parseCreateUser(null))).toBe(NAME_REQUIRED);
+  it('AC-15: login "a" with password "123" gives two items in that order and no top-level code', () => {
+    const response = responseOf(() => parseCreateUser({ ...valid, login: 'a', password: '123' }));
+
+    expect(response.code).toBeUndefined();
+    expect(response.errors).toEqual([LOGIN_INVALID, PASSWORD_SHORT]);
+  });
+
+  it('AC-15: login "a" alone gives one item and the top-level code LOGIN_INVALID', () => {
+    const response = responseOf(() => parseCreateUser({ ...valid, login: 'a' }));
+
+    expect(response.code).toBe('LOGIN_INVALID');
+    expect(response.errors).toEqual([LOGIN_INVALID]);
+  });
+
+  it('skips the fields that are fine when others fail', () => {
+    expect(itemsOf(() => parseCreateUser({ ...valid, name: '', role: 'X' }))).toEqual([NAME_REQUIRED, ROLE_UNKNOWN]);
+  });
+
+  it('a non-object body reports all four fields', () => {
+    const all = [NAME_REQUIRED, LOGIN_INVALID, PASSWORD_SHORT, ROLE_UNKNOWN];
+    expect(itemsOf(() => parseCreateUser(undefined))).toEqual(all);
+    expect(itemsOf(() => parseCreateUser(null))).toEqual(all);
   });
 });
 
@@ -163,12 +200,19 @@ describe('parseUpdateUser', () => {
   });
 
   it('validates the name when given', () => {
-    expect(messageOf(() => parseUpdateUser({ name: '   ' }))).toBe(NAME_REQUIRED);
-    expect(messageOf(() => parseUpdateUser({ name: 'я'.repeat(51) }))).toBe(NAME_TOO_LONG);
+    expect(messageOf(() => parseUpdateUser({ name: '   ' }))).toEqual(NAME_REQUIRED);
+    expect(messageOf(() => parseUpdateUser({ name: 'я'.repeat(51) }))).toEqual(NAME_TOO_LONG);
     expect(parseUpdateUser({ name: 'я'.repeat(50) })).toEqual({ name: 'я'.repeat(50) });
   });
 
+  it('AC-15: reports name and role together, in that order', () => {
+    const response = responseOf(() => parseUpdateUser({ name: '  ', role: 'ADMIN' }));
+
+    expect(response.code).toBeUndefined();
+    expect(response.errors).toEqual([NAME_REQUIRED, ROLE_UNKNOWN]);
+  });
+
   it('validates the role when given', () => {
-    expect(messageOf(() => parseUpdateUser({ role: 'ADMIN' }))).toBe(ROLE_UNKNOWN);
+    expect(messageOf(() => parseUpdateUser({ role: 'ADMIN' }))).toEqual(ROLE_UNKNOWN);
   });
 });

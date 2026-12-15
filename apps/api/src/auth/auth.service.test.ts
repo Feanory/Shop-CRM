@@ -1,7 +1,7 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DUMMY_HASH, verifyPassword } from './password.js';
 import { AuthService } from './auth.service.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 vi.mock('./password.js', async (importOriginal) => {
   const original = await importOriginal<typeof import('./password.js')>();
@@ -24,9 +24,7 @@ describe('AuthService.login', () => {
   let service: AuthService;
 
   const expectUnauthorized = async (body: unknown) => {
-    const error = await service.login(body).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(UnauthorizedException);
-    expect((error as UnauthorizedException).message).toBe('Невірний логін або пароль');
+    await expectCoded(() => service.login(body), 'INVALID_CREDENTIALS');
   };
 
   beforeEach(() => {
@@ -96,10 +94,7 @@ describe('AuthService.login', () => {
     ['empty password', { login: 'olena', password: '' }],
     ['missing password', { login: 'olena' }],
   ])('400: %s gives 400 and does no lookup or hashing', async (_name, body) => {
-    const error = await service.login(body).catch((e: unknown) => e);
-
-    expect(error).toBeInstanceOf(BadRequestException);
-    expect((error as BadRequestException).message).toBe('Вкажіть логін і пароль');
+    await expectCoded(() => service.login(body), 'CREDENTIALS_REQUIRED');
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
     expect(verify).not.toHaveBeenCalled();
     expect(sessions.create).not.toHaveBeenCalled();

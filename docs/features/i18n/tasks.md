@@ -73,7 +73,7 @@ Context:
 Checklist: pure functions; `useFormat()` returns functions bound to the current language (new identities on change).
 Definition of done: unit tests for every value above in both languages; `useFormat` test re-renders with new output after a language change.
 
-### [ ] T-07 API: auth and users errors with codes
+### [x] T-07 API: auth and users errors with codes
 Depends on: T-02 · Closes: AC-15, AC-19 (API side)
 Files: apps/api/src/auth/{auth.service.ts,auth.guard.ts,csrf.guard.ts,roles.guard.ts,auth.controller.ts,users.service.ts,user-input.ts} (+ tests)
 Context:

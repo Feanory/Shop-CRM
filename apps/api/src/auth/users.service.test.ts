@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword, verifyPassword } from './password.js';
 import { UsersService } from './users.service.js';
+import { BadRequestException } from '@nestjs/common';
+import { expectCoded } from '../test/expect-coded.js';
 
 const ROW = {
   id: 2,
@@ -79,38 +80,50 @@ describe('UsersService', () => {
     });
 
     it('AC-24: rejects a 7-char password without touching the DB', async () => {
-      await expect(service.create({ ...body, password: 'kasa123' })).rejects.toThrow(
-        new BadRequestException('Пароль має бути щонайменше 8 символів'),
-      );
+      await expectCoded(() => service.create({ ...body, password: 'kasa123' }), 'PASSWORD_TOO_SHORT');
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
     it('AC-24: rejects a Cyrillic login', async () => {
-      await expect(service.create({ ...body, login: 'оля' })).rejects.toThrow(
-        new BadRequestException('Логін: 3–32 символи, латиниця, цифри, . _ -'),
-      );
+      await expectCoded(() => service.create({ ...body, login: 'оля' }), 'LOGIN_INVALID');
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
+    it('AC-15: login "a" with password "123" reports both problems in order, without touching the DB', async () => {
+      const error = await service.create({ ...body, login: 'a', password: '123' }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      const response = (error as BadRequestException).getResponse() as Record<string, unknown>;
+      expect(response.statusCode).toBe(400);
+      expect(response.code).toBeUndefined();
+      expect(response.errors).toEqual([
+        { code: 'LOGIN_INVALID', message: 'Login: 3–32 characters, Latin letters, digits, . _ -' },
+        { code: 'PASSWORD_TOO_SHORT', message: 'Password must be at least 8 characters' },
+      ]);
+      expect(prisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('AC-15: login "a" alone is 400 with the top-level code LOGIN_INVALID', async () => {
+      await expectCoded(() => service.create({ ...body, login: 'a' }), 'LOGIN_INVALID');
+    });
+
     it('AC-24: rejects an empty name', async () => {
-      await expect(service.create({ ...body, name: '   ' })).rejects.toThrow(new BadRequestException("Вкажіть ім'я"));
+      await expectCoded(() => service.create({ ...body, name: '   ' }), 'NAME_REQUIRED');
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
     it('rejects an unknown role', async () => {
-      await expect(service.create({ ...body, role: 'ADMIN' })).rejects.toThrow(
-        new BadRequestException('Невідома роль'),
-      );
+      await expectCoded(() => service.create({ ...body, role: 'ADMIN' }), 'ROLE_UNKNOWN');
     });
 
-    it('AC-23: a P2002 on login (race) becomes 409 "Логін уже зайнятий"', async () => {
+    it('AC-23: a P2002 on login (race) becomes 409 LOGIN_TAKEN', async () => {
       prisma.user.create.mockRejectedValue(uniqueError('login'));
-      await expect(service.create(body)).rejects.toThrow(new ConflictException('Логін уже зайнятий'));
+      await expectCoded(() => service.create(body), 'LOGIN_TAKEN');
     });
 
     it('AC-23a: a P2002 on nameKey (race) becomes 409 "Ім\'я вже зайняте"', async () => {
       prisma.user.create.mockRejectedValue(uniqueError('nameKey'));
-      await expect(service.create(body)).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
+      await expectCoded(() => service.create(body), 'NAME_TAKEN');
     });
 
     it('rethrows unknown database errors', async () => {
@@ -160,24 +173,18 @@ describe('UsersService', () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.update.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
 
-      await expect(service.update(1, 99, { name: 'X' })).rejects.toThrow(
-        new NotFoundException('Користувача не знайдено'),
-      );
+      await expectCoded(() => service.update(1, 99, { name: 'X' }), 'USER_NOT_FOUND');
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
 
     it('AC-28: refuses to disable yourself, nothing written', async () => {
-      await expect(service.update(1, 1, { isActive: false })).rejects.toThrow(
-        new ConflictException('Не можна вимкнути, видалити чи понизити себе'),
-      );
+      await expectCoded(() => service.update(1, 1, { isActive: false }), 'SELF_ACTION_FORBIDDEN');
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
 
     it('AC-28: refuses to demote yourself to SELLER', async () => {
-      await expect(service.update(1, 1, { role: 'SELLER' })).rejects.toThrow(
-        new ConflictException('Не можна вимкнути, видалити чи понизити себе'),
-      );
+      await expectCoded(() => service.update(1, 1, { role: 'SELLER' }), 'SELF_ACTION_FORBIDDEN');
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
@@ -188,11 +195,11 @@ describe('UsersService', () => {
 
     it('AC-23a: renaming onto an existing name (P2002 on nameKey) is 409', async () => {
       prisma.user.update.mockRejectedValue(uniqueError('nameKey'));
-      await expect(service.update(1, 2, { name: 'олена' })).rejects.toThrow(new ConflictException("Ім'я вже зайняте"));
+      await expectCoded(() => service.update(1, 2, { name: 'олена' }), 'NAME_TAKEN');
     });
 
     it('validates name like create', async () => {
-      await expect(service.update(1, 2, { name: ' ' })).rejects.toThrow(new BadRequestException("Вкажіть ім'я"));
+      await expectCoded(() => service.update(1, 2, { name: ' ' }), 'NAME_REQUIRED');
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });
@@ -209,26 +216,20 @@ describe('UsersService', () => {
     });
 
     it('AC-24: rejects a short password', async () => {
-      await expect(service.setPassword(1, 2, { password: 'short' })).rejects.toThrow(
-        new BadRequestException('Пароль має бути щонайменше 8 символів'),
-      );
+      await expectCoded(() => service.setPassword(1, 2, { password: 'short' }), 'PASSWORD_TOO_SHORT');
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
 
     it('AC-26: refuses to reset your own password', async () => {
-      await expect(service.setPassword(1, 1, { password: 'nova2026!' })).rejects.toThrow(
-        new ConflictException('Свій пароль змінюйте через «Змінити пароль»'),
-      );
+      await expectCoded(() => service.setPassword(1, 1, { password: 'nova2026!' }), 'OWN_PASSWORD_VIA_PROFILE');
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
     it('404 for an unknown user', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.update.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
-      await expect(service.setPassword(1, 99, { password: 'nova2026!' })).rejects.toThrow(
-        new NotFoundException('Користувача не знайдено'),
-      );
+      await expectCoded(() => service.setPassword(1, 99, { password: 'nova2026!' }), 'USER_NOT_FOUND');
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
   });
@@ -243,38 +244,30 @@ describe('UsersService', () => {
 
     it('AC-27: refuses when the user has sales', async () => {
       prisma.sale.count.mockResolvedValue(3);
-      await expect(service.remove(1, 2)).rejects.toThrow(
-        new ConflictException('Користувач має продажі або повернення, вимкніть його замість видалення'),
-      );
+      await expectCoded(() => service.remove(1, 2), 'USER_HAS_HISTORY');
       expect(prisma.user.delete).not.toHaveBeenCalled();
     });
 
     it('AC-27: refuses when the user only has returns', async () => {
       prisma.saleReturn.count.mockResolvedValue(1);
-      await expect(service.remove(1, 2)).rejects.toThrow(
-        new ConflictException('Користувач має продажі або повернення, вимкніть його замість видалення'),
-      );
+      await expectCoded(() => service.remove(1, 2), 'USER_HAS_HISTORY');
       expect(prisma.user.delete).not.toHaveBeenCalled();
     });
 
     it('AC-27: FK Restrict (P2003) at delete time is the same 409', async () => {
       prisma.user.delete.mockRejectedValue(Object.assign(new Error('fk'), { code: 'P2003' }));
-      await expect(service.remove(1, 2)).rejects.toThrow(
-        new ConflictException('Користувач має продажі або повернення, вимкніть його замість видалення'),
-      );
+      await expectCoded(() => service.remove(1, 2), 'USER_HAS_HISTORY');
     });
 
     it('AC-28: refuses to delete yourself', async () => {
-      await expect(service.remove(1, 1)).rejects.toThrow(
-        new ConflictException('Не можна вимкнути, видалити чи понизити себе'),
-      );
+      await expectCoded(() => service.remove(1, 1), 'SELF_ACTION_FORBIDDEN');
       expect(prisma.user.delete).not.toHaveBeenCalled();
     });
 
     it('404 for an unknown user', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       prisma.user.delete.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
-      await expect(service.remove(1, 99)).rejects.toThrow(new NotFoundException('Користувача не знайдено'));
+      await expectCoded(() => service.remove(1, 99), 'USER_NOT_FOUND');
     });
   });
 
@@ -296,13 +289,14 @@ describe('UsersService', () => {
       expect(sessions.revokeAll).not.toHaveBeenCalled();
     });
 
-    it('AC-29: a wrong current password is 400 "Поточний пароль невірний", nothing changes', async () => {
+    it('AC-29: a wrong current password is 400 WRONG_CURRENT_PASSWORD, nothing changes', async () => {
       const passwordHash = await hashPassword('kasa2026!');
       prisma.user.findUnique.mockResolvedValue({ ...ROW, passwordHash });
 
-      await expect(
-        service.changeOwnPassword(2, 't', { currentPassword: 'wrong-pass', newPassword: 'kasa2027!' }),
-      ).rejects.toThrow(new BadRequestException('Поточний пароль невірний'));
+      await expectCoded(
+        () => service.changeOwnPassword(2, 't', { currentPassword: 'wrong-pass', newPassword: 'kasa2027!' }),
+        'WRONG_CURRENT_PASSWORD',
+      );
       expect(prisma.user.update).not.toHaveBeenCalled();
       expect(sessions.revokeAllExcept).not.toHaveBeenCalled();
     });
@@ -311,18 +305,20 @@ describe('UsersService', () => {
       const passwordHash = await hashPassword('kasa2026!');
       prisma.user.findUnique.mockResolvedValue({ ...ROW, passwordHash });
 
-      await expect(
-        service.changeOwnPassword(2, 't', { currentPassword: 'wrong-pass', newPassword: 'short' }),
-      ).rejects.toThrow(new BadRequestException('Пароль має бути щонайменше 8 символів'));
+      await expectCoded(
+        () => service.changeOwnPassword(2, 't', { currentPassword: 'wrong-pass', newPassword: 'short' }),
+        'PASSWORD_TOO_SHORT',
+      );
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
-    it('a non-string current password is "Поточний пароль невірний"', async () => {
+    it('a non-string current password is WRONG_CURRENT_PASSWORD', async () => {
       const passwordHash = await hashPassword('kasa2026!');
       prisma.user.findUnique.mockResolvedValue({ ...ROW, passwordHash });
 
-      await expect(service.changeOwnPassword(2, 't', { newPassword: 'kasa2027!' })).rejects.toThrow(
-        new BadRequestException('Поточний пароль невірний'),
+      await expectCoded(
+        () => service.changeOwnPassword(2, 't', { newPassword: 'kasa2027!' }),
+        'WRONG_CURRENT_PASSWORD',
       );
     });
   });

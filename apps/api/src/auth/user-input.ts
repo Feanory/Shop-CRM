@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
-import type { Role } from '@crm/shared';
+import type { ApiErrorCode, Role } from '@crm/shared';
+import { codedErrorsToException } from '../common/validation-errors.js';
 
 export interface CreateUserInput {
   name: string;
@@ -15,11 +15,8 @@ export interface UpdateUserInput {
   isActive?: boolean;
 }
 
-const NAME_REQUIRED = "Вкажіть ім'я";
-const NAME_TOO_LONG = "Ім'я: до 50 символів";
-const LOGIN_INVALID = 'Логін: 3–32 символи, латиниця, цифри, . _ -';
-const PASSWORD_SHORT = 'Пароль має бути щонайменше 8 символів';
-const ROLE_UNKNOWN = 'Невідома роль';
+/** A field either parses to a value or fails with one catalog code. */
+type Parsed<T> = { value: T } | { code: ApiErrorCode };
 
 const LOGIN_PATTERN = /^[a-z0-9._-]{3,32}$/;
 
@@ -31,64 +28,90 @@ export const isValidLogin = (login: string): boolean => LOGIN_PATTERN.test(login
 
 const asRecord = (body: unknown): Record<string, unknown> => {
   if (typeof body === 'object' && body !== null) {
-    return body as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(body));
   }
   return {};
 };
 
-const parseName = (value: unknown): string => {
+const checkName = (value: unknown): Parsed<string> => {
   const name = typeof value === 'string' ? value.trim() : '';
   if (name === '') {
-    throw new BadRequestException(NAME_REQUIRED);
+    return { code: 'NAME_REQUIRED' };
   }
   if (name.length > 50) {
-    throw new BadRequestException(NAME_TOO_LONG);
+    return { code: 'NAME_TOO_LONG' };
   }
-  return name;
+  return { value: name };
 };
 
-const parseLogin = (value: unknown): string => {
+const checkLogin = (value: unknown): Parsed<string> => {
   const login = typeof value === 'string' ? normalizeLogin(value) : '';
   if (!isValidLogin(login)) {
-    throw new BadRequestException(LOGIN_INVALID);
+    return { code: 'LOGIN_INVALID' };
   }
-  return login;
+  return { value: login };
+};
+
+const checkPassword = (value: unknown): Parsed<string> => {
+  if (typeof value !== 'string' || value.length < 8) {
+    return { code: 'PASSWORD_TOO_SHORT' };
+  }
+  return { value };
+};
+
+const checkRole = (value: unknown): Parsed<Role> => {
+  if (value !== 'OWNER' && value !== 'SELLER') {
+    return { code: 'ROLE_UNKNOWN' };
+  }
+  return { value };
+};
+
+/** Collects the code of a failed field so that all problems are reported together. */
+const collect = <T>(parsed: Parsed<T>, problems: { code: ApiErrorCode }[]): T | undefined => {
+  if ('code' in parsed) {
+    problems.push({ code: parsed.code });
+    return undefined;
+  }
+  return parsed.value;
 };
 
 export const parsePassword = (value: unknown): string => {
-  if (typeof value !== 'string' || value.length < 8) {
-    throw new BadRequestException(PASSWORD_SHORT);
+  const problems: { code: ApiErrorCode }[] = [];
+  const password = collect(checkPassword(value), problems);
+  if (password === undefined) {
+    throw codedErrorsToException(problems);
   }
-  return value;
-};
-
-const parseRole = (value: unknown): Role => {
-  if (value !== 'OWNER' && value !== 'SELLER') {
-    throw new BadRequestException(ROLE_UNKNOWN);
-  }
-  return value;
+  return password;
 };
 
 export const parseCreateUser = (body: unknown): CreateUserInput => {
   const data = asRecord(body);
-  const name = parseName(data.name);
-  const login = parseLogin(data.login);
-  const password = parsePassword(data.password);
-  const role = parseRole(data.role);
+  const problems: { code: ApiErrorCode }[] = [];
+  const name = collect(checkName(data.name), problems);
+  const login = collect(checkLogin(data.login), problems);
+  const password = collect(checkPassword(data.password), problems);
+  const role = collect(checkRole(data.role), problems);
+  if (name === undefined || login === undefined || password === undefined || role === undefined) {
+    throw codedErrorsToException(problems);
+  }
   return { name, login, password, role, nameKey: nameKey(name) };
 };
 
 export const parseUpdateUser = (body: unknown): UpdateUserInput => {
   const data = asRecord(body);
+  const problems: { code: ApiErrorCode }[] = [];
   const result: UpdateUserInput = {};
   if (data.name !== undefined) {
-    result.name = parseName(data.name);
+    result.name = collect(checkName(data.name), problems);
   }
   if (data.role !== undefined) {
-    result.role = parseRole(data.role);
+    result.role = collect(checkRole(data.role), problems);
   }
   if (typeof data.isActive === 'boolean') {
     result.isActive = data.isActive;
+  }
+  if (problems.length > 0) {
+    throw codedErrorsToException(problems);
   }
   return result;
 };

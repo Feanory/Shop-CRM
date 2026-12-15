@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
-import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { CodedException } from '../common/coded-exception.js';
 import { IS_PUBLIC_KEY } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
 import { SESSION_COOKIE, parseCookies, sessionCookie } from './session-cookie.js';
@@ -52,7 +53,7 @@ export class AuthGuard implements CanActivate {
     if (apiToken !== undefined) {
       const given = Array.isArray(apiToken) ? apiToken[0] : apiToken;
       if (!tokenMatches(given ?? '', this.config.mcpToken)) {
-        throw new UnauthorizedException('Потрібен вхід');
+        throw new CodedException('LOGIN_REQUIRED');
       }
       request.principal = { kind: 'mcp', role: 'OWNER' };
       return true;
@@ -77,6 +78,6 @@ export class AuthGuard implements CanActivate {
     if (isPublic) {
       return true;
     }
-    throw new UnauthorizedException('Потрібен вхід');
+    throw new CodedException('LOGIN_REQUIRED');
   }
 }

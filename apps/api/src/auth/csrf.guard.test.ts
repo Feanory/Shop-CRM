@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Public, SkipCsrf } from './auth.decorators.js';
 import { CsrfGuard } from './csrf.guard.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 class Routes {
   normal() {}
@@ -35,17 +35,18 @@ describe('CsrfGuard', () => {
     expect(guard.canActivate(contextFor('GET', {}))).toBe(true);
   });
 
-  it('AC-8: rejects POST without X-Requested-With with 403', () => {
-    expect(() => guard.canActivate(contextFor('POST', {}))).toThrow(new ForbiddenException('Недостатньо прав'));
+  it('AC-8: rejects POST without X-Requested-With with 403 FORBIDDEN', async () => {
+    await expectCoded(() => guard.canActivate(contextFor('POST', {})), 'FORBIDDEN');
   });
 
-  it.each(['PUT', 'PATCH', 'DELETE'])('rejects %s without the header', (method) => {
-    expect(() => guard.canActivate(contextFor(method, {}))).toThrow(ForbiddenException);
+  it.each(['PUT', 'PATCH', 'DELETE'])('rejects %s without the header', async (method) => {
+    await expectCoded(() => guard.canActivate(contextFor(method, {})), 'FORBIDDEN');
   });
 
-  it('rejects a header with a wrong value', () => {
-    expect(() => guard.canActivate(contextFor('POST', { 'x-requested-with': 'XMLHttpRequest' }))).toThrow(
-      ForbiddenException,
+  it('rejects a header with a wrong value', async () => {
+    await expectCoded(
+      () => guard.canActivate(contextFor('POST', { 'x-requested-with': 'XMLHttpRequest' })),
+      'FORBIDDEN',
     );
   });
 
@@ -53,10 +54,8 @@ describe('CsrfGuard', () => {
     expect(guard.canActivate(contextFor('POST', { 'x-requested-with': 'crm' }))).toBe(true);
   });
 
-  it('also rejects POST on a @Public route (login CSRF)', () => {
-    expect(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.login))).toThrow(
-      new ForbiddenException('Недостатньо прав'),
-    );
+  it('also rejects POST on a @Public route (login CSRF)', async () => {
+    await expectCoded(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.login)), 'FORBIDDEN');
   });
 
   it('exempts requests that carry X-Api-Token (MCP)', () => {
@@ -67,18 +66,18 @@ describe('CsrfGuard', () => {
     expect(guard.canActivate(contextFor('POST', {}, Routes.prototype.hook))).toBe(true);
   });
 
-  it('@SkipCsrf: still rejects POST without the header on the other handlers of the same class', () => {
-    expect(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.normal))).toThrow(ForbiddenException);
-    expect(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.login))).toThrow(ForbiddenException);
+  it('@SkipCsrf: still rejects POST without the header on the other handlers of the same class', async () => {
+    await expectCoded(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.normal)), 'FORBIDDEN');
+    await expectCoded(() => guard.canActivate(contextFor('POST', {}, Routes.prototype.login)), 'FORBIDDEN');
   });
 
-  it('@SkipCsrf: a class-level mark exempts its handlers only', () => {
+  it('@SkipCsrf: a class-level mark exempts its handlers only', async () => {
     const context = {
       getHandler: () => SkippedClass.prototype.inherited,
       getClass: () => SkippedClass,
       switchToHttp: () => ({ getRequest: () => ({ method: 'POST', url: '/x', path: '/x', headers: {} }) }),
     } as never;
     expect(guard.canActivate(context)).toBe(true);
-    expect(() => guard.canActivate(contextFor('POST', {}))).toThrow(ForbiddenException);
+    await expectCoded(() => guard.canActivate(contextFor('POST', {})), 'FORBIDDEN');
   });
 });

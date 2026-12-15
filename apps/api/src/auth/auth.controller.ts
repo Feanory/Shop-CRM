@@ -1,4 +1,5 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Res } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import { AUTH_CONFIG, type AuthConfig } from './auth.guard.js';
 import { CurrentPrincipal, NoMcp, Public } from './auth.decorators.js';
 import type { Principal } from './auth-principal.js';
@@ -11,13 +12,11 @@ interface HeaderResponse {
   setHeader(name: string, value: string): unknown;
 }
 
-const FORBIDDEN_MESSAGE = 'Недостатньо прав';
-
 type UserPrincipal = Extract<Principal, { kind: 'user' }>;
 
 const requireUserPrincipal = (principal: Principal): UserPrincipal => {
   if (principal.kind === 'mcp') {
-    throw new ForbiddenException(FORBIDDEN_MESSAGE);
+    throw new CodedException('FORBIDDEN');
   }
   return principal;
 };

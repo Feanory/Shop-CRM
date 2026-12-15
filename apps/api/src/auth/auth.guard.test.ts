@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Public } from './auth.decorators.js';
 import { AuthGuard } from './auth.guard.js';
 import { sessionCookie } from './session-cookie.js';
+import { expectCoded } from '../test/expect-coded.js';
 
 class Routes {
   normal() {}
@@ -54,9 +54,9 @@ describe('AuthGuard', () => {
   });
 
   describe('no credentials', () => {
-    it('AC-7: rejects a protected route with 401 «Потрібен вхід»', async () => {
+    it('AC-7: rejects a protected route with 401 LOGIN_REQUIRED', async () => {
       const { context } = build({});
-      await expect(guard.canActivate(context)).rejects.toThrow(new UnauthorizedException('Потрібен вхід'));
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
     });
 
     it('lets a @Public route through without a principal', async () => {
@@ -68,14 +68,14 @@ describe('AuthGuard', () => {
     it('rejects a cookie that does not resolve to a session', async () => {
       sessions.resolve.mockResolvedValue(null);
       const { context, response } = build({ headers: { cookie: 'crm_session=stale' } });
-      await expect(guard.canActivate(context)).rejects.toThrow(new UnauthorizedException('Потрібен вхід'));
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
       expect(sessions.resolve).toHaveBeenCalledWith('stale');
       expect(response.setHeader).not.toHaveBeenCalled();
     });
 
     it('rejects when other cookies are present but not crm_session', async () => {
       const { context } = build({ headers: { cookie: 'theme=dark' } });
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
       expect(sessions.resolve).not.toHaveBeenCalled();
     });
 
@@ -154,31 +154,31 @@ describe('AuthGuard', () => {
       const { context, request } = build({
         headers: { 'x-api-token': 'wrong-token', cookie: 'crm_session=tok123' },
       });
-      await expect(guard.canActivate(context)).rejects.toThrow(new UnauthorizedException('Потрібен вхід'));
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
       expect(sessions.resolve).not.toHaveBeenCalled();
       expect(request.principal).toBeUndefined();
     });
 
     it('rejects a token of a different length without throwing a RangeError', async () => {
       const { context } = build({ headers: { 'x-api-token': 'short' } });
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
     });
 
     it('AC-35: a token is 401 when MCP_API_TOKEN is not configured', async () => {
       guard = makeGuard({ cookieSecure: false });
       const { context } = build({ headers: { 'x-api-token': MCP_TOKEN } });
-      await expect(guard.canActivate(context)).rejects.toThrow(new UnauthorizedException('Потрібен вхід'));
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
     });
 
     it('an empty token header does not match an empty configured token', async () => {
       guard = makeGuard({ mcpToken: '', cookieSecure: false });
       const { context } = build({ headers: { 'x-api-token': '' } });
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
     });
 
     it('a wrong token is 401 even on a @Public route', async () => {
       const { context } = build({ headers: { 'x-api-token': 'wrong-token' } }, Routes.prototype.open);
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      await expectCoded(() => guard.canActivate(context), 'LOGIN_REQUIRED');
     });
   });
 });
