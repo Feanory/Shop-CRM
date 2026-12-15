@@ -169,10 +169,10 @@ describe('ReceiptsPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Новий товар' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'C1');
-    await userEvent.type(within(dialog).getByLabelText(/Назва/), 'Крем');
-    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '99');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
+    await userEvent.type(within(dialog).getByLabelText(/SKU/), 'C1');
+    await userEvent.type(within(dialog).getByLabelText(/Name/), 'Крем');
+    await userEvent.type(within(dialog).getByLabelText(/Retail price/), '99');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add product' }));
 
     expect(createProduct).toHaveBeenCalledWith(expect.objectContaining({ sku: 'C1', retailPrice: 99 }));
     expect(await screen.findByLabelText('Кількість: Крем')).toBeInTheDocument();
@@ -479,13 +479,13 @@ describe('ReceiptsPage invoice recognition', () => {
     await userEvent.click(within(pendingRow('D4')).getByRole('button', { name: 'Створити товар' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Новий товар' });
-    expect(within(dialog).getByLabelText(/Назва/)).toHaveValue('Мило Vanilla');
-    expect(within(dialog).getByRole('combobox', { name: 'Бренд' })).toHaveValue('PocketBac');
-    expect(within(dialog).getByLabelText(/Закупівельна ціна/)).toHaveValue('5.5');
+    expect(within(dialog).getByLabelText(/Name/)).toHaveValue('Мило Vanilla');
+    expect(within(dialog).getByRole('combobox', { name: 'Brand' })).toHaveValue('PocketBac');
+    expect(within(dialog).getByLabelText(/Purchase price/)).toHaveValue('5.5');
 
-    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'V1');
-    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '30');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
+    await userEvent.type(within(dialog).getByLabelText(/SKU/), 'V1');
+    await userEvent.type(within(dialog).getByLabelText(/Retail price/), '30');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add product' }));
 
     await vi.waitFor(() => expect(createProduct).toHaveBeenCalledTimes(1));
     expect(createProduct).toHaveBeenCalledWith(

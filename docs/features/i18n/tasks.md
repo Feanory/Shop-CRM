@@ -135,7 +135,7 @@ Depends on: T-05, T-06 · Closes: AC-3 (texts), AC-8 (call sites)
 Files: apps/web/src/pages/PosPage.tsx, components/{CartTable.tsx,CheckoutBar.tsx,DiscountInput.tsx,LineDiscountButton.tsx,BarcodeForm.tsx,ProductPicker.tsx}, utils/{cart.ts,paymentMethod.ts} (+ tests)
 Definition of done: tests in English; one Ukrainian-render test of the checkout bar total ("1 234,50 грн").
 
-### [ ] T-14 Web: catalog
+### [x] T-14 Web: catalog
 Depends on: T-05, T-06 · Closes: AC-10, AC-12
 Files: apps/web/src/pages/ProductsPage.tsx, components/{ProductsTable.tsx,ProductFilters.tsx,ProductCard.tsx,ProductForm.tsx,LowStockList.tsx}, utils/productForm.ts (+ tests)
 Context: [spec.md#AC-12] "Крем ваніль", category "Креми", brand "Bioderma" shown as stored in English UI.

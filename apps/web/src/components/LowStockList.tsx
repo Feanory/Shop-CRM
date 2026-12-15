@@ -1,4 +1,5 @@
 import { Badge, Table, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import type { LowStockItem } from '../types/reports';
 
 interface LowStockListProps {
@@ -6,8 +7,10 @@ interface LowStockListProps {
 }
 
 export const LowStockList = ({ items }: LowStockListProps) => {
+  const { t } = useTranslation();
+
   if (items.length === 0) {
-    return <Text c="dimmed">Усього достатньо</Text>;
+    return <Text c="dimmed">{t('products.lowStock.empty')}</Text>;
   }
 
   return (
@@ -18,7 +21,7 @@ export const LowStockList = ({ items }: LowStockListProps) => {
             <Table.Td>{item.name}</Table.Td>
             <Table.Td ta="right">
               <Badge color="red" variant="light">
-                {item.stock} (мін. {item.minStock})
+                {t('products.lowStock.item', { stock: item.stock, min: item.minStock })}
               </Badge>
             </Table.Td>
           </Table.Tr>
