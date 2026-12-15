@@ -174,7 +174,7 @@ Depends on: T-19 · Closes: — (texts)
 Files: apps/web/src/components/{StocktakeCountPanel.tsx,StocktakeCountTable.tsx,StocktakePostDialog.tsx,StocktakeReviewTable.tsx,StocktakeSummary.tsx} (+ tests)
 Definition of done: tests in English.
 
-### [ ] T-21 Web: reports — page and sales
+### [x] T-21 Web: reports — page and sales
 Depends on: T-05, T-06 · Closes: AC-9 (chart/day labels)
 Files: apps/web/src/pages/ReportsPage.tsx, pages/reports/SalesReport.tsx, components/{SalesSummary.tsx,SalesByDayChart.tsx,TopProductsList.tsx,ReportTable.tsx,PeriodPicker.tsx,TablePager.tsx}, utils/{reportGroups.ts,period.ts} (+ tests)
 Definition of done: tests in English; day labels "15/12" / "15.12".

@@ -15,30 +15,47 @@ const rows: Row[] = [
 ];
 
 const columns: ReportColumn<Row>[] = [
-  { label: 'Бренд', render: (row) => row.group, total: () => 'Разом' },
-  { label: 'Шт.', render: (row) => row.units, alignRight: true, total: (all) => sumBy(all, (row) => row.units) },
+  { label: 'Brand', render: (row) => row.group, total: () => 'Total' },
+  { label: 'Pcs', render: (row) => row.units, alignRight: true, total: (all) => sumBy(all, (row) => row.units) },
 ];
 
 describe('ReportTable', () => {
   it('renders rows and a totals row', () => {
-    render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="Немає" />);
+    render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="None" />);
 
-    expect(screen.getByRole('columnheader', { name: 'Бренд' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Brand' })).toBeInTheDocument();
     expect(screen.getByText('BBW')).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('Разом5');
+    expect(screen.getByRole('row', { name: 'Total' })).toHaveTextContent('Total5');
   });
 
   it('has no totals row when no column defines one', () => {
     const plain = columns.map(({ label, render: renderCell }) => ({ label, render: renderCell }));
-    render(<ReportTable rows={rows} columns={plain} rowKey={(row) => row.group} emptyText="Немає" />);
+    render(<ReportTable rows={rows} columns={plain} rowKey={(row) => row.group} emptyText="None" />);
 
-    expect(screen.queryByRole('row', { name: 'Разом' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Total' })).not.toBeInTheDocument();
   });
 
   it('shows the empty text', () => {
-    render(<ReportTable rows={[]} columns={columns} rowKey={(row) => row.group} emptyText="Немає даних" />);
+    render(<ReportTable rows={[]} columns={columns} rowKey={(row) => row.group} emptyText="No data" />);
 
-    expect(screen.getByText('Немає даних')).toBeInTheDocument();
+    expect(screen.getByText('No data')).toBeInTheDocument();
+  });
+});
+
+describe('ReportTable totals row label', () => {
+  it('is named Total in English', () => {
+    render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="None" />);
+
+    expect(screen.getByRole('row', { name: 'Total' })).toBeInTheDocument();
+  });
+
+  it('is named Разом in Ukrainian', () => {
+    render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="None" />, {
+      language: 'uk',
+    });
+
+    expect(screen.getByRole('row', { name: 'Разом' })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: 'Total' })).not.toBeInTheDocument();
   });
 });
 

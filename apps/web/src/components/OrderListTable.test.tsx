@@ -50,7 +50,7 @@ describe('OrderListTable', () => {
   it('AC-12: shows the "Разом" row with the total', () => {
     render(<OrderListTable list={list({})} onCopy={vi.fn()} />);
 
-    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('1 200,00 грн');
+    expect(screen.getByRole('row', { name: 'Total' })).toHaveTextContent('1 200,00 грн');
   });
 
   it('AC-12: shows "—" instead of a sum when the purchase price is 0', () => {
@@ -64,7 +64,7 @@ describe('OrderListTable', () => {
   it('AC-12: shows "—" in "Разом" when the total is null', () => {
     render(<OrderListTable list={list({ items: [item({ sum: null })], total: null })} onCopy={vi.fn()} />);
 
-    const total = screen.getByRole('row', { name: 'Разом' });
+    const total = screen.getByRole('row', { name: 'Total' });
     expect(total).toHaveTextContent('—');
     expect(total).not.toHaveTextContent('грн');
   });

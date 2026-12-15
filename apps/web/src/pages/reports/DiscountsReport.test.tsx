@@ -53,7 +53,7 @@ describe('DiscountsReport', () => {
     render(<DiscountsReport />);
     await screen.findByText('Крем BBW');
 
-    const totals = screen.getByRole('row', { name: 'Разом' });
+    const totals = screen.getByRole('row', { name: 'Total' });
     expect(within(totals).getByText('3')).toBeInTheDocument();
     // 110 off 1020 before discounts
     expect(totals).toHaveTextContent(/−110,00 грн \(10,8 %\)/);
@@ -71,7 +71,7 @@ describe('DiscountsReport', () => {
     render(<DiscountsReport />);
     await screen.findByText('Крем BBW');
 
-    await userEvent.click(screen.getByText('Сьогодні'));
+    await userEvent.click(screen.getByText('Today'));
 
     await vi.waitFor(() => expect(getDiscountedLines).toHaveBeenCalledTimes(2));
   });

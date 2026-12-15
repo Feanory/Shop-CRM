@@ -1,5 +1,6 @@
 import { ScrollArea, Table, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface ReportColumn<Row> {
   label: string;
@@ -19,6 +20,8 @@ interface ReportTableProps<Row> {
 
 /** Plain report table: header, rows and an optional totals row at the bottom. */
 export const ReportTable = <Row,>({ rows, columns, rowKey, emptyText, maxHeight = 520 }: ReportTableProps<Row>) => {
+  const { t } = useTranslation();
+
   if (rows.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="lg">
@@ -54,7 +57,7 @@ export const ReportTable = <Row,>({ rows, columns, rowKey, emptyText, maxHeight 
         </Table.Tbody>
         {hasTotals && (
           <Table.Tfoot>
-            <Table.Tr fw={700} aria-label="Разом">
+            <Table.Tr fw={700} aria-label={t('reports.total')}>
               {columns.map((column) => (
                 <Table.Td key={column.label} ta={column.alignRight ? 'right' : undefined}>
                   {column.total?.(rows)}

@@ -7,6 +7,7 @@ import {
   IconMessageQuestion,
   IconZzz,
 } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { DeadStockReport } from './reports/DeadStockReport';
 import { DiscountsReport } from './reports/DiscountsReport';
@@ -17,39 +18,40 @@ import { StockReport } from './reports/StockReport';
 
 /** Reports split into tabs; each tab loads its own data only when opened. Sellers only get the sales tab. */
 export const ReportsPage = () => {
+  const { t } = useTranslation();
   const isOwner = useCurrentUser().role === 'OWNER';
 
   return (
     <Stack>
-      <Title order={2}>Звіти</Title>
+      <Title order={2}>{t('reports.title')}</Title>
       <Tabs defaultValue="sales" keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="sales" leftSection={<IconChartBar size={18} />}>
-            Продажі
+            {t('reports.tabSales')}
           </Tabs.Tab>
           {isOwner && (
             <Tabs.Tab value="discounts" leftSection={<IconDiscount size={18} />}>
-              Знижки
+              {t('reports.tabDiscounts')}
             </Tabs.Tab>
           )}
           {isOwner && (
             <Tabs.Tab value="stock" leftSection={<IconBuildingWarehouse size={18} />}>
-              Склад
+              {t('reports.tabStock')}
             </Tabs.Tab>
           )}
           {isOwner && (
             <Tabs.Tab value="dead" leftSection={<IconZzz size={18} />}>
-              Неліквід
+              {t('reports.tabDead')}
             </Tabs.Tab>
           )}
           {isOwner && (
             <Tabs.Tab value="movements" leftSection={<IconArrowsExchange size={18} />}>
-              Рух товару
+              {t('reports.tabMovements')}
             </Tabs.Tab>
           )}
           {isOwner && (
             <Tabs.Tab value="questions" leftSection={<IconMessageQuestion size={18} />}>
-              Питання
+              {t('reports.tabQuestions')}
             </Tabs.Tab>
           )}
         </Tabs.List>

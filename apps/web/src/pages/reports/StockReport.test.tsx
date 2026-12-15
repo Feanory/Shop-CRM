@@ -30,7 +30,7 @@ describe('StockReport', () => {
     expect(screen.getByLabelText('Потенційний прибуток')).toHaveTextContent(/300,00 грн/);
     // (700 - 400) / 400
     expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('75,0 %');
-    expect(screen.getByRole('row', { name: 'Разом' })).toHaveTextContent('75,0 %');
+    expect(screen.getByRole('row', { name: 'Total' })).toHaveTextContent('75,0 %');
     expect(await screen.findByText('Крем')).toBeInTheDocument();
   });
 
@@ -38,7 +38,7 @@ describe('StockReport', () => {
     render(<StockReport />);
     await screen.findByText('BBW');
 
-    await userEvent.click(screen.getByText('За категоріями'));
+    await userEvent.click(screen.getByText('By category'));
 
     await vi.waitFor(() => expect(getStockValue).toHaveBeenLastCalledWith('category'));
   });

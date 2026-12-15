@@ -75,7 +75,7 @@ describe('ProductsPage', () => {
 
     expect(await screen.findByText('Мило')).toBeInTheDocument();
     expect(lastQuery()).toMatchObject({ q: '', sort: 'name', order: 'asc', page: 1, pageSize: 50 });
-    expect(screen.getByText('Показано 1–50 з 120')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1–50 of 120')).toBeInTheDocument();
   });
 
   it('searches after typing stops, not on every letter', async () => {

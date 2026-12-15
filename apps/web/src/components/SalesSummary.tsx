@@ -1,6 +1,7 @@
 import { Paper, SimpleGrid, Text } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import type { Summary } from '../types/reports';
-import { formatMoney } from '../utils/money';
 
 interface SalesSummaryProps {
   summary: Summary;
@@ -35,12 +36,17 @@ export const averageReceipt = (summary: Summary): number => {
 };
 
 /** Key sales numbers of the period as cards. */
-export const SalesSummary = ({ summary, averageMarkup, showCost = true }: SalesSummaryProps) => (
-  <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
-    <StatCard label="Виручка" value={formatMoney(summary.revenue)} />
-    <StatCard label="Повернення" value={formatMoney(summary.returns)} />
-    <StatCard label="Чеків" value={String(summary.receipts)} />
-    <StatCard label="Середній чек" value={formatMoney(averageReceipt(summary))} />
-    {showCost && <StatCard label="Середня накрутка" value={averageMarkup} />}
-  </SimpleGrid>
-);
+export const SalesSummary = ({ summary, averageMarkup, showCost = true }: SalesSummaryProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
+
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
+      <StatCard label={t('reports.revenue')} value={formatMoney(summary.revenue)} />
+      <StatCard label={t('reports.returns')} value={formatMoney(summary.returns)} />
+      <StatCard label={t('reports.receipts')} value={String(summary.receipts)} />
+      <StatCard label={t('reports.averageReceipt')} value={formatMoney(averageReceipt(summary))} />
+      {showCost && <StatCard label={t('reports.averageMarkup')} value={averageMarkup} />}
+    </SimpleGrid>
+  );
+};

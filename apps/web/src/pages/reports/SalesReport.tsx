@@ -10,7 +10,9 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
 import { PeriodPicker } from '../../components/PeriodPicker';
 import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTable';
@@ -18,116 +20,108 @@ import { SalesByDayChart } from '../../components/SalesByDayChart';
 import { SalesSummary } from '../../components/SalesSummary';
 import { TopProductsList } from '../../components/TopProductsList';
 import { useCurrentUser } from '../../auth/CurrentUserContext';
+import { useFormat } from '../../hooks/useFormat';
+import { useLanguage } from '../../hooks/useLanguage';
 import { useLoad } from '../../hooks/useLoad';
 import type { DailySales, GroupSales, ReportGroup } from '../../types/reports';
-import { formatDay } from '../../utils/date';
-import { formatMarkup } from '../../utils/markup';
-import { formatMoney } from '../../utils/money';
 import { reportGroupOptions } from '../../utils/reportGroups';
 import { resolvePeriod, type PeriodPreset } from '../../utils/period';
 
-const dayColumns: ReportColumn<DailySales>[] = [
-  { label: 'День', render: (row) => formatDay(row.day), total: () => 'Разом' },
+type Format = ReturnType<typeof useFormat>;
+
+/** The money fields that days and groups have in common. */
+interface MoneyRow {
+  discount: string | null;
+  revenue: string | null;
+  cost?: string | null;
+  profit?: string | null;
+}
+
+/** Discounts and revenue, for everyone. */
+const moneyColumns = <Row extends MoneyRow>(t: TFunction, format: Format): ReportColumn<Row>[] => [
   {
-    label: 'Чеків',
+    label: t('reports.discounts'),
     alignRight: true,
-    render: (row) => row.receipts,
-    total: (rows) => sumBy(rows, (row) => row.receipts),
+    render: (row) => format.formatMoney(row.discount ?? 0),
+    total: (rows) => format.formatMoney(sumBy(rows, (row) => row.discount)),
   },
   {
-    label: 'Знижки',
+    label: t('reports.revenue'),
     alignRight: true,
-    render: (row) => formatMoney(row.discount ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.discount)),
-  },
-  {
-    label: 'Виручка',
-    alignRight: true,
-    render: (row) => formatMoney(row.revenue ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
+    render: (row) => format.formatMoney(row.revenue ?? 0),
+    total: (rows) => format.formatMoney(sumBy(rows, (row) => row.revenue)),
   },
 ];
 
-const dayColumnsCost: ReportColumn<DailySales>[] = [
+/** Cost, profit and markup, for the owner only. */
+const costColumns = <Row extends MoneyRow>(t: TFunction, format: Format): ReportColumn<Row>[] => [
   {
-    label: 'Собівартість',
+    label: t('reports.cost'),
     alignRight: true,
-    render: (row) => formatMoney(row.cost ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.cost)),
+    render: (row) => format.formatMoney(row.cost ?? 0),
+    total: (rows) => format.formatMoney(sumBy(rows, (row) => row.cost)),
   },
   {
-    label: 'Валовий прибуток',
+    label: t('reports.grossProfit'),
     alignRight: true,
-    render: (row) => formatMoney(row.profit ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
+    render: (row) => format.formatMoney(row.profit ?? 0),
+    total: (rows) => format.formatMoney(sumBy(rows, (row) => row.profit)),
   },
   {
-    label: 'Накрутка',
+    label: t('reports.markup'),
     alignRight: true,
-    render: (row) => formatMarkup(row.revenue, row.cost),
+    render: (row) => format.formatMarkup(row.revenue, row.cost),
     total: (rows) =>
-      formatMarkup(
+      format.formatMarkup(
         sumBy(rows, (row) => row.revenue),
         sumBy(rows, (row) => row.cost),
       ),
   },
 ];
 
-const groupColumns: ReportColumn<GroupSales>[] = [
-  { label: 'Група', render: (row) => row.group, total: () => 'Разом' },
-  {
-    label: 'Продано, шт.',
-    alignRight: true,
-    render: (row) => row.quantity,
-    total: (rows) => sumBy(rows, (row) => row.quantity),
-  },
-  {
-    label: 'Знижки',
-    alignRight: true,
-    render: (row) => formatMoney(row.discount ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.discount)),
-  },
-  {
-    label: 'Виручка',
-    alignRight: true,
-    render: (row) => formatMoney(row.revenue ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.revenue)),
-  },
-];
+const dayColumns = (t: TFunction, format: Format, isOwner: boolean): ReportColumn<DailySales>[] => {
+  const columns: ReportColumn<DailySales>[] = [
+    { label: t('reports.day'), render: (row) => format.formatDay(row.day), total: () => t('reports.total') },
+    {
+      label: t('reports.receipts'),
+      alignRight: true,
+      render: (row) => row.receipts,
+      total: (rows) => sumBy(rows, (row) => row.receipts),
+    },
+    ...moneyColumns<DailySales>(t, format),
+  ];
+  if (isOwner) {
+    columns.push(...costColumns<DailySales>(t, format));
+  }
+  return columns;
+};
 
-const groupColumnsCost: ReportColumn<GroupSales>[] = [
-  {
-    label: 'Собівартість',
-    alignRight: true,
-    render: (row) => formatMoney(row.cost ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.cost)),
-  },
-  {
-    label: 'Валовий прибуток',
-    alignRight: true,
-    render: (row) => formatMoney(row.profit ?? 0),
-    total: (rows) => formatMoney(sumBy(rows, (row) => row.profit)),
-  },
-  {
-    label: 'Накрутка',
-    alignRight: true,
-    render: (row) => formatMarkup(row.revenue, row.cost),
-    total: (rows) =>
-      formatMarkup(
-        sumBy(rows, (row) => row.revenue),
-        sumBy(rows, (row) => row.cost),
-      ),
-  },
-];
+const groupColumns = (t: TFunction, format: Format, isOwner: boolean): ReportColumn<GroupSales>[] => {
+  const columns: ReportColumn<GroupSales>[] = [
+    { label: t('reports.group'), render: (row) => row.group, total: () => t('reports.total') },
+    {
+      label: t('reports.soldPcs'),
+      alignRight: true,
+      render: (row) => row.quantity,
+      total: (rows) => sumBy(rows, (row) => row.quantity),
+    },
+    ...moneyColumns<GroupSales>(t, format),
+  ];
+  if (isOwner) {
+    columns.push(...costColumns<GroupSales>(t, format));
+  }
+  return columns;
+};
 
 /** Sales for a period: key numbers, revenue and profit by day, top products and sales by brand/category. */
 export const SalesReport = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const format = useFormat();
   const [preset, setPreset] = useState<PeriodPreset>('week');
   const [groupBy, setGroupBy] = useState<ReportGroup>('brand');
   const period = resolvePeriod(preset);
   const isOwner = useCurrentUser().role === 'OWNER';
-  const dayCols = isOwner ? [...dayColumns, ...dayColumnsCost] : dayColumns;
-  const groupCols = isOwner ? [...groupColumns, ...groupColumnsCost] : groupColumns;
 
   const sales = useLoad(() => Promise.all([getSummary(period), getSalesByDay(period)]), [preset]);
   const groups = useLoad(() => getSalesByGroup(period, groupBy), [preset, groupBy]);
@@ -145,7 +139,7 @@ export const SalesReport = () => {
         <SalesSummary
           summary={summary}
           showCost={isOwner}
-          averageMarkup={formatMarkup(
+          averageMarkup={format.formatMarkup(
             sumBy(days, (day) => day.revenue),
             sumBy(days, (day) => day.cost),
           )}
@@ -164,7 +158,7 @@ export const SalesReport = () => {
           <Paper withBorder p="md" radius="md" pos="relative" h="100%">
             <LoadingOverlay visible={sales.loading} />
             <Title order={4} mb="sm">
-              {isOwner ? 'Виручка і прибуток по днях' : 'Виручка по днях'}
+              {isOwner ? t('reports.revenueProfitByDay') : t('reports.revenueByDay')}
             </Title>
             <SalesByDayChart days={days} showCost={isOwner} />
           </Paper>
@@ -173,7 +167,7 @@ export const SalesReport = () => {
           <Paper withBorder p="md" radius="md" pos="relative" h="100%">
             <LoadingOverlay visible={sales.loading} />
             <Title order={4} mb="sm">
-              Топ товарів
+              {t('reports.topProducts')}
             </Title>
             <TopProductsList products={summary?.topProducts ?? []} />
           </Paper>
@@ -183,17 +177,17 @@ export const SalesReport = () => {
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={sales.loading} />
         <Title order={4} mb="sm">
-          Продажі по днях
+          {t('reports.salesByDay')}
         </Title>
         <ReportTable
           rows={days}
-          columns={dayCols}
+          columns={dayColumns(t, format, isOwner)}
           rowKey={(row) => row.day}
-          emptyText="За цей період продажів не було"
+          emptyText={t('reports.noSales')}
         />
         {isOwner && (
           <Text size="sm" c="dimmed" mt="xs">
-            Виручка — оплачена сума з урахуванням знижок; собівартість — закупівельна ціна на момент продажу.
+            {t('reports.dayNote')}
           </Text>
         )}
       </Paper>
@@ -201,23 +195,23 @@ export const SalesReport = () => {
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={groups.loading} />
         <Group justify="space-between" mb="sm">
-          <Title order={4}>{isOwner ? 'Продажі та прибуток' : 'Продажі по групах'}</Title>
+          <Title order={4}>{isOwner ? t('reports.salesAndProfit') : t('reports.salesByGroup')}</Title>
           <SegmentedControl
-            aria-label="Групування продажів"
-            data={reportGroupOptions}
+            aria-label={t('reports.groupByLabel')}
+            data={reportGroupOptions(language)}
             value={groupBy}
             onChange={(value) => setGroupBy(value as ReportGroup)}
           />
         </Group>
         <ReportTable
           rows={groups.data ?? []}
-          columns={groupCols}
+          columns={groupColumns(t, format, isOwner)}
           rowKey={(row) => row.group}
-          emptyText="За цей період продажів не було"
+          emptyText={t('reports.noSales')}
         />
         {isOwner && (
           <Text size="sm" c="dimmed" mt="xs">
-            Виручка — після знижок на товар і частки знижки на чек; собівартість — закупівельна ціна на момент продажу.
+            {t('reports.groupNote')}
           </Text>
         )}
       </Paper>

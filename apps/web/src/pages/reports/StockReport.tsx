@@ -4,6 +4,7 @@ import { getLowStock, getStockValue } from '../../api/reports';
 import { LowStockList } from '../../components/LowStockList';
 import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTable';
 import { StatCard } from '../../components/SalesSummary';
+import { useLanguage } from '../../hooks/useLanguage';
 import { useLoad } from '../../hooks/useLoad';
 import type { ReportGroup, StockValueRow } from '../../types/reports';
 import { formatMarkup } from '../../utils/markup';
@@ -50,6 +51,7 @@ const columns: ReportColumn<StockValueRow>[] = [
 
 /** What is on the shelf: totals, value by brand/category and what is running out. */
 export const StockReport = () => {
+  const { language } = useLanguage();
   const [groupBy, setGroupBy] = useState<ReportGroup>('brand');
   const stock = useLoad(() => getStockValue(groupBy), [groupBy]);
   const lowStock = useLoad(getLowStock, []);
@@ -76,7 +78,7 @@ export const StockReport = () => {
               <Title order={4}>Вартість складу</Title>
               <SegmentedControl
                 aria-label="Групування складу"
-                data={reportGroupOptions}
+                data={reportGroupOptions(language)}
                 value={groupBy}
                 onChange={(value) => setGroupBy(value as ReportGroup)}
               />
