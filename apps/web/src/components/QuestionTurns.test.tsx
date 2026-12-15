@@ -113,7 +113,7 @@ describe('QuestionTurns', () => {
     const onCopy = vi.fn();
     render(<QuestionTurns items={[item({ orderList })]} onCopy={onCopy} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Скопіювати' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(onCopy).toHaveBeenCalledWith(orderList);
   });

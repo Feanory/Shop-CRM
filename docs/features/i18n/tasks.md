@@ -179,7 +179,7 @@ Depends on: T-05, T-06 · Closes: AC-9 (chart/day labels)
 Files: apps/web/src/pages/ReportsPage.tsx, pages/reports/SalesReport.tsx, components/{SalesSummary.tsx,SalesByDayChart.tsx,TopProductsList.tsx,ReportTable.tsx,PeriodPicker.tsx,TablePager.tsx}, utils/{reportGroups.ts,period.ts} (+ tests)
 Definition of done: tests in English; day labels "15/12" / "15.12".
 
-### [ ] T-22 Web: reports — stock, dead stock, discounts, order list
+### [x] T-22 Web: reports — stock, dead stock, discounts, order list
 Depends on: T-21 · Closes: AC-11
 Files: apps/web/src/pages/reports/{StockReport.tsx,DeadStockReport.tsx,DiscountsReport.tsx}, components/OrderListTable.tsx, utils/orderList.ts call sites (+ tests)
 Context: [spec.md#AC-11] title and copied supplier text in both languages ("Rose cream (A-1) — 3 pcs").

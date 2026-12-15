@@ -403,6 +403,27 @@ describe('QuestionsReport', () => {
       expect(notifyError).not.toHaveBeenCalled();
     });
 
+    it('copies the supplier text in English when the language is English', async () => {
+      renderReport('en');
+      await userEvent.click(screen.getByRole('button', { name: 'What to order?' }));
+      await screen.findByText('Мус для волосся');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+      expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 pcs');
+    });
+
+    it('copies the supplier text in the language chosen after the list was shown', async () => {
+      renderReport('uk');
+      await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
+      await screen.findByText('Мус для волосся');
+
+      await switchTo('en');
+      await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+      expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 pcs');
+    });
+
     it('AC-13: shows the error when the browser refuses to copy', async () => {
       const error = new Error('Не вдалося скопіювати список');
       vi.mocked(copyText).mockRejectedValue(error);
@@ -567,7 +588,7 @@ describe('QuestionsReport', () => {
       await userEvent.click(screen.getByRole('button', { name: 'What to order?' }));
       await screen.findByText('Мус для волосся');
 
-      await userEvent.click(screen.getByRole('button', { name: 'Скопіювати' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
       expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 pcs');
       await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('List copied'));
