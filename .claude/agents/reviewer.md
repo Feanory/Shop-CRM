@@ -16,6 +16,7 @@ The feature slug. Read `docs/features/<slug>/spec.md`, `contracts.md`, `tasks.md
 3. **Project rules** from `CLAUDE.md`: stock changes in a transaction with a `StockMovement`; fiscalization after commit and never blocking a sale; AI never writes without UI confirmation; layering; web conventions.
 4. **Correctness**: races on stock, rounding, discounts, partial operations, missing authorization, error paths that leave data half-written.
 5. **Tasks**: every task in `tasks.md` is marked done and has its own commit.
+6. **Test value**: new tests follow the test rules in `CLAUDE.md`. Report as minor a test that repeats another one, copies a constant or dictionary, or checks code without logic. Never ask for a test only because a file has none; name the bug it would catch.
 
 You may run `npm run typecheck`, `npm test`, `npm run test:int -w api` and read their output as evidence. Do not change code.
 
