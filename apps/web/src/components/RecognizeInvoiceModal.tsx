@@ -1,7 +1,9 @@
 import { Button, FileInput, Group, Modal, Select, Stack, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Supplier } from '@crm/shared';
+import { useLanguage } from '../hooks/useLanguage';
 import { invoiceFormRules } from '../utils/invoiceForm';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,.heic,application/pdf';
@@ -37,6 +39,8 @@ export const RecognizeInvoiceModal = ({
   onSubmit,
   onClose,
 }: RecognizeInvoiceModalProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const form = useForm<FormValues>({
     initialValues: {
       supplierId: defaultSupplierId === null ? null : String(defaultSupplierId),
@@ -44,7 +48,7 @@ export const RecognizeInvoiceModal = ({
       delivery: '',
       files: [],
     },
-    validate: invoiceFormRules,
+    validate: invoiceFormRules(language),
   });
 
   const { setFieldValue } = form;
@@ -64,35 +68,35 @@ export const RecognizeInvoiceModal = ({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Розпізнати накладну" size="lg">
+    <Modal opened={opened} onClose={onClose} title={t('recognition.modalTitle')} size="lg">
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack>
           <Select
-            label="Постачальник"
+            label={t('recognition.supplier')}
             withAsterisk
             searchable
             data={supplierOptions}
             disabled={busy}
             {...form.getInputProps('supplierId')}
           />
-          <TextInput label="Курс, ₴ за $" withAsterisk disabled={busy} {...form.getInputProps('rate')} />
-          <TextInput label="Доставка, $" disabled={busy} {...form.getInputProps('delivery')} />
+          <TextInput label={t('recognition.rate')} withAsterisk disabled={busy} {...form.getInputProps('rate')} />
+          <TextInput label={t('recognition.delivery')} disabled={busy} {...form.getInputProps('delivery')} />
           <FileInput
-            label="Файли накладної"
+            label={t('recognition.files')}
             withAsterisk
             multiple
             clearable
             accept={ACCEPT}
-            placeholder="Виберіть фото або PDF"
+            placeholder={t('recognition.filesPlaceholder')}
             disabled={busy}
             {...form.getInputProps('files')}
           />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
-              Скасувати
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={busy}>
-              Розпізнати
+              {t('recognition.submit')}
             </Button>
           </Group>
         </Stack>

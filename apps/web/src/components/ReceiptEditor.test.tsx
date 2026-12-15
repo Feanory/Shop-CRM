@@ -204,9 +204,9 @@ describe('ReceiptEditor', () => {
     );
 
     expect(screen.getByText(/Item No 028004921/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Створити товар' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create product' }));
     expect(onCreatePendingProduct).toHaveBeenCalledWith('p1');
-    await userEvent.click(screen.getByRole('button', { name: 'Видалити' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(onRemovePending).toHaveBeenCalledWith('p1');
   });
 
@@ -217,7 +217,7 @@ describe('ReceiptEditor', () => {
       <Harness initial={{ ...emptyReceiptDraft, pendingLines: [suggested] }} onConfirmPending={onConfirmPending} />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(onConfirmPending).toHaveBeenCalledWith('p1', soap);
   });
@@ -270,8 +270,8 @@ describe('ReceiptEditor', () => {
   it('does not render the pending table when there are no pending lines', () => {
     render(<Harness initial={withSoap} />);
 
-    expect(screen.queryByText('Перевірте')).not.toBeInTheDocument();
-    expect(screen.queryByText('Не знайдено')).not.toBeInTheDocument();
+    expect(screen.queryByText('Check')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not found')).not.toBeInTheDocument();
   });
 
   it('shows the rounding difference with the invoice', () => {

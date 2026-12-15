@@ -1,7 +1,8 @@
 import type { Product } from '@crm/shared';
 import { Badge, Button, Group, Loader, ScrollArea, Select, Table, Text } from '@mantine/core';
 import type { PendingInvoiceLine } from '../types/receipt';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 
 interface PendingInvoiceLinesProps {
   lines: PendingInvoiceLine[];
@@ -41,6 +42,9 @@ export const PendingInvoiceLines = ({
   onCreateProduct,
   onRemove,
 }: PendingInvoiceLinesProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
+
   if (lines.length === 0) {
     return null;
   }
@@ -50,11 +54,11 @@ export const PendingInvoiceLines = ({
       <Table striped verticalSpacing="xs" miw={860}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>З накладної</Table.Th>
-            <Table.Th>К-сть</Table.Th>
-            <Table.Th>Ціна, грн</Table.Th>
-            <Table.Th>Статус</Table.Th>
-            <Table.Th>Товар</Table.Th>
+            <Table.Th>{t('recognition.fromInvoice')}</Table.Th>
+            <Table.Th>{t('recognition.quantity')}</Table.Th>
+            <Table.Th>{t('recognition.price')}</Table.Th>
+            <Table.Th>{t('recognition.status')}</Table.Th>
+            <Table.Th>{t('recognition.product')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -78,9 +82,9 @@ export const PendingInvoiceLines = ({
                 </Table.Td>
                 <Table.Td>
                   {line.status === 'notFound' ? (
-                    <Badge color="red">Не знайдено</Badge>
+                    <Badge color="red">{t('recognition.notFound')}</Badge>
                   ) : (
-                    <Badge color="yellow">Перевірте</Badge>
+                    <Badge color="yellow">{t('recognition.check')}</Badge>
                   )}
                 </Table.Td>
                 <Table.Td>
@@ -89,13 +93,13 @@ export const PendingInvoiceLines = ({
                       <>
                         <Text>{suggestedProduct.name}</Text>
                         <Button size="xs" onClick={() => onConfirm(line.key, suggestedProduct)}>
-                          Підтвердити
+                          {t('recognition.confirm')}
                         </Button>
                       </>
                     )}
                     <Select
-                      aria-label="Інший товар"
-                      placeholder="Інший товар…"
+                      aria-label={t('recognition.anotherProduct')}
+                      placeholder={t('recognition.anotherProductPlaceholder')}
                       searchable
                       maxDropdownHeight={300}
                       data={options}
@@ -104,7 +108,9 @@ export const PendingInvoiceLines = ({
                       onSearchChange={(text) => onSearchChange(line.key, text)}
                       filter={({ options: all }) => all}
                       rightSection={isActive && searchLoading ? <Loader size="xs" /> : undefined}
-                      nothingFoundMessage={searchLoading && isActive ? 'Шукаю…' : 'Нічого не знайдено'}
+                      nothingFoundMessage={
+                        searchLoading && isActive ? t('recognition.searching') : t('recognition.nothingFound')
+                      }
                       onChange={(value) => {
                         const chosen = source.find((product) => String(product.id) === value);
                         if (chosen !== undefined) {
@@ -114,11 +120,11 @@ export const PendingInvoiceLines = ({
                     />
                     {line.status === 'notFound' && (
                       <Button size="xs" variant="default" onClick={() => onCreateProduct(line.key)}>
-                        Створити товар
+                        {t('recognition.createProduct')}
                       </Button>
                     )}
                     <Button size="xs" variant="subtle" color="red" onClick={() => onRemove(line.key)}>
-                      Видалити
+                      {t('recognition.remove')}
                     </Button>
                   </Group>
                 </Table.Td>

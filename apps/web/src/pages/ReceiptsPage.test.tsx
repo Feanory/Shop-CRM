@@ -271,7 +271,9 @@ const EXTRAS_UK = 'У накладній є податок $5.00. У ціну з
 
 const photo = () => new File(['abc'], 'invoice.png', { type: 'image/png' });
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
-const recognizeDialog = () => screen.getByRole('dialog', { name: 'Розпізнати накладну' });
+const recognizeDialogName = (language: Language) => (language === 'uk' ? 'Розпізнати накладну' : 'Recognise invoice');
+const recognizeDialog = (language: Language = 'en') =>
+  screen.getByRole('dialog', { name: recognizeDialogName(language) });
 
 /** New receipt -> open the recognize modal and fill every field, without submitting. */
 const fillRecognizeModal = async (language: Language = 'en') => {
@@ -281,34 +283,41 @@ const fillRecognizeModal = async (language: Language = 'en') => {
   await userEvent.click(
     screen.getByRole('button', { name: language === 'uk' ? 'Розпізнати накладну' : 'Recognise invoice' }),
   );
-  const dialog = await screen.findByRole('dialog', { name: 'Розпізнати накладну' });
-  await userEvent.click(within(dialog).getByRole('combobox', { name: /Постачальник/ }));
+  const dialog = await screen.findByRole('dialog', { name: recognizeDialogName(language) });
+  await userEvent.click(
+    within(dialog).getByRole('combobox', { name: language === 'uk' ? /Постачальник/ : /Supplier/ }),
+  );
   await userEvent.click(await screen.findByRole('option', { name: 'Аромат ТОВ' }));
-  await userEvent.type(within(dialog).getByLabelText(/Курс/), '41,5');
-  await userEvent.type(within(dialog).getByLabelText(/Доставка/), '12,5');
+  await userEvent.type(within(dialog).getByLabelText(language === 'uk' ? /Курс/ : /Rate/), '41,5');
+  await userEvent.type(within(dialog).getByLabelText(language === 'uk' ? /Доставка/ : /Delivery/), '12,5');
   await userEvent.upload(fileInput(), [photo()]);
 };
 
-const submitRecognize = () => userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Розпізнати' }));
+const submitRecognize = (language: Language = 'en') =>
+  userEvent.click(
+    within(recognizeDialog(language)).getByRole('button', { name: language === 'uk' ? 'Розпізнати' : 'Recognise' }),
+  );
 
 const recognizeWith = async (response: RecognizeInvoiceResponse, language: Language = 'en') => {
   vi.mocked(recognizeInvoice).mockResolvedValue(response);
   await fillRecognizeModal(language);
-  await submitRecognize();
-  await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
+  await submitRecognize(language);
+  await vi.waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: recognizeDialogName(language) })).not.toBeInTheDocument(),
+  );
 };
 
 const pendingRow = (itemNo: string) => screen.getByText(new RegExp(`Item No ${itemNo}`)).closest('tr') as HTMLElement;
 
 describe('ReceiptsPage invoice recognition', () => {
-  it('AC-1: the "Розпізнати накладну" button opens the recognize modal', async () => {
+  it('AC-1: the "Recognise invoice" button opens the recognize modal', async () => {
     render(<ReceiptsPage />);
     await screen.findByText('Аромат ТОВ');
     await userEvent.click(screen.getByRole('button', { name: 'New receipt' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Recognise invoice' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Розпізнати накладну' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Recognise invoice' })).toBeInTheDocument();
   });
 
   it('AC-9: sends the form to recognizeInvoice, applies the lines, shows warnings and closes the modal', async () => {
@@ -325,15 +334,13 @@ describe('ReceiptsPage invoice recognition', () => {
       { supplierId: 1, rate: '41,5', delivery: '12,5', files: [{ mimeType: 'image/png', data: 'YWJj' }] },
       expect.any(AbortSignal),
     );
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument(),
-    );
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Recognise invoice' })).not.toBeInTheDocument());
     // The remembered line is a normal line with the memory badge.
     expect(screen.getByLabelText('Quantity: Мило')).toHaveValue('3');
     expect(screen.getByText('From memory')).toBeInTheDocument();
     // The other two wait for the owner.
-    expect(within(pendingRow('B2')).getByText('Перевірте')).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByText('Не знайдено')).toBeInTheDocument();
+    expect(within(pendingRow('B2')).getByText('Check')).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByText('Not found')).toBeInTheDocument();
     expect(notifyWarning).toHaveBeenCalledTimes(2);
     expect(notifyWarning).toHaveBeenCalledWith(SUBTOTAL_EN);
     expect(notifyWarning).toHaveBeenCalledWith(DELIVERY_EN);
@@ -393,12 +400,10 @@ describe('ReceiptsPage invoice recognition', () => {
     const signal = vi.mocked(recognizeInvoice).mock.calls[0][1] as AbortSignal;
     expect(signal.aborted).toBe(false);
 
-    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Cancel' }));
 
     expect(signal.aborted).toBe(true);
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument(),
-    );
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Recognise invoice' })).not.toBeInTheDocument());
     resolveRequest(makeResponse([memoryLine, notFoundLine], { warnings: [DELIVERY_WARNING] }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -422,7 +427,7 @@ describe('ReceiptsPage invoice recognition', () => {
     await submitRecognize();
     await vi.waitFor(() => expect(recognizeInvoice).toHaveBeenCalled());
 
-    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Cancel' }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(notifyError).not.toHaveBeenCalled();
@@ -442,10 +447,10 @@ describe('ReceiptsPage invoice recognition', () => {
     await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
     await vi.waitFor(() => {
       const dialog = recognizeDialog();
-      expect(within(dialog).getByLabelText(/Курс/)).toHaveValue('41,5');
-      expect(within(dialog).getByLabelText(/Доставка/)).toHaveValue('12,5');
-      expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toHaveValue('Аромат ТОВ');
-      expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeEnabled();
+      expect(within(dialog).getByLabelText(/Rate/)).toHaveValue('41,5');
+      expect(within(dialog).getByLabelText(/Delivery/)).toHaveValue('12,5');
+      expect(within(dialog).getByRole('combobox', { name: /Supplier/ })).toHaveValue('Аромат ТОВ');
+      expect(within(dialog).getByRole('button', { name: 'Recognise' })).toBeEnabled();
     });
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.queryByText(/Item No/)).not.toBeInTheDocument();
@@ -457,10 +462,10 @@ describe('ReceiptsPage invoice recognition', () => {
     await screen.findByText('Аромат ТОВ');
     await userEvent.click(screen.getByRole('button', { name: 'New receipt' }));
     await userEvent.click(screen.getByRole('button', { name: 'Recognise invoice' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Розпізнати накладну' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: /Постачальник/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Recognise invoice' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Supplier/ }));
     await userEvent.click(await screen.findByRole('option', { name: 'Аромат ТОВ' }));
-    await userEvent.type(within(dialog).getByLabelText(/Курс/), '41,5');
+    await userEvent.type(within(dialog).getByLabelText(/Rate/), '41,5');
     await userEvent.upload(fileInput(), [photo()]);
 
     await submitRecognize();
@@ -470,7 +475,7 @@ describe('ReceiptsPage invoice recognition', () => {
     expect('delivery' in body).toBe(false);
   });
 
-  it('AC-25: "Створити товар" opens the product form prefilled and the new product fills THAT pending line', async () => {
+  it('AC-25: "Create product" opens the product form prefilled and the new product fills THAT pending line', async () => {
     const vanilla = makeProduct({
       id: 3,
       sku: 'V1',
@@ -481,7 +486,7 @@ describe('ReceiptsPage invoice recognition', () => {
     vi.mocked(createProduct).mockResolvedValue(vanilla);
     await recognizeWith(makeResponse([notFoundLine, secondNotFoundLine]));
 
-    await userEvent.click(within(pendingRow('D4')).getByRole('button', { name: 'Створити товар' }));
+    await userEvent.click(within(pendingRow('D4')).getByRole('button', { name: 'Create product' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'New product' });
     expect(within(dialog).getByLabelText(/Name/)).toHaveValue('Мило Vanilla');
@@ -578,7 +583,7 @@ describe('ReceiptsPage invoice recognition', () => {
 
   it('AC-28: after the lines are confirmed, saving sends itemMatches for every Item No', async () => {
     await recognizeWith(makeResponse([memoryLine, checkLine]));
-    await userEvent.click(within(pendingRow('B2')).getByRole('button', { name: 'Підтвердити' }));
+    await userEvent.click(within(pendingRow('B2')).getByRole('button', { name: 'Confirm' }));
     await screen.findByLabelText('Quantity: Крем');
 
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -629,11 +634,11 @@ describe('ReceiptsPage invoice recognition', () => {
       expect(screen.queryByText(/Difference from the invoice/)).not.toBeInTheDocument();
     });
 
-    it('is hidden after a pending line is removed with "Видалити"', async () => {
+    it('is hidden after a pending line is removed with "Remove"', async () => {
       await recognizeWith(makeResponse([memoryLine, notFoundLine]));
       expect(screen.getByText(/Difference from the invoice due to rounding/)).toBeInTheDocument();
 
-      await userEvent.click(within(pendingRow('C3')).getByRole('button', { name: 'Видалити' }));
+      await userEvent.click(within(pendingRow('C3')).getByRole('button', { name: 'Remove' }));
 
       await waitFor(() => expect(screen.queryByText(/Item No C3/)).not.toBeInTheDocument());
       expect(screen.queryByText(/Difference from the invoice/)).not.toBeInTheDocument();
@@ -835,5 +840,49 @@ describe('ReceiptsPage texts', () => {
     await recognizeWith(makeResponse([memoryLine, notFoundLine]), 'uk');
 
     expect(notifySuccess).toHaveBeenCalledWith('Розпізнано рядків: 2');
+  });
+});
+
+describe('ReceiptsPage invoice recognition texts', () => {
+  it('shows the recognize modal in English with the form texts', async () => {
+    await fillRecognizeModal();
+
+    const dialog = recognizeDialog();
+    expect(within(dialog).getByRole('combobox', { name: /Supplier/ })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Rate, UAH per \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Delivery, \$/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Recognise' })).toBeInTheDocument();
+  });
+
+  it('shows the recognize modal in Ukrainian with the form texts', async () => {
+    await fillRecognizeModal('uk');
+
+    const dialog = recognizeDialog('uk');
+    expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Курс, ₴ за \$/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Доставка, \$/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Скасувати' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeInTheDocument();
+  });
+
+  it('shows the pending lines in Ukrainian after recognition', async () => {
+    await recognizeWith(makeResponse([memoryLine, checkLine, notFoundLine]), 'uk');
+
+    expect(within(pendingRow('B2')).getByText('Перевірте')).toBeInTheDocument();
+    expect(within(pendingRow('B2')).getByRole('button', { name: 'Підтвердити' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByText('Не знайдено')).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByRole('button', { name: 'Створити товар' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByRole('button', { name: 'Видалити' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByPlaceholderText('Інший товар…')).toBeInTheDocument();
+  });
+
+  it('shows the pending lines in English after recognition', async () => {
+    await recognizeWith(makeResponse([memoryLine, checkLine, notFoundLine]));
+
+    expect(within(pendingRow('B2')).getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByRole('button', { name: 'Create product' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+    expect(within(pendingRow('C3')).getByPlaceholderText('Another product…')).toBeInTheDocument();
   });
 });

@@ -158,7 +158,7 @@ Depends on: T-05, T-06, T-10 · Closes: — (texts)
 Files: apps/web/src/pages/ReceiptsPage.tsx, components/{ReceiptsTable.tsx,ReceiptEditor.tsx,ReceiptLinesTable.tsx}, utils/{receiptStatus.ts,receiptDraft.ts} (+ tests)
 Definition of done: page/component tests in English; draft validation messages in both languages.
 
-### [ ] T-18 Web: invoice recognition UI
+### [x] T-18 Web: invoice recognition UI
 Depends on: T-10, T-17 · Closes: AC-20 (display)
 Files: apps/web/src/components/{RecognizeInvoiceModal.tsx,PendingInvoiceLines.tsx}, utils/{invoiceForm.ts,invoiceLines.ts} (+ tests)
 Context: `invoiceForm.ts` messages mirror RATE_INVALID / DELIVERY_INVALID / FILES_INVALID texts (take them from the `errors` dictionary).
