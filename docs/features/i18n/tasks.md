@@ -22,7 +22,7 @@ Context:
 Checklist: type-only `api-errors.ts` (no test needed); `system-notes.ts` pure functions with tests; `packages/shared` exports both (index is types only; runtime code through the `@crm/shared/system-notes` entry in `exports`, because Node runs these .ts files directly).
 Definition of done: `system-notes.test.ts` covers every AC-22 example (exact texts, `Ревізія №5`, "Тестер: для вітрини", "Тестер" alone, "Тестерний набір", receipt "Інше: акція", typed "розбитий флакон", `null` note) and `writeOffNote`; typecheck green.
 
-### [ ] T-02 API: coded exceptions, validation factory, shared app setup
+### [x] T-02 API: coded exceptions, validation factory, shared app setup
 Depends on: T-01 · Closes: AC-15 (shape), AC-16
 Files: apps/api/src/common/api-errors.ts, apps/api/src/common/coded-exception.ts, apps/api/src/common/validation-errors.ts, apps/api/src/app-setup.ts, apps/api/src/main.ts (+ tests; update pipes in products.dto.test.ts, sales.dto.test.ts, type-translation.int.test.ts, invoice-recognition.int.test.ts; e2e API start if it does not use main.ts)
 Context:

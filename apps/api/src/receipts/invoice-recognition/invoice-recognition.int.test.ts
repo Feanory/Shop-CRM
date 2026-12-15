@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../app.module.js';
+import { configureApp } from '../../app-setup.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { SESSION_COOKIE } from '../../auth/session-cookie.js';
 import { SessionsService } from '../../auth/sessions.service.js';
 import { GEMINI_CLIENT } from '../../report-questions/gemini-client.js';
 import { createTestPrisma, truncateAllTables } from '../../test/test-database.js';
-import { recognizeBodyErrors, recognizeBodyParser } from './recognize-body.js';
 import { SAMPLE_HEADER, SAMPLE_LINES } from './sample-lines.fixture.js';
 
 // The test mounts the express pieces the way main.ts must:
@@ -78,9 +78,7 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
       .useValue(fakeGemini)
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
-    app.setGlobalPrefix('api');
-    app.use('/api/receipts/recognize', recognizeBodyParser, recognizeBodyErrors);
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    configureApp(app);
     await app.listen(0);
     baseUrl = (await app.getUrl()).replace('[::1]', 'localhost');
   });

@@ -1,7 +1,7 @@
-import { ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
+import { createValidationPipe } from '../common/validation-errors.js';
 import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
 
 function invalidFields(body: object): string[] {
@@ -49,7 +49,7 @@ describe('CreateSaleDto', () => {
 });
 
 describe('CreateSaleReturnDto', () => {
-  const pipe = new ValidationPipe({ whitelist: true, transform: true });
+  const pipe = createValidationPipe();
   const run = (body: object) =>
     pipe.transform(body, { type: 'body', metatype: CreateSaleReturnDto }) as Promise<CreateSaleReturnDto>;
 
