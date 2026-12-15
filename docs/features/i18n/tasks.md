@@ -124,7 +124,7 @@ Context:
 Checklist: no new tool, no cost data to Gemini; MCP untouched.
 Definition of done: API tests: instruction for en/uk, missing language → en, "de" → 400 with item LANGUAGE_INVALID, in-band error object with code; web tests: request carries the UI language, in-band error shown translated, Questions tab texts in both languages.
 
-### [ ] T-12 Live check: Gemini answers in the UI language (owner)
+### [x] T-12 Live check: Gemini answers in the UI language (owner)
 Depends on: T-11 · Closes: AC-25 (assumption from contracts.md#External services)
 Files: docs/features/i18n/live-check.md
 Context: [contracts.md#External services] not checked on a running instance. On the dev stand with the owner's key: ask "How much did we sell yesterday?" in English and the same in Ukrainian, plus "What to order?" in English; record the language of each answer.
