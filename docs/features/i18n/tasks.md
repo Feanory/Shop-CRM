@@ -169,7 +169,7 @@ Depends on: T-05, T-06 · Closes: — (texts)
 Files: apps/web/src/pages/StocktakesPage.tsx, components/{StocktakeStartForm.tsx,StocktakesTable.tsx}, utils/{stocktakeStatus.ts,stocktake.ts} (+ tests)
 Definition of done: tests in English; status labels in both languages.
 
-### [ ] T-20 Web: stocktakes (count, review, post)
+### [x] T-20 Web: stocktakes (count, review, post)
 Depends on: T-19 · Closes: — (texts)
 Files: apps/web/src/components/{StocktakeCountPanel.tsx,StocktakeCountTable.tsx,StocktakePostDialog.tsx,StocktakeReviewTable.tsx,StocktakeSummary.tsx} (+ tests)
 Definition of done: tests in English.

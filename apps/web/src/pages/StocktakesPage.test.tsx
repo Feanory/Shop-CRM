@@ -105,8 +105,8 @@ describe('StocktakesPage', () => {
     await scan('4820000000001');
 
     expect(scanStocktake).toHaveBeenCalledWith(7, '4820000000001');
-    expect(await screen.findByText('1 шт')).toBeInTheDocument();
-    expect(screen.getByLabelText('Пораховано: Мило')).toHaveValue('1');
+    expect(await screen.findByText('1 pcs')).toBeInTheDocument();
+    expect(screen.getByLabelText('Counted: Мило')).toHaveValue('1');
     // Blind count: 9 (the expected stock of the soap) is nowhere on the screen.
     expect(screen.queryByText('9')).not.toBeInTheDocument();
   });
@@ -123,7 +123,7 @@ describe('StocktakesPage', () => {
     await vi.waitFor(() =>
       expect(notifySuccess).toHaveBeenCalledWith('“Гель” was not on the stocktake list: the product is added'),
     );
-    expect(screen.getByLabelText('Пораховано: Гель')).toHaveValue('1');
+    expect(screen.getByLabelText('Counted: Гель')).toHaveValue('1');
   });
 
   it('shows an unknown barcode as an error', async () => {
@@ -137,7 +137,7 @@ describe('StocktakesPage', () => {
 
   it('reviews the differences and posts, writing off what was not counted', async () => {
     await startWholeStore();
-    await userEvent.type(screen.getByLabelText('Пораховано: Мило'), '7{Enter}');
+    await userEvent.type(screen.getByLabelText('Counted: Мило'), '7{Enter}');
     expect(setStocktakeCount).toHaveBeenCalledWith(7, 1, 7);
 
     await userEvent.click(screen.getByRole('button', { name: 'Next: review' }));
@@ -148,9 +148,9 @@ describe('StocktakesPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Post the stocktake' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Не пораховано товарів: 1')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByLabelText('Їх немає в магазині: поставити залишок 0'));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Провести' }));
+    expect(within(dialog).getByText('Products not counted: 1')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText('They are not in the store: set stock to 0'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Post' }));
 
     expect(postStocktake).toHaveBeenCalledWith(7, 'ZERO');
     expect(await screen.findByText('Stocktake posted')).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe('StocktakesPage', () => {
   it('removes a line', async () => {
     await startWholeStore();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Прибрати: Крем' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Крем' }));
 
     expect(removeStocktakeLine).toHaveBeenCalledWith(7, 2);
     await vi.waitFor(() => expect(screen.queryByText('Крем')).not.toBeInTheDocument());

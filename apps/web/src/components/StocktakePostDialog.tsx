@@ -1,6 +1,7 @@
 import type { UncountedAction } from '@crm/shared';
 import { Alert, Button, Group, Modal, Radio, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface StocktakePostDialogProps {
   opened: boolean;
@@ -19,6 +20,7 @@ export const StocktakePostDialog = ({
   onClose,
   onPost,
 }: StocktakePostDialogProps) => {
+  const { t } = useTranslation();
   const [uncounted, setUncounted] = useState<UncountedAction | null>(null);
   const hasUncounted = uncountedLines > 0;
 
@@ -33,23 +35,20 @@ export const StocktakePostDialog = ({
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Провести ревізію?">
+    <Modal opened={opened} onClose={onClose} title={t('stocktakes.postDialogTitle')}>
       <Stack>
-        <Text size="sm">
-          Залишки в програмі стануть такими, як ви порахували. Розбіжності запишуться в журнал руху товарів. Після
-          проведення ревізію не можна змінити.
-        </Text>
+        <Text size="sm">{t('stocktakes.postDialogText')}</Text>
 
         {hasUncounted && (
-          <Alert variant="light" color="orange" title={`Не пораховано товарів: ${uncountedLines}`}>
+          <Alert variant="light" color="orange" title={t('stocktakes.uncountedProducts', { count: uncountedLines })}>
             <Radio.Group
-              label="Що з ними зробити?"
+              label={t('stocktakes.uncountedQuestion')}
               value={uncounted}
               onChange={(value) => setUncounted(value as UncountedAction)}
             >
               <Stack gap="xs" mt="xs">
-                <Radio value="ZERO" label="Їх немає в магазині: поставити залишок 0" />
-                <Radio value="KEEP" label="Я їх не рахував: залишити як є" />
+                <Radio value="ZERO" label={t('stocktakes.uncountedZero')} />
+                <Radio value="KEEP" label={t('stocktakes.uncountedKeep')} />
               </Stack>
             </Radio.Group>
           </Alert>
@@ -57,10 +56,10 @@ export const StocktakePostDialog = ({
 
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Скасувати
+            {t('common.cancel')}
           </Button>
           <Button onClick={handlePost} loading={busy} disabled={hasUncounted && uncounted === null}>
-            Провести
+            {t('stocktakes.postAction')}
           </Button>
         </Group>
       </Stack>

@@ -2,8 +2,9 @@ import type { StocktakeItem } from '@crm/shared';
 import { ActionIcon, Button, NumberInput, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-/** Rows shown at first and added by "Показати ще": thousands of inputs at once make the page slow. */
+/** Rows shown at first and added by the "Show more" button: thousands of inputs at once make the page slow. */
 const ROWS_STEP = 100;
 
 interface StocktakeCountTableProps {
@@ -21,6 +22,7 @@ interface CountInputProps {
 
 /** Counted amount; saved when the user leaves the field or presses Enter. Empty = not counted. */
 const CountInput = ({ item, onSetCount }: CountInputProps) => {
+  const { t } = useTranslation();
   const [value, setValue] = useState<string | number>(item.counted ?? '');
 
   const save = () => {
@@ -35,7 +37,7 @@ const CountInput = ({ item, onSetCount }: CountInputProps) => {
 
   return (
     <NumberInput
-      aria-label={`Пораховано: ${item.product.name}`}
+      aria-label={t('stocktakes.countedLabel', { name: item.product.name })}
       w={110}
       min={0}
       allowDecimal={false}
@@ -55,6 +57,7 @@ const CountInput = ({ item, onSetCount }: CountInputProps) => {
 
 /** Lines of a stocktake being counted. Blind: the expected stock is not shown. */
 export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText }: StocktakeCountTableProps) => {
+  const { t } = useTranslation();
   const [visibleRows, setVisibleRows] = useState(ROWS_STEP);
 
   if (items.length === 0) {
@@ -74,8 +77,8 @@ export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText
         <Table striped verticalSpacing="xs" miw={520}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Товар</Table.Th>
-              <Table.Th>Пораховано, шт</Table.Th>
+              <Table.Th>{t('stocktakes.tableProduct')}</Table.Th>
+              <Table.Th>{t('stocktakes.tableCountedPcs')}</Table.Th>
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -97,7 +100,9 @@ export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText
                   <ActionIcon
                     variant="subtle"
                     color="red"
-                    aria-label={`Прибрати: ${item.product.name}`}
+                    aria-label={t('stocktakes.removeLabel', {
+                      name: item.product.name,
+                    })}
                     onClick={() => onRemoveLine(item.productId)}
                   >
                     <IconTrash size={18} />
@@ -110,7 +115,7 @@ export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText
       </ScrollArea>
       {hidden > 0 && (
         <Button variant="default" onClick={() => setVisibleRows((rows) => rows + ROWS_STEP)}>
-          Показати ще ({hidden})
+          {t('stocktakes.showMore', { count: hidden })}
         </Button>
       )}
     </Stack>
