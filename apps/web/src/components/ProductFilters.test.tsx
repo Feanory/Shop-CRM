@@ -54,21 +54,6 @@ describe('ProductFilters', () => {
     expect(onChange).toHaveBeenCalledWith(emptyProductFilters);
   });
 
-  it('texts in English', async () => {
-    render(<ProductFilters values={emptyProductFilters} options={options} onChange={vi.fn()} />);
-
-    expect(screen.getByPlaceholderText('Search: name, brand, SKU, barcode')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Brand')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Category')).toBeInTheDocument();
-    const stock = screen.getByLabelText('Stock');
-    for (const label of ['All', 'In stock', 'Low', 'Out of stock']) {
-      expect(within(stock).getByText(label)).toBeInTheDocument();
-    }
-    const status = screen.getByLabelText('Status');
-    expect(within(status).getByText('Active')).toBeInTheDocument();
-    expect(within(status).getByText('Archived')).toBeInTheDocument();
-  });
-
   it('"Not found" for a brand search without a match', async () => {
     render(<ProductFilters values={emptyProductFilters} options={options} onChange={vi.fn()} />);
 
@@ -85,6 +70,7 @@ describe('ProductFilters', () => {
 
     expect(screen.getByPlaceholderText('Пошук: назва, бренд, артикул, штрихкод')).toBeInTheDocument();
     expect(screen.getByLabelText('Пошук')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Бренд' })).toHaveAttribute('placeholder', 'Бренд');
     expect(screen.getByPlaceholderText('Категорія')).toBeInTheDocument();
     const stock = screen.getByLabelText('Залишок');
     for (const label of ['Усі', 'В наявності', 'Мало', 'Немає']) {

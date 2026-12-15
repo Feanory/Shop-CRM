@@ -43,12 +43,6 @@ describe('ReportTable', () => {
 });
 
 describe('ReportTable totals row label', () => {
-  it('is named Total in English', () => {
-    render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="None" />);
-
-    expect(screen.getByRole('row', { name: 'Total' })).toBeInTheDocument();
-  });
-
   it('is named Разом in Ukrainian', () => {
     render(<ReportTable rows={rows} columns={columns} rowKey={(row) => row.group} emptyText="None" />, {
       language: 'uk',

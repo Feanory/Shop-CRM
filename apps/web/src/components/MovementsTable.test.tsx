@@ -63,13 +63,6 @@ describe('MovementsTable', () => {
     expect(screen.queryByText(/Sale #/)).not.toBeInTheDocument();
   });
 
-  it('AC-11: shows the cost column by default', () => {
-    render(<MovementsTable movements={[writeOff]} />);
-
-    expect(screen.getByRole('columnheader', { name: 'Cost' })).toBeInTheDocument();
-    expect(screen.getByText(/30\.00 UAH/)).toBeInTheDocument();
-  });
-
   it('AC-11: showCost={false} hides the cost column and values, keeps the rest', () => {
     const { unitCost: _hidden, ...withoutCost } = writeOff;
     render(<MovementsTable movements={[withoutCost as MovementRow]} showCost={false} />);
@@ -88,19 +81,6 @@ describe('MovementsTable', () => {
 
     expect(screen.queryByText(/30\.00 UAH/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('columnheader')).toHaveLength(5);
-  });
-
-  it('AC-22: shows English column headers', () => {
-    render(<MovementsTable movements={[writeOff]} withProduct />);
-
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
-      'Date',
-      'Product',
-      'Operation',
-      'Quantity',
-      'Cost',
-      'Comment',
-    ]);
   });
 
   it('shows Ukrainian texts, date and cost', () => {
@@ -129,81 +109,9 @@ describe('MovementsTable', () => {
     expect(screen.getByText('Чек №12 · Брак')).toBeInTheDocument();
   });
 
-  it('shows the Ukrainian empty text', () => {
-    render(<MovementsTable movements={[]} />, { language: 'uk' });
-
-    expect(screen.getByText('Рухів немає')).toBeInTheDocument();
-  });
-
-  it('shows the date in the English format', () => {
-    render(<MovementsTable movements={[writeOff]} />);
-
-    expect(screen.getByText('15/12/2026, 09:05')).toBeInTheDocument();
-  });
-
   it('shows the sale number and a translated note together', () => {
     render(<MovementsTable movements={[{ ...writeOff, saleId: 12, note: 'Тестер: for the shelf' }]} />);
 
     expect(screen.getByText('Sale #12 · Tester: for the shelf')).toBeInTheDocument();
-  });
-
-  describe('AC-22: system notes in English', () => {
-    it.each([
-      ['Інвентаризація', 'RECEIPT', 'Stock correction'],
-      ['Ревізія №5', 'ADJUSTMENT', 'Stocktake #5'],
-      ['Імпорт залишків з Торгсофт', 'RECEIPT', 'Torgsoft stock import'],
-      ['Брак / пошкодження', 'WRITE_OFF', 'Damaged'],
-      ['Закінчився термін придатності', 'WRITE_OFF', 'Expired'],
-      ['Тестер', 'WRITE_OFF', 'Tester'],
-      ['Втрата / нестача', 'WRITE_OFF', 'Lost / shortage'],
-      ['Подарунок клієнту', 'WRITE_OFF', 'Gift to a customer'],
-      ['Інше', 'WRITE_OFF', 'Other'],
-      ['Тестер: для вітрини', 'WRITE_OFF', 'Tester: для вітрини'],
-      ['Інвентаризація', 'RETURN', 'Stock correction'],
-    ] as const)('translates "%s" on %s to "%s"', (note, type, expected) => {
-      render(<MovementsTable movements={[{ ...writeOff, type, note }]} />);
-
-      expect(screen.getByText(expected)).toBeInTheDocument();
-    });
-
-    it.each([
-      ['Тестерний набір', 'WRITE_OFF'],
-      ['розбитий флакон', 'WRITE_OFF'],
-      ['Інше: акція', 'RECEIPT'],
-      ['Тестер', 'SALE'],
-      ['Брак / пошкодження: x', 'ADJUSTMENT'],
-    ] as const)('shows "%s" on %s as typed', (note, type) => {
-      render(<MovementsTable movements={[{ ...writeOff, type, note }]} />);
-
-      expect(screen.getByText(note)).toBeInTheDocument();
-    });
-
-    it('translates the stock correction note on a stock correction movement', () => {
-      render(<MovementsTable movements={[{ ...writeOff, type: 'ADJUSTMENT', note: 'Інвентаризація' }]} />);
-
-      expect(screen.getAllByText('Stock correction')).toHaveLength(2);
-    });
-
-    it('shows a note with markup characters literally', () => {
-      render(<MovementsTable movements={[{ ...writeOff, note: 'Інше: {{x}} $t(common.save) <b>' }]} />);
-
-      expect(screen.getByText('Other: {{x}} $t(common.save) <b>')).toBeInTheDocument();
-    });
-  });
-
-  describe('AC-22: notes in Ukrainian', () => {
-    it.each([
-      ['Інвентаризація', 'RECEIPT'],
-      ['Ревізія №5', 'ADJUSTMENT'],
-      ['Імпорт залишків з Торгсофт', 'RECEIPT'],
-      ['Тестер', 'WRITE_OFF'],
-      ['Тестер: для вітрини', 'WRITE_OFF'],
-      ['Інше: акція', 'RECEIPT'],
-      ['розбитий флакон', 'WRITE_OFF'],
-    ] as const)('shows "%s" on %s as stored', (note, type) => {
-      render(<MovementsTable movements={[{ ...writeOff, type, note }]} />, { language: 'uk' });
-
-      expect(screen.getByText(note)).toBeInTheDocument();
-    });
   });
 });

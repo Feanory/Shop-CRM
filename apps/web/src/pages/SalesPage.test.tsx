@@ -268,23 +268,6 @@ describe('SalesPage', () => {
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(reloadError));
   });
 
-  it('shows the English page texts', async () => {
-    render(<SalesPage />);
-
-    expect(await screen.findByRole('heading', { name: 'Sales' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Find' })).toBeInTheDocument();
-    expect(await screen.findByText('Seller')).toBeInTheDocument();
-  });
-
-  it('the return modal has the English title', async () => {
-    render(<SalesPage />);
-
-    const dialog = await openReturnForm();
-
-    expect(within(dialog).getByText('Return')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Return all' })).toBeInTheDocument();
-  });
-
   it('shows the list in Ukrainian', async () => {
     render(<SalesPage />, { language: 'uk' });
 
@@ -295,13 +278,6 @@ describe('SalesPage', () => {
     expect(await screen.findByText('101')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Оплата' })).toBeInTheDocument();
     expect(screen.getByText('Каса')).toBeInTheDocument();
-  });
-
-  it('shows the empty list text in Ukrainian', async () => {
-    vi.mocked(getSales).mockResolvedValue([]);
-    render(<SalesPage />, { language: 'uk' });
-
-    expect(await screen.findByText('За цей день чеків немає')).toBeInTheDocument();
   });
 
   it('shows the card, the back button and the return modal in Ukrainian', async () => {
@@ -317,23 +293,5 @@ describe('SalesPage', () => {
     expect(within(dialog).getByText('Повернення')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Крем (макс. 2)')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Підтвердити' })).toBeDisabled();
-  });
-
-  it('the return toast is in Ukrainian with the Ukrainian money format', async () => {
-    vi.mocked(createSaleReturn).mockResolvedValue(makeReturn({ total: '1234.50', fiscalStatus: 'FAILED' }));
-    render(<SalesPage />, { language: 'uk' });
-    await userEvent.click(await screen.findByText('101'));
-    await screen.findByText('Чек № 101');
-    await userEvent.click(screen.getByRole('button', { name: 'Повернення' }));
-    const dialog = await screen.findByRole('dialog');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути все' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Підтвердити' }));
-
-    await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith(
-        'Повернення на 1\u00a0234,50 грн проведено. Чек повернення не фіскалізовано',
-      ),
-    );
   });
 });

@@ -57,12 +57,6 @@ describe('SalesByDayChart', () => {
     expect(screen.getByLabelText('Revenue by day')).toHaveAttribute('data-labels', 'Revenue');
   });
 
-  it('labels the series in English', () => {
-    render(<SalesByDayChart days={sellerDays} />);
-
-    expect(screen.getByLabelText('Revenue by day')).toHaveAttribute('data-labels', 'Revenue,Profit');
-  });
-
   it('AC-9: labels the days as 15/12 in English and formats values in English', () => {
     render(
       <SalesByDayChart
@@ -90,11 +84,5 @@ describe('SalesByDayChart', () => {
     expect(chart).toHaveAttribute('data-days', '15.12');
     expect(chart).toHaveAttribute('data-labels', 'Виручка,Прибуток');
     expect(chart.getAttribute('data-formatted')).toMatch(/^1\s234,50 грн$/);
-  });
-
-  it('says there were no sales in Ukrainian', () => {
-    render(<SalesByDayChart days={[]} />, { language: 'uk' });
-
-    expect(screen.getByText('За цей період продажів не було')).toBeInTheDocument();
   });
 });

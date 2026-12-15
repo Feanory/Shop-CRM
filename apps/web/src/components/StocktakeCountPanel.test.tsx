@@ -146,15 +146,4 @@ describe('StocktakeCountPanel', () => {
     await userEvent.click(screen.getByText('Пораховано (1)'));
     expect(screen.queryByText('Крем')).not.toBeInTheDocument();
   });
-
-  it('renders the empty texts in Ukrainian', async () => {
-    renderPanel({ items: [] }, 'uk');
-    expect(
-      screen.getByText('Товарів ще немає. Відскануйте штрихкод або знайдіть товар за назвою.'),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Пораховано (0)'));
-    expect(screen.getByText('Ще нічого не пораховано')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Не пораховано (0)'));
-    expect(screen.getByText('Усі товари пораховано')).toBeInTheDocument();
-  });
 });

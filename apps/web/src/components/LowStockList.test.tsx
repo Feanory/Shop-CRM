@@ -21,10 +21,4 @@ describe('LowStockList', () => {
 
     expect(screen.getByText('Everything is in stock')).toBeInTheDocument();
   });
-
-  it('says so in Ukrainian when nothing runs out', () => {
-    render(<LowStockList items={[]} />, { language: 'uk' });
-
-    expect(screen.getByText('Усього достатньо')).toBeInTheDocument();
-  });
 });

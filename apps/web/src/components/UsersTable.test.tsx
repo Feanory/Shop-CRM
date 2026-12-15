@@ -1,8 +1,7 @@
 import type { UserSummary } from '@crm/shared';
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { i18n } from '../i18n';
 import { render } from '../test/render';
 import { UsersTable } from './UsersTable';
 
@@ -59,14 +58,6 @@ describe('UsersTable', () => {
     expect(screen.getAllByText('Disabled')).toHaveLength(1);
     expect(screen.queryByText('Продавець')).not.toBeInTheDocument();
     expect(screen.queryByText('Вимкнений')).not.toBeInTheDocument();
-  });
-
-  it('has the columns Name, Login, Role', () => {
-    renderTable([owner, makeUser()]);
-
-    for (const label of ['Name', 'Login', 'Role']) {
-      expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
-    }
   });
 
   it('shows a hint when there are no users', () => {
@@ -168,36 +159,5 @@ describe('UsersTable', () => {
     for (const name of ['Редагувати', 'Новий пароль', 'Вимкнути', 'Видалити']) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
-  });
-
-  it('shows Enable in Ukrainian for a disabled user', async () => {
-    renderTableIn('uk', [owner, makeUser({ id: 3, name: 'Олена', login: 'olena', isActive: false })]);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Дії: Олена' }));
-
-    expect(screen.getByRole('menuitem', { name: 'Увімкнути' })).toBeInTheDocument();
-  });
-
-  it('says there are no users in Ukrainian', () => {
-    renderTableIn('uk', []);
-
-    expect(screen.getByText('Користувачів немає')).toBeInTheDocument();
-  });
-
-  it('follows a language switch', async () => {
-    renderTable([owner, makeUser()]);
-    expect(screen.getAllByText('Seller')).toHaveLength(1);
-
-    await act(() => i18n.changeLanguage('uk'));
-
-    expect(screen.getAllByText('Продавець')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Дії: Іван' })).toBeInTheDocument();
-  });
-
-  it('shows names as stored', () => {
-    renderTable([owner, makeUser({ name: '{{x}} $t(common.cancel)' })]);
-
-    expect(screen.getByText('{{x}} $t(common.cancel)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Actions: {{x}} $t(common.cancel)' })).toBeInTheDocument();
   });
 });

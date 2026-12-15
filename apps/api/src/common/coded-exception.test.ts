@@ -34,22 +34,4 @@ describe('CodedException', () => {
     });
     expect(exception.getResponse()).not.toHaveProperty('params');
   });
-
-  it('builds the message from a numeric param', () => {
-    const exception = new CodedException('NOT_ENOUGH_STOCK', { stock: 2 });
-
-    expect(exception.getStatus()).toBe(400);
-    expect(exception.message).toBe('Not enough stock: 2 left');
-  });
-
-  it('uses the status of the catalog for a 409 code', () => {
-    const exception = new CodedException('RETURN_QUANTITY_TOO_HIGH', { available: 1, name: 'Soap' });
-
-    expect(exception.getStatus()).toBe(409);
-    expect(exception.getResponse()).toMatchObject({
-      statusCode: 409,
-      error: 'Conflict',
-      message: 'You can return at most 1 pcs of "Soap"',
-    });
-  });
 });

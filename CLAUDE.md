@@ -44,8 +44,13 @@ Features go through `/triage` → `/spec` → `/design` → `/tasks` → `/imple
 ## Code style
 - Simple and explicit over clever: plain `if`s instead of nested ternaries/spreads, descriptive names, small files with one job.
 - Web code uses arrow functions only (`export const Foo = () => ...`, `const handleClick = () => ...`); no `function` declarations. Nest classes keep normal methods.
-- Every source file gets a unit test next to it (`foo.ts` -> `foo.test.ts`). Exceptions: entry points (`main.ts(x)`, `index.ts`), Nest `*.module.ts` wiring, type-only files.
-- Tests: Vitest with explicit imports (`import { describe, it, expect, vi } from 'vitest'`). Web uses Testing Library + `userEvent`, rendering through `src/test/render.tsx` (wraps in `MantineProvider`); mock `src/api/*` and `utils/notify` in page tests. API tests construct services directly with a `vi.fn()` Prisma mock.
+- Tests must earn their place; fewer good ones beat many weak ones:
+  - Test behaviour that can break: money, stock, access rights, parsing, branching, error handling. A file without its own logic needs no test.
+  - Test each behaviour once, at the lowest level that can prove it. Page tests cover the flow, not the texts of child components.
+  - Translations: one Ukrainian test per screen or component; more only where the logic depends on the language.
+  - Do not copy constants, catalogs or dictionaries into a test.
+  - Before adding a test, name the bug it would catch that no other test does. If there is none, do not write it.
+- Unit tests sit next to the source (`foo.ts` -> `foo.test.ts`): Vitest with explicit imports (`import { describe, it, expect, vi } from 'vitest'`). Web uses Testing Library + `userEvent`, rendering through `src/test/render.tsx` (wraps in `MantineProvider`); mock `src/api/*` and `utils/notify` in page tests. API tests construct services directly with a `vi.fn()` Prisma mock.
 
 ## Rules
 - Money: Prisma `Decimal` on the server; never do float math for totals there. JSON sends money as strings.

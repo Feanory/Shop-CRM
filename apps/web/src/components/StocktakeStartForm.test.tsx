@@ -60,30 +60,6 @@ describe('StocktakeStartForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ scope: 'CUSTOM', scopeValue: null, note: null });
   });
 
-  it('shows the steps, the choices and the comment field in English', () => {
-    renderForm();
-
-    expect(screen.getByText('Scan the products on the shelves: each scan adds 1 pc.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Check the differences: what is missing and what is more than in the system.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Post the stocktake: stock in the system becomes what you counted.')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'You can keep selling during a stocktake: sales made after a product was counted are taken into account automatically.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('What do we count?')).toBeInTheDocument();
-    expect(screen.getByLabelText('Whole store')).toBeInTheDocument();
-    expect(
-      screen.getByText('A list of all products. What you do not find can be written off at the end.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText("A list of the chosen brand's products.")).toBeInTheDocument();
-    expect(screen.getByText("A list of the chosen category's products.")).toBeInTheDocument();
-    expect(screen.getByText('An empty list: only the products you scan will change.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Comment')).toHaveAttribute('placeholder', 'For example: the shelf by the till');
-  });
-
   it('renders the form in Ukrainian', async () => {
     const onSubmit = renderForm('uk');
 

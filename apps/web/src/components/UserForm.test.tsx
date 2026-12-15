@@ -92,18 +92,6 @@ describe('UserForm', () => {
     expect(screen.getByText('Enter a name')).toBeInTheDocument();
   });
 
-  it('shows the field labels, role names and the Role caption in English', () => {
-    render(<UserForm mode="create" onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Login/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Password/)).toBeInTheDocument();
-    expect(screen.getByText('Role')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Seller' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Owner' })).toBeInTheDocument();
-    expect(screen.queryByText('Роль')).not.toBeInTheDocument();
-  });
-
   it('renders in Ukrainian', () => {
     render(<UserForm mode="create" onSubmit={vi.fn()} />, { language: 'uk' });
 
@@ -114,26 +102,6 @@ describe('UserForm', () => {
     expect(screen.getByRole('radio', { name: 'Продавець' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Власник' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Додати' })).toBeInTheDocument();
-  });
-
-  it('renders the edit button in Ukrainian', () => {
-    render(<UserForm mode="edit" initialValues={userToFormValues(ivan)} onSubmit={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByRole('button', { name: 'Зберегти' })).toBeInTheDocument();
-  });
-
-  it('AC-15: shows the validation errors in Ukrainian', async () => {
-    const onSubmit = vi.fn();
-    render(<UserForm mode="create" onSubmit={onSubmit} />, { language: 'uk' });
-
-    await userEvent.type(screen.getByLabelText(/Логін/), 'a');
-    await userEvent.type(screen.getByLabelText(/Пароль/), 'kasa123');
-    await userEvent.click(screen.getByRole('button', { name: 'Додати' }));
-
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Вкажіть ім'я")).toBeInTheDocument();
-    expect(screen.getByText('Логін: 3–32 символи, латиниця, цифри, . _ -')).toBeInTheDocument();
-    expect(screen.getByText('Пароль має бути щонайменше 8 символів')).toBeInTheDocument();
   });
 
   it('keeps typed values and the chosen role when the language is switched', async () => {

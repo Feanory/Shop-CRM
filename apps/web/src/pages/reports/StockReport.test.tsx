@@ -36,22 +36,6 @@ describe('StockReport', () => {
     expect(await screen.findByText('Крем')).toBeInTheDocument();
   });
 
-  it('has the headings, the grouping control and the table columns in English', async () => {
-    render(<StockReport />);
-    await screen.findByText('BBW');
-
-    expect(screen.getByRole('heading', { name: 'Stock value' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Running out' })).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: 'Group stock by' })).toBeInTheDocument();
-    for (const label of ['Group', 'Products', 'Units', 'At cost', 'At retail', 'Markup']) {
-      expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
-    }
-    const row = screen.getByRole('row', { name: /BBW/ });
-    expect(row).toHaveTextContent('300.00 UAH');
-    expect(row).toHaveTextContent('500.00 UAH');
-    expect(screen.queryByText('Склад порожній')).not.toBeInTheDocument();
-  });
-
   it('says the stock is empty', async () => {
     vi.mocked(getStockValue).mockResolvedValue([]);
     render(<StockReport />);
@@ -87,13 +71,6 @@ describe('StockReport', () => {
     expect(within(screen.getByRole('row', { name: 'Разом' })).getByText('75,0 %')).toBeInTheDocument();
   });
 
-  it('says the stock is empty in Ukrainian', async () => {
-    vi.mocked(getStockValue).mockResolvedValue([]);
-    render(<StockReport />, { language: 'uk' });
-
-    expect(await screen.findByText('Склад порожній')).toBeInTheDocument();
-  });
-
   it('keeps the chosen grouping and does not reload when the language changes', async () => {
     render(<StockReport />);
     await screen.findByText('BBW');
@@ -109,14 +86,5 @@ describe('StockReport', () => {
     expect(screen.getByLabelText('Склад за собівартістю')).toHaveTextContent(/400,00 грн/);
     expect(getStockValue).toHaveBeenCalledTimes(stockCalls);
     expect(getLowStock).toHaveBeenCalledTimes(lowCalls);
-  });
-
-  it('shows group names as stored', async () => {
-    vi.mocked(getStockValue).mockResolvedValue([
-      { group: '{{x}} $t(common.cancel) <b>', products: 1, units: 1, costValue: '1.00', retailValue: '2.00' },
-    ]);
-    render(<StockReport />);
-
-    expect(await screen.findByText('{{x}} $t(common.cancel) <b>')).toBeInTheDocument();
   });
 });

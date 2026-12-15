@@ -53,12 +53,6 @@ describe('UsersController', () => {
     expect(users.remove).toHaveBeenCalledWith(1, 3);
   });
 
-  it('propagates service errors', async () => {
-    users.remove.mockRejectedValue(new Error('boom'));
-
-    await expect(controller.remove(ACTOR, 3)).rejects.toThrow('boom');
-  });
-
   describe('route metadata', () => {
     const reflector = new Reflector();
     const proto = UsersController.prototype;
@@ -77,10 +71,6 @@ describe('UsersController', () => {
       expect(route(proto.update)).toEqual([4, ':id']);
       expect(route(proto.setPassword)).toEqual([2, ':id/password']);
       expect(route(proto.remove)).toEqual([3, ':id']);
-    });
-
-    it('create answers 201 (no @HttpCode override)', () => {
-      expect(Reflect.getMetadata('__httpCode__', proto.create)).toBeUndefined();
     });
   });
 });

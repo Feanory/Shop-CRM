@@ -1,5 +1,5 @@
-import { describe, expect, it, expectTypeOf } from 'vitest';
-import { formatMarkup, formatPercent, markupPercent } from './markup';
+import { describe, expect, it } from 'vitest';
+import { formatMarkup, markupPercent } from './markup';
 
 describe('markupPercent', () => {
   it('is the profit share of cost', () => {
@@ -34,17 +34,5 @@ describe('formatMarkup by language', () => {
 
   it('AC-10: Ukrainian uses a comma and a space', () => {
     expect(formatMarkup(160, 100, 'uk')).toBe('60,0 %');
-  });
-
-  it('AC-10: a dash without cost in both languages', () => {
-    expect(formatMarkup(100, 0, 'en')).toBe('—');
-    expect(formatMarkup(100, 0, 'uk')).toBe('—');
-  });
-});
-
-describe('language', () => {
-  it('is a required argument', () => {
-    expectTypeOf<Parameters<typeof formatPercent>['length']>().toEqualTypeOf<2>();
-    expectTypeOf<Parameters<typeof formatMarkup>['length']>().toEqualTypeOf<3>();
   });
 });

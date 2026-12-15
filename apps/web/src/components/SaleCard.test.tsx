@@ -159,15 +159,6 @@ describe('SaleCard', () => {
     expect(screen.getByText('Till')).toBeInTheDocument();
   });
 
-  it('shows the English table headers and the returns heading', () => {
-    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
-
-    for (const name of ['Product', 'Sold / Returned', 'Price', 'Discount', 'Total']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-    expect(screen.getByRole('heading', { name: 'Returns' })).toBeInTheDocument();
-  });
-
   it('shows the Ukrainian texts', () => {
     const base = makeSaleDetail();
     const sale = makeSaleDetail({
@@ -191,21 +182,6 @@ describe('SaleCard', () => {
     expect(screen.getByText('фіскалізовано')).toBeInTheDocument();
     expect(screen.getByText('помилка фіскалізації')).toBeInTheDocument();
     expect(screen.getByText('146,67 грн')).toBeInTheDocument();
-  });
-
-  it('shows "—" for missing names in Ukrainian', () => {
-    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('Продавець: —')).toBeInTheDocument();
-    expect(within(screen.getByTestId('sale-return')).getByText('Провів: —')).toBeInTheDocument();
-  });
-
-  it('shows the Ukrainian badge of a fully returned sale', () => {
-    render(<SaleCard sale={makeSaleDetail({ returnStatus: 'FULL', returnable: false })} onReturn={vi.fn()} />, {
-      language: 'uk',
-    });
-
-    expect(screen.getByText('Повернено повністю')).toBeInTheDocument();
   });
 
   it('keeps names with placeholders literal', () => {

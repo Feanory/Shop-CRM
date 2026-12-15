@@ -32,16 +32,6 @@ describe('periodPresets', () => {
     expect(periodPresets('uk').map((preset) => preset.value)).toEqual(values);
   });
 
-  it('labels the presets in English', () => {
-    expect(periodPresets('en').map((preset) => preset.label)).toEqual([
-      'Today',
-      '7 days',
-      '30 days',
-      'This month',
-      '90 days',
-    ]);
-  });
-
   it('labels the presets in Ukrainian', () => {
     expect(periodPresets('uk').map((preset) => preset.label)).toEqual([
       'Сьогодні',

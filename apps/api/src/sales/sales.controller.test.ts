@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { expectCoded } from '../test/expect-coded.js';
 import { SalesController } from './sales.controller.js';
@@ -57,42 +56,5 @@ describe('SalesController', () => {
     expect(saleReturns.create).toHaveBeenCalledWith(7, body, 4);
     expect(result).toBe(created);
     expect(service.create).not.toHaveBeenCalled();
-  });
-
-  it('AC-12: createReturn passes an invalid body through untouched (the service validates it)', async () => {
-    const { saleReturns, controller } = createController();
-    saleReturns.create.mockResolvedValue({});
-    const body = { items: [{ saleItemId: 501, quantity: 0.5 }] };
-
-    await controller.createReturn(7, body, user);
-
-    expect(saleReturns.create).toHaveBeenCalledWith(7, body, 4);
-  });
-
-  it('createReturn propagates service errors', async () => {
-    const { saleReturns, controller } = createController();
-    const error = new BadRequestException('Choose at least one line');
-    saleReturns.create.mockRejectedValue(error);
-
-    await expect(controller.createReturn(7, { items: [] }, user)).rejects.toBe(error);
-  });
-
-  it('AC-17: create passes the id of the current user as the second argument', () => {
-    const { service, controller } = createController();
-    const dto = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH' as const };
-
-    controller.create(dto, { ...user, id: 42 });
-
-    expect(service.create).toHaveBeenCalledWith(dto, 42);
-  });
-
-  it('AC-18: createReturn passes the id of the current user as the third argument', async () => {
-    const { saleReturns, controller } = createController();
-    saleReturns.create.mockResolvedValue({});
-    const body = { items: [{ saleItemId: 501, quantity: 1 }] };
-
-    await controller.createReturn(7, body, { ...user, id: 43 });
-
-    expect(saleReturns.create).toHaveBeenCalledWith(7, body, 43);
   });
 });

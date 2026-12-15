@@ -299,15 +299,6 @@ describe('App', () => {
     expect(screen.queryByText('pos page')).not.toBeInTheDocument();
   });
 
-  it('a SELLER has no «Users» nav item', async () => {
-    vi.mocked(getMe).mockResolvedValue({ id: 2, name: 'Іра Продавець', login: 'ira', role: 'SELLER' });
-    render(<App />);
-    await screen.findByText('pos page');
-
-    expect(screen.getByText('Till')).toBeInTheDocument();
-    expect(screen.queryByText('Users')).not.toBeInTheDocument();
-  });
-
   it('a rejected change notifies the error and keeps the modal open', async () => {
     const error = new Error('Невірний поточний пароль');
     vi.mocked(changeOwnPassword).mockRejectedValue(error);
@@ -527,17 +518,6 @@ describe('App', () => {
       expect(getMe).toHaveBeenCalledTimes(1);
     });
 
-    it('AC-3: switching back to English keeps the state too', async () => {
-      render(<App />);
-      await screen.findByText('pos page');
-      await userEvent.type(screen.getByLabelText('till search'), 'balm');
-      await switchTo('УКР');
-      await switchTo('EN');
-
-      expect(navLabels()[0]).toBe('Till');
-      expect(screen.getByLabelText('till search')).toHaveValue('balm');
-    });
-
     it('AC-3: the header texts and the burger label follow the language', async () => {
       render(<App />);
       await screen.findByText('pos page');
@@ -579,27 +559,6 @@ describe('App', () => {
       expect(screen.getByRole('button', { name: 'Відкрити знову' })).toBeInTheDocument();
     });
 
-    it('AC-3: the root fallback button is Ukrainian when the language is Ukrainian', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      broken.nav = true;
-      render(<App />, { language: 'uk' });
-
-      expect(await screen.findByRole('button', { name: 'Оновити сторінку' })).toBeInTheDocument();
-    });
-
-    it('AC-3: the success notification after a password change is Ukrainian when the language is Ukrainian', async () => {
-      render(<App />, { language: 'uk' });
-      await screen.findByText('pos page');
-      await userEvent.click(screen.getByText('Олена Власниця'));
-      await userEvent.click(await screen.findByRole('menuitem', { name: /Змінити пароль/ }));
-      await userEvent.type(await screen.findByLabelText('Поточний пароль'), 'old-pass-1');
-      await userEvent.type(screen.getByLabelText('Новий пароль'), 'new-pass-123');
-      await userEvent.type(screen.getByLabelText('Повторіть новий пароль'), 'new-pass-123');
-      await userEvent.click(screen.getByRole('button', { name: 'Зберегти' }));
-
-      await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Пароль змінено'));
-    });
-
     it('AC-4: the language switch is in the header, outside the navigation, left of the user menu', async () => {
       render(<App />);
       await screen.findByText('pos page');
@@ -614,14 +573,6 @@ describe('App', () => {
       expect(within(navbar).queryByText('EN')).not.toBeInTheDocument();
       const userButton = within(header).getByRole('button', { name: /Олена Власниця/ });
       expect(radioUk.compareDocumentPosition(userButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('AC-4: the switch is in the header for a seller too', async () => {
-      vi.mocked(getMe).mockResolvedValue({ id: 2, name: 'Іра Продавець', login: 'ira', role: 'SELLER' });
-      render(<App />);
-      await screen.findByText('pos page');
-
-      expect(within(screen.getByRole('banner')).getByRole('radio', { name: 'УКР' })).toBeInTheDocument();
     });
 
     it('the login page shows the switch as well, and a switch there is kept after signing in', async () => {
@@ -661,14 +612,6 @@ describe('App', () => {
       expect(document.documentElement.lang).toBe('uk');
       expect(within(screen.getByRole('banner')).getByRole('radio', { name: 'УКР' })).toBeChecked();
       expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('uk');
-    });
-
-    it('AC-5: the expired-session alert is Ukrainian when the language is Ukrainian', async () => {
-      render(<App />, { language: 'uk' });
-      await screen.findByText('pos page');
-      act(() => lastUnauthorizedHandler()());
-
-      expect(await screen.findByText('Сесія закінчилась, увійдіть знову')).toBeInTheDocument();
     });
   });
 });

@@ -42,16 +42,6 @@ describe('TablePager', () => {
     expect(onPageSizeChange).toHaveBeenCalledWith(100);
   });
 
-  it('offers the page sizes in English', async () => {
-    render(<TablePager page={1} pageSize={50} total={1050} onPageChange={vi.fn()} onPageSizeChange={vi.fn()} />);
-
-    await userEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
-
-    for (const label of ['25 / page', '50 / page', '100 / page', '200 / page']) {
-      expect(await screen.findByRole('option', { name: label })).toBeInTheDocument();
-    }
-  });
-
   it('renders in Ukrainian', async () => {
     const onPageSizeChange = vi.fn();
     render(

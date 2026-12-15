@@ -438,24 +438,6 @@ describe('invoiceDifference (AC-17)', () => {
     expect(invoiceDifference(noPrice, 'en')).toBeNull();
   });
 
-  it('writes the difference in the Ukrainian money format', () => {
-    const draft = draftWith({
-      lines: [line({ quantity: 1, unitCost: 4496.65 })],
-      recognition: visible('4496.53'),
-    });
-
-    expect(invoiceDifference(draft, 'uk')).toBe('0,12 грн');
-  });
-
-  it('puts a minus before the Ukrainian amount when the receipt total is smaller', () => {
-    const draft = draftWith({
-      lines: [line({ quantity: 1, unitCost: 4496.65 })],
-      recognition: visible('4496.77'),
-    });
-
-    expect(invoiceDifference(draft, 'uk')).toMatch(/^[-−‒–]0,12 грн$/);
-  });
-
   it('does not use the hryvnia sign in either language', () => {
     const draft = draftWith({ lines: [line({ quantity: 1, unitCost: 10.12 })], recognition: visible('10.00') });
 

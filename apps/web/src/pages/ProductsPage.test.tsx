@@ -249,22 +249,6 @@ describe('ProductsPage', () => {
     expect(notifySuccess).toHaveBeenCalledWith('Product archived');
   });
 
-  it('archive confirmation in Ukrainian', async () => {
-    vi.mocked(updateProduct).mockResolvedValue({ ...soap, isActive: false });
-    render(<ProductsPage />, owner, 'uk');
-    await userEvent.click(await screen.findByText('Мило'));
-    const dialog = await screen.findByRole('dialog');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: 'В архів' }));
-
-    const message = '«Мило» зникне зі списку і з каси. Історія руху збережеться, товар можна повернути.';
-    const confirmDialog = (await screen.findByText(message)).closest('[role="dialog"]') as HTMLElement;
-    expect(within(confirmDialog).getByText('Перенести в архів?')).toBeInTheDocument();
-    await userEvent.click(within(confirmDialog).getByRole('button', { name: 'В архів' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Товар перенесено в архів'));
-  });
-
   it('the archive confirmation keeps a name with placeholders literal', async () => {
     const odd = makeProduct({ id: 1, name: '{{count}} $t(common.save) <b>&' });
     vi.mocked(getProducts).mockResolvedValue(page([odd]));
@@ -295,28 +279,6 @@ describe('ProductsPage', () => {
     expect(notifySuccess).toHaveBeenCalledWith('Product restored from the archive');
   });
 
-  it('restore toast in Ukrainian', async () => {
-    const archived = makeProduct({ id: 1, name: 'Мило', isActive: false });
-    vi.mocked(getProducts).mockResolvedValue(page([archived]));
-    vi.mocked(updateProduct).mockResolvedValue({ ...archived, isActive: true });
-    render(<ProductsPage />, owner, 'uk');
-    await userEvent.click(await screen.findByText('Мило'));
-    const dialog = await screen.findByRole('dialog');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути з архіву' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Товар повернуто з архіву'));
-  });
-
-  it('heading, new product button and modal title in English', async () => {
-    render(<ProductsPage />);
-    await screen.findByText('Мило');
-
-    expect(screen.getByRole('heading', { name: 'Products' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'New product' }));
-    expect(await screen.findByRole('dialog', { name: 'New product' })).toBeInTheDocument();
-  });
-
   it('shows a loading placeholder with an English label', () => {
     vi.mocked(getProducts).mockReturnValue(new Promise(() => {}));
     render(<ProductsPage />);
@@ -341,48 +303,6 @@ describe('ProductsPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
 
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Товар «Крем» додано'));
-  });
-
-  it('Ukrainian page: loading label', () => {
-    vi.mocked(getProducts).mockReturnValue(new Promise(() => {}));
-    render(<ProductsPage />, owner, 'uk');
-
-    expect(screen.getByLabelText('Завантаження')).toBeInTheDocument();
-  });
-
-  it('Ukrainian page: saved toast', async () => {
-    vi.mocked(updateProduct).mockResolvedValue(soap);
-    render(<ProductsPage />, owner, 'uk');
-    await userEvent.click(await screen.findByText('Мило'));
-    const dialog = await screen.findByRole('dialog');
-
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Зберегти зміни' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Зміни збережено'));
-  });
-
-  it('AC-12: product, category and brand are shown as stored in the English UI', async () => {
-    const cream = makeProduct({ id: 3, name: 'Крем ваніль', category: 'Креми', brand: 'Bioderma' });
-    vi.mocked(getProducts).mockResolvedValue(page([cream]));
-    vi.mocked(getProductFilterOptions).mockResolvedValue({
-      brands: [{ value: 'Bioderma', count: 3 }],
-      categories: [{ value: 'Креми', count: 5 }],
-    });
-    render(<ProductsPage />);
-
-    expect(await screen.findByText('Крем ваніль')).toBeInTheDocument();
-    expect(screen.getByText('Креми')).toBeInTheDocument();
-    expect(screen.getByText('Bioderma')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Category/ })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('combobox', { name: 'Brand' }));
-    expect(await screen.findByRole('option', { name: 'Bioderma (3)' })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-
-    await userEvent.click(screen.getByText('Крем ваніль'));
-    const dialog = await screen.findByRole('dialog', { name: 'Крем ваніль' });
-    expect(within(dialog).getByText('Креми', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Bioderma', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
   });
 
   it('AC-11: seller sees no cost column, markup or purchase field', async () => {

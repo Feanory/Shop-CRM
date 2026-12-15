@@ -44,18 +44,6 @@ describe('LineDiscountButton', () => {
     expect(screen.getByText('The discount is larger than the sum')).toBeInTheDocument();
   });
 
-  it('AC-3: shows the discount in hryvnias as "−5,00 грн" in Ukrainian', () => {
-    render(
-      <LineDiscountButton
-        line={{ product: soap, quantity: 1, discount: { mode: 'amount', value: 5 } }}
-        onChange={vi.fn()}
-      />,
-      { language: 'uk' },
-    );
-
-    expect(screen.getByText('−5,00 грн')).toBeInTheDocument();
-  });
-
   it('AC-3: names the button and the input in Ukrainian', async () => {
     render(<LineDiscountButton line={{ product: soap, quantity: 1 }} onChange={vi.fn()} />, { language: 'uk' });
 

@@ -78,16 +78,10 @@ describe('LoginPage', () => {
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('AC-1: the switch shows EN selected and УКР', () => {
-    render(<LoginPage onLoggedIn={vi.fn()} />);
-
-    expect(screen.getByRole('radio', { name: 'EN' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'УКР' })).not.toBeChecked();
-  });
-
   it('AC-2: clicking УКР switches the page to Ukrainian in place and stores the choice', async () => {
     render(<LoginPage onLoggedIn={vi.fn()} />);
     await userEvent.type(screen.getByLabelText('Login'), 'olena');
+    expect(screen.getByRole('radio', { name: 'EN' })).toBeChecked();
 
     await userEvent.click(screen.getByText('УКР'));
 

@@ -31,12 +31,6 @@ describe('BarcodeForm', () => {
     expect(screen.getByPlaceholderText(/barcode/i)).toHaveFocus();
   });
 
-  it('AC-3: shows the placeholder in English', () => {
-    render(<BarcodeForm onScan={() => {}} />);
-
-    expect(screen.getByPlaceholderText('Scan a barcode or type it in')).toBeInTheDocument();
-  });
-
   it('AC-3: shows the placeholder in Ukrainian', () => {
     render(<BarcodeForm onScan={() => {}} />, { language: 'uk' });
 

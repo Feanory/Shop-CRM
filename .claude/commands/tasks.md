@@ -17,7 +17,7 @@ Feature: `$ARGUMENTS`
    - has a checklist of project rules that apply (transaction + `StockMovement`, `Decimal`, layering, notify) and a definition of done that names the test that proves it.
    Typical order: shared types and migration → service and helpers → controller → web api module → components → page → e2e.
    If `contracts.md` lists external-service assumptions not yet checked on a running instance, add a live-check task right after the first task that can talk to that service, not at the end, so a wrong assumption is fixed before the code built on it.
-3. Write `docs/features/$ARGUMENTS/test-plan.md`: for each AC, which level proves it (unit, integration on Postgres, web page test, e2e) and the edge cases. Hard path: at least one integration test per money or stock criterion and one e2e for the main flow.
+3. Write `docs/features/$ARGUMENTS/test-plan.md`: for each AC, which level proves it (unit, integration on Postgres, web page test, e2e) and the edge cases. Hard path: at least one integration test per money or stock criterion and one e2e for the main flow. Plan each behaviour at one level only, the lowest that can prove it (test rules in `CLAUDE.md`).
 4. Check coverage: every AC appears in at least one task and in the test plan. Report any AC that does not.
 
 ## Stop condition

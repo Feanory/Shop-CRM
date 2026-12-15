@@ -156,10 +156,14 @@ describe('ReceiptsPage', () => {
     await userEvent.click(await screen.findByText('Аромат ТОВ'));
     await screen.findByText('Receipt #5');
 
+    expect(screen.getByRole('button', { name: 'Back to the list' })).toBeInTheDocument();
+
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('Delete the draft?')).toBeInTheDocument();
     await confirm('The receipt is not posted yet, stock will not change.', 'Delete');
 
     await vi.waitFor(() => expect(deleteReceipt).toHaveBeenCalledWith(5));
+    expect(notifySuccess).toHaveBeenCalledWith('Draft deleted');
     expect(await screen.findByRole('button', { name: 'New receipt' })).toBeInTheDocument();
   });
 
@@ -260,14 +264,8 @@ const SUBTOTAL_WARNING: InvoiceWarning = {
   params: { linesSum: '120.00', subtotal: '125.00' },
 };
 const DELIVERY_WARNING: InvoiceWarning = { code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: '12.00' } };
-const EXTRAS_WARNING: InvoiceWarning = { code: 'EXTRAS_NOT_INCLUDED', params: { tax: '5.00', orderDiscount: null } };
 const SUBTOTAL_EN = 'Line total $120.00 does not match the invoice subtotal $125.00. A screenshot may be missing';
-const SUBTOTAL_UK =
-  'Сума рядків $120.00 не збігається з підсумком накладної $125.00. Можливо, якийсь скріншот пропущено';
 const DELIVERY_EN = 'Delivery $12.00 is not distributed: no lines with a sum';
-const DELIVERY_UK = 'Доставку $12.00 не розподілено: немає рядків із сумою';
-const EXTRAS_EN = 'The invoice has tax $5.00. It is not included in the purchase price';
-const EXTRAS_UK = 'У накладній є податок $5.00. У ціну закупівлі вони не враховані';
 
 const photo = () => new File(['abc'], 'invoice.png', { type: 'image/png' });
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -347,33 +345,6 @@ describe('ReceiptsPage invoice recognition', () => {
     expect(notifySuccess).toHaveBeenCalledWith('Lines recognised: 3');
     // The invoice number and note come into the empty fields.
     expect(screen.getByDisplayValue('INV-7')).toBeInTheDocument();
-  });
-
-  it('AC-20: shows each warning through notifyWarning in English in the English UI', async () => {
-    await recognizeWith(makeResponse([memoryLine], { warnings: [SUBTOTAL_WARNING, EXTRAS_WARNING, DELIVERY_WARNING] }));
-
-    expect(vi.mocked(notifyWarning).mock.calls.map((call) => call[0])).toEqual([SUBTOTAL_EN, EXTRAS_EN, DELIVERY_EN]);
-  });
-
-  it('AC-20: shows each warning in Ukrainian in the Ukrainian UI', async () => {
-    await recognizeWith(
-      makeResponse([memoryLine], { warnings: [SUBTOTAL_WARNING, EXTRAS_WARNING, DELIVERY_WARNING] }),
-      'uk',
-    );
-
-    expect(vi.mocked(notifyWarning).mock.calls.map((call) => call[0])).toEqual([SUBTOTAL_UK, EXTRAS_UK, DELIVERY_UK]);
-  });
-
-  it('AC-24: the draft note is built in the English UI from rate and delivery', async () => {
-    await recognizeWith(makeResponse([memoryLine], { rate: '41.25', delivery: '12.00' }));
-
-    expect(screen.getByLabelText('Comment')).toHaveValue('Recognised: rate 41.25, delivery $12.00');
-  });
-
-  it('AC-24: the draft note is built in the Ukrainian UI from rate and delivery', async () => {
-    await recognizeWith(makeResponse([memoryLine], { rate: '41.25', delivery: '12.00' }), 'uk');
-
-    expect(screen.getByLabelText('Коментар')).toHaveValue('Розпізнано: курс 41,25, доставка $12.00');
   });
 
   it('AC-24: switching the language afterwards does not retranslate the note', async () => {
@@ -656,15 +627,6 @@ describe('ReceiptsPage invoice recognition', () => {
 });
 
 describe('ReceiptsPage texts', () => {
-  it('shows the list in English: heading, filter placeholder and the new receipt button', async () => {
-    render(<ReceiptsPage />);
-
-    expect(await screen.findByRole('heading', { name: 'Receipts' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('All receipts')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New receipt' })).toBeInTheDocument();
-    expect(await screen.findByText('draft')).toBeInTheDocument();
-  });
-
   it('shows the list in Ukrainian', async () => {
     render(<ReceiptsPage />, { language: 'uk' });
 
@@ -679,32 +641,6 @@ describe('ReceiptsPage texts', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Статус' }));
     expect(await screen.findByRole('option', { name: 'Чернетки' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Проведені' })).toBeInTheDocument();
-  });
-
-  it('shows the editor of an opened draft in Ukrainian', async () => {
-    render(<ReceiptsPage />, { language: 'uk' });
-
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-
-    expect(await screen.findByText('Накладна №5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'До списку' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Видалити' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Зберегти чернетку' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Провести' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Кількість: Мило')).toBeInTheDocument();
-    expect(screen.getByLabelText('Коментар')).toBeInTheDocument();
-    expect(screen.getByText('Разом: 150,00 грн')).toBeInTheDocument();
-  });
-
-  it('shows the editor of a new receipt and the way back in English', async () => {
-    render(<ReceiptsPage />);
-    await screen.findByText('Аромат ТОВ');
-
-    await userEvent.click(screen.getByRole('button', { name: 'New receipt' }));
-
-    expect(screen.getByRole('heading', { name: 'New receipt' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to the list' })).toBeInTheDocument();
-    expect(screen.getByText('No products yet. Scan a barcode or find a product by name.')).toBeInTheDocument();
   });
 
   it('keeps an unsaved draft (lines and a typed note) when the language is switched', async () => {
@@ -740,40 +676,6 @@ describe('ReceiptsPage texts', () => {
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Накладну №5 проведено'));
   });
 
-  it('asks in English before posting', async () => {
-    render(<ReceiptsPage />);
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-    await screen.findByText('Receipt #5');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Post' }));
-
-    expect(await screen.findByText('Post the receipt?')).toBeInTheDocument();
-  });
-
-  it('deletes in Ukrainian: confirm texts and the toast', async () => {
-    render(<ReceiptsPage />, { language: 'uk' });
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-    await screen.findByText('Накладна №5');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Видалити' }));
-    expect(await screen.findByText('Видалити чернетку?')).toBeInTheDocument();
-    await confirm('Накладна ще не проведена, залишки не зміняться.', 'Видалити');
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Чернетку видалено'));
-  });
-
-  it('asks in English before deleting and says the draft is deleted', async () => {
-    render(<ReceiptsPage />);
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-    await screen.findByText('Receipt #5');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(await screen.findByText('Delete the draft?')).toBeInTheDocument();
-    await confirm('The receipt is not posted yet, stock will not change.', 'Delete');
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Draft deleted'));
-  });
-
   it('reports a draft problem in the language current when saving', async () => {
     render(<ReceiptsPage />);
     await screen.findByText('Аромат ТОВ');
@@ -789,16 +691,6 @@ describe('ReceiptsPage texts', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Зберегти чернетку' }));
     expect(notifyError).toHaveBeenLastCalledWith('Вкажіть кількість для «Мило»');
-  });
-
-  it('reports pending lines and an empty receipt in Ukrainian', async () => {
-    render(<ReceiptsPage />, { language: 'uk' });
-    await screen.findByText('Аромат ТОВ');
-    await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'Провести' }));
-
-    expect(notifyError).toHaveBeenCalledWith('Додайте хоча б один товар');
   });
 
   it('says a product was added to the receipt in both languages, keeping the name literal', async () => {
@@ -818,71 +710,5 @@ describe('ReceiptsPage texts', () => {
     await vi.waitFor(() =>
       expect(notifySuccess).toHaveBeenCalledWith('Product “Крем {{x}} $t(a)” added to the receipt'),
     );
-  });
-
-  it('says a product was added to the receipt in Ukrainian', async () => {
-    const cream = makeProduct({ id: 2, sku: 'C1', name: 'Крем', purchasePrice: '0.00', retailPrice: '99.00' });
-    vi.mocked(createProduct).mockResolvedValue(cream);
-    render(<ReceiptsPage />, { language: 'uk' });
-    await screen.findByText('Аромат ТОВ');
-    await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Новий товар' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Новий товар' });
-    await userEvent.type(within(dialog).getByLabelText(/Артикул/), 'C1');
-    await userEvent.type(within(dialog).getByLabelText(/Назва/), 'Крем');
-    await userEvent.type(within(dialog).getByLabelText(/Роздрібна ціна/), '99');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати товар' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Товар «Крем» додано в накладну'));
-  });
-
-  it('says how many lines were recognised in Ukrainian', async () => {
-    await recognizeWith(makeResponse([memoryLine, notFoundLine]), 'uk');
-
-    expect(notifySuccess).toHaveBeenCalledWith('Розпізнано рядків: 2');
-  });
-});
-
-describe('ReceiptsPage invoice recognition texts', () => {
-  it('shows the recognize modal in English with the form texts', async () => {
-    await fillRecognizeModal();
-
-    const dialog = recognizeDialog();
-    expect(within(dialog).getByRole('combobox', { name: /Supplier/ })).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Rate, UAH per \$/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Delivery, \$/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Recognise' })).toBeInTheDocument();
-  });
-
-  it('shows the recognize modal in Ukrainian with the form texts', async () => {
-    await fillRecognizeModal('uk');
-
-    const dialog = recognizeDialog('uk');
-    expect(within(dialog).getByRole('combobox', { name: /Постачальник/ })).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Курс, ₴ за \$/)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Доставка, \$/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Скасувати' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Розпізнати' })).toBeInTheDocument();
-  });
-
-  it('shows the pending lines in Ukrainian after recognition', async () => {
-    await recognizeWith(makeResponse([memoryLine, checkLine, notFoundLine]), 'uk');
-
-    expect(within(pendingRow('B2')).getByText('Перевірте')).toBeInTheDocument();
-    expect(within(pendingRow('B2')).getByRole('button', { name: 'Підтвердити' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByText('Не знайдено')).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByRole('button', { name: 'Створити товар' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByRole('button', { name: 'Видалити' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByPlaceholderText('Інший товар…')).toBeInTheDocument();
-  });
-
-  it('shows the pending lines in English after recognition', async () => {
-    await recognizeWith(makeResponse([memoryLine, checkLine, notFoundLine]));
-
-    expect(within(pendingRow('B2')).getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByRole('button', { name: 'Create product' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByRole('button', { name: 'Remove' })).toBeInTheDocument();
-    expect(within(pendingRow('C3')).getByPlaceholderText('Another product…')).toBeInTheDocument();
   });
 });

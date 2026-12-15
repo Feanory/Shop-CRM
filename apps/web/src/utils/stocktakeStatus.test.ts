@@ -7,11 +7,6 @@ import {
 } from './stocktakeStatus';
 
 describe('stocktakeStatus', () => {
-  it('labels every status in English', () => {
-    expect(stocktakeStatusLabel('IN_PROGRESS', 'en')).toBe('in progress');
-    expect(stocktakeStatusLabel('POSTED', 'en')).toBe('posted');
-  });
-
   it('labels every status in Ukrainian', () => {
     expect(stocktakeStatusLabel('IN_PROGRESS', 'uk')).toBe('триває');
     expect(stocktakeStatusLabel('POSTED', 'uk')).toBe('проведено');
@@ -20,13 +15,6 @@ describe('stocktakeStatus', () => {
   it('keeps the colors', () => {
     expect(stocktakeStatusColor('IN_PROGRESS')).toBe('orange');
     expect(stocktakeStatusColor('POSTED')).toBe('green');
-  });
-
-  it('names the scope with its brand or category in English', () => {
-    expect(stocktakeScopeLabel({ scope: 'ALL', scopeValue: null }, 'en')).toBe('Whole store');
-    expect(stocktakeScopeLabel({ scope: 'BRAND', scopeValue: 'Lavanda' }, 'en')).toBe('Brand: Lavanda');
-    expect(stocktakeScopeLabel({ scope: 'CATEGORY', scopeValue: 'Мило' }, 'en')).toBe('Category: Мило');
-    expect(stocktakeScopeLabel({ scope: 'CUSTOM', scopeValue: null }, 'en')).toBe('Chosen products');
   });
 
   it('names the scope with its brand or category in Ukrainian', () => {

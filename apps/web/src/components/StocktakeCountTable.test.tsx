@@ -90,15 +90,6 @@ describe('StocktakeCountTable', () => {
     expect(screen.getByRole('button', { name: 'Прибрати: Крем' })).toBeInTheDocument();
   });
 
-  it('renders the show more button in Ukrainian', () => {
-    const items = Array.from({ length: 120 }, (_, index) =>
-      makeStocktakeItem({ productId: index + 1, product: makeProduct({ id: index + 1, name: `Товар ${index + 1}` }) }),
-    );
-    renderTable(items, 'uk');
-
-    expect(screen.getByRole('button', { name: 'Показати ще (20)' })).toBeInTheDocument();
-  });
-
   it('keeps a typed, not yet saved count when the language changes', async () => {
     const { onSetCount } = renderTable();
     await userEvent.type(screen.getByLabelText('Counted: Крем'), '5');

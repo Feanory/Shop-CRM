@@ -129,18 +129,6 @@ describe('QuestionForm', () => {
   });
 
   describe('English (AC-25)', () => {
-    it('AC-25: shows the English ready buttons, placeholder, field label and buttons', () => {
-      renderForm({}, 'en');
-
-      for (const label of englishLabels) {
-        expect(screen.getByRole('button', { name: label })).toBeEnabled();
-      }
-      const field = screen.getByRole('textbox', { name: 'Question' });
-      expect(field).toHaveAttribute('placeholder', 'Ask about sales, stock or orders');
-      expect(screen.getByRole('button', { name: 'Ask' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument();
-    });
-
     it('AC-25: Ukrainian placeholder and field label as before', () => {
       renderForm({}, 'uk');
 
@@ -162,13 +150,6 @@ describe('QuestionForm', () => {
         expect(onReady.mock.calls.map((call) => call[0])).toEqual(ids);
         cleanup();
       }
-    });
-
-    it('AC-25: disables English buttons while busy', () => {
-      renderForm({ text: 'x', busy: true }, 'en');
-
-      expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
     });
   });
 });

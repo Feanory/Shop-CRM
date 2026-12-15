@@ -51,14 +51,6 @@ describe('StocktakeReviewTable', () => {
     expect(screen.getByText('No differences: everything matches the system')).toBeInTheDocument();
   });
 
-  it('names the columns', () => {
-    render(<StocktakeReviewTable items={[missing]} />);
-
-    for (const name of ['Product', 'In the system', 'Counted', 'Difference', 'Total']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-  });
-
   it('renders in Ukrainian', async () => {
     render(<StocktakeReviewTable items={[missing, same, notCounted]} />, { language: 'uk' });
 
@@ -69,11 +61,5 @@ describe('StocktakeReviewTable', () => {
     expect(screen.getByText('не пораховано')).toBeInTheDocument();
     expect(screen.getByText(/90,00 грн/)).toBeInTheDocument();
     expect(screen.queryByText('not counted')).not.toBeInTheDocument();
-  });
-
-  it('says in Ukrainian when everything matches', () => {
-    render(<StocktakeReviewTable items={[same]} />, { language: 'uk' });
-
-    expect(screen.getByText('Розбіжностей немає: усе збігається з програмою')).toBeInTheDocument();
   });
 });

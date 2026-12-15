@@ -216,14 +216,6 @@ describe('ProductPicker', () => {
     expect(screen.getByText('Nothing found')).toBeInTheDocument();
   });
 
-  it('AC-3: shows the placeholder and the details in English', () => {
-    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />);
-
-    expect(screen.getByPlaceholderText('Or find by name or SKU')).toBeInTheDocument();
-    expect(screen.getByLabelText('Find a product')).toBeInTheDocument();
-    expect(screen.getByText('S-1 · in stock 4')).toBeInTheDocument();
-  });
-
   it('AC-3: shows the texts and the price in Ukrainian', () => {
     const { rerender } = render(
       <ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />,

@@ -82,20 +82,6 @@ describe('SalesTable', () => {
     expect(row?.textContent).toContain('—');
   });
 
-  it('shows the column headers in English', () => {
-    render(<SalesTable sales={[makeSaleListItem()]} onOpen={vi.fn()} />);
-
-    for (const name of ['№', 'Time', 'Total', 'Payment', 'Source', 'Seller', 'Returns']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-  });
-
-  it('AC-9: shows the date in the English format', () => {
-    render(<SalesTable sales={[makeSaleListItem()]} onOpen={vi.fn()} />);
-
-    expect(screen.getByText('15/12/2026, 09:05')).toBeInTheDocument();
-  });
-
   it('shows the Ukrainian texts', () => {
     const sales = [
       makeSaleListItem({ returnStatus: 'PARTIAL', sellerName: 'Олена' }),
@@ -114,11 +100,5 @@ describe('SalesTable', () => {
     expect(screen.getByText('1 234,50 грн')).toBeInTheDocument();
     expect(screen.getByText('Частково')).toBeInTheDocument();
     expect(screen.getByText('Повернено повністю')).toBeInTheDocument();
-  });
-
-  it('shows the Ukrainian empty text', () => {
-    render(<SalesTable sales={[]} onOpen={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('За цей день чеків немає')).toBeInTheDocument();
   });
 });

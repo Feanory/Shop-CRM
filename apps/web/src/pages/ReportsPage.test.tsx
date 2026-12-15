@@ -106,12 +106,6 @@ describe('ReportsPage', () => {
     expect(screen.queryByRole('tab', { name: 'Stock movements' })).not.toBeInTheDocument();
   });
 
-  it('shows the page title in English', () => {
-    renderAs(owner);
-
-    expect(screen.getByRole('heading', { name: 'Reports' })).toBeInTheDocument();
-  });
-
   it('renders the title and the six tabs in Ukrainian', async () => {
     renderAs(owner, 'uk');
 
@@ -126,15 +120,6 @@ describe('ReportsPage', () => {
     ]);
     await userEvent.click(screen.getByRole('tab', { name: 'Питання' }));
     expect(screen.getByText('questions tab')).toBeInTheDocument();
-  });
-
-  it('renders the seller tab in Ukrainian', () => {
-    renderAs(seller, 'uk');
-
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toHaveTextContent('Продажі');
-    expect(screen.queryByRole('tab', { name: 'Питання' })).not.toBeInTheDocument();
   });
 
   it('keeps the chosen tab, without remounting it, when the language changes', async () => {
