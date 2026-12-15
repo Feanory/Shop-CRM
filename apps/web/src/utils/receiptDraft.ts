@@ -1,4 +1,5 @@
-import type { ItemMatch, Product, Receipt, SaveReceiptRequest } from '@crm/shared';
+import type { ItemMatch, Language, Product, Receipt, SaveReceiptRequest } from '@crm/shared';
+import { i18n } from '../i18n';
 import type { ReceiptDraft, ReceiptLine } from '../types/receipt';
 
 export const emptyReceiptDraft: ReceiptDraft = {
@@ -48,24 +49,16 @@ export const retailPriceAfter = (line: ReceiptLine): number => {
   return Number(line.retailPrice);
 };
 
-/** Markup of the retail price over the delivery cost in whole percent; null when the cost is 0. */
-export const markupPercent = (line: ReceiptLine): number | null => {
-  const cost = Number(line.unitCost || 0);
-  if (cost <= 0) {
-    return null;
-  }
-  return Math.round(((retailPriceAfter(line) - cost) / cost) * 100);
-};
-
 /** Why the receipt cannot be saved yet, as text for the user; null when everything is fine. */
-export const draftProblem = (draft: ReceiptDraft): string | null => {
+export const draftProblem = (draft: ReceiptDraft, language: Language): string | null => {
+  const t = i18n.getFixedT(language);
   for (const line of draft.lines) {
     const quantity = Number(line.quantity);
     if (line.quantity === '' || !Number.isInteger(quantity) || quantity < 1) {
-      return `Вкажіть кількість для «${line.product.name}»`;
+      return t('receipts.enterQuantity', { name: line.product.name });
     }
     if (line.unitCost === '' || Number(line.unitCost) < 0) {
-      return `Вкажіть ціну закупівлі для «${line.product.name}»`;
+      return t('receipts.enterPurchasePrice', { name: line.product.name });
     }
   }
   return null;

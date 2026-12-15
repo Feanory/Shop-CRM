@@ -3,6 +3,7 @@ import { Badge, Button, Group, LoadingOverlay, Modal, Paper, Select, Stack, Titl
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft, IconPlus } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createProduct, getProductByBarcode, getProductFilterOptions, getProducts } from '../api/products';
 import {
   createReceipt,
@@ -20,12 +21,13 @@ import { RecognizeInvoiceModal } from '../components/RecognizeInvoiceModal';
 import type { RecognizeInvoiceValues } from '../components/RecognizeInvoiceModal';
 import { ReceiptsTable } from '../components/ReceiptsTable';
 import { TablePager } from '../components/TablePager';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
 import { i18n } from '../i18n';
 import type { NewProduct } from '../types/product';
 import type { ReceiptDraft } from '../types/receipt';
 import { confirmAction } from '../utils/confirm';
-import { formatMoney } from '../utils/money';
 import { fileToBase64 } from '../utils/fileToBase64';
 import { getInvoiceMimeType } from '../utils/invoiceFiles';
 import { applyRecognition, confirmPendingLine, hideDifference, removePendingLine } from '../utils/invoiceLines';
@@ -58,8 +60,6 @@ interface OpenedReceipt {
   draft: ReceiptDraft;
 }
 
-const PENDING_MESSAGE = 'Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»';
-
 const newReceipt: OpenedReceipt = { id: null, status: 'DRAFT', draft: emptyReceiptDraft };
 
 const toOpened = (receipt: Receipt): OpenedReceipt => ({
@@ -70,6 +70,9 @@ const toOpened = (receipt: Receipt): OpenedReceipt => ({
 
 /** Goods receipts: the list of documents, and the editor of one of them. */
 export const ReceiptsPage = () => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatMoney } = useFormat();
   const [status, setStatus] = useState<ReceiptStatus | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -186,13 +189,13 @@ export const ReceiptsPage = () => {
         return;
       }
       // The language is read now, not when the request started: the owner may have switched it while waiting.
-      const language = i18n.language as Language;
-      changeDraft((draft) => applyRecognition(draft, response, values.supplierId, language));
+      const currentLanguage = i18n.language as Language;
+      changeDraft((draft) => applyRecognition(draft, response, values.supplierId, currentLanguage));
       setInvoiceBrand(response.brand ?? '');
       for (const warning of response.warnings) {
-        notifyWarning(invoiceWarningText(warning, language));
+        notifyWarning(invoiceWarningText(warning, currentLanguage));
       }
-      notifySuccess(`Розпізнано рядків: ${response.lines.length}`);
+      notifySuccess(i18n.getFixedT(currentLanguage)('receipts.linesRecognised', { lines: response.lines.length }));
       recognizeController.current = null;
       setRecognizing(false);
       recognizeModal.close();
@@ -251,7 +254,7 @@ export const ReceiptsPage = () => {
       } else {
         addProduct(await createProduct(product));
       }
-      notifySuccess(`Товар «${product.name}» додано в накладну`);
+      notifySuccess(i18n.t('receipts.productAdded', { name: product.name }));
       productModal.close();
       return true;
     } catch (error) {
@@ -274,10 +277,10 @@ export const ReceiptsPage = () => {
       return;
     }
     if (opened.draft.pendingLines.length > 0) {
-      notifyError(PENDING_MESSAGE);
+      notifyError(t('receipts.pendingMessage'));
       return;
     }
-    const problem = draftProblem(opened.draft);
+    const problem = draftProblem(opened.draft, language);
     if (problem) {
       notifyError(problem);
       return;
@@ -285,7 +288,7 @@ export const ReceiptsPage = () => {
     setBusy(true);
     try {
       setOpened(toOpened(await saveDraft(opened)));
-      notifySuccess('Чернетку збережено');
+      notifySuccess(i18n.t('receipts.draftSaved'));
       reloadList();
     } catch (error) {
       notifyError(error);
@@ -299,22 +302,25 @@ export const ReceiptsPage = () => {
       return;
     }
     if (opened.draft.pendingLines.length > 0) {
-      notifyError(PENDING_MESSAGE);
+      notifyError(t('receipts.pendingMessage'));
       return;
     }
     if (opened.draft.lines.length === 0) {
-      notifyError('Додайте хоча б один товар');
+      notifyError(t('receipts.addAtLeastOne'));
       return;
     }
-    const problem = draftProblem(opened.draft);
+    const problem = draftProblem(opened.draft, language);
     if (problem) {
       notifyError(problem);
       return;
     }
     const confirmed = await confirmAction({
-      title: 'Провести накладну?',
-      message: `Позицій: ${opened.draft.lines.length}, сума ${formatMoney(draftTotal(opened.draft.lines))}. Залишки та закупівельні ціни зміняться; проведену накладну не можна редагувати.`,
-      confirmLabel: 'Провести',
+      title: t('receipts.postTitle'),
+      message: t('receipts.postMessage', {
+        items: opened.draft.lines.length,
+        sum: formatMoney(draftTotal(opened.draft.lines)),
+      }),
+      confirmLabel: t('receipts.post'),
     });
     if (!confirmed) {
       return;
@@ -325,7 +331,7 @@ export const ReceiptsPage = () => {
       const saved = await saveDraft(opened);
       setOpened(toOpened(saved));
       setOpened(toOpened(await postReceipt(saved.id)));
-      notifySuccess(`Накладну №${saved.id} проведено`);
+      notifySuccess(i18n.t('receipts.receiptPosted', { id: saved.id }));
     } catch (error) {
       notifyError(error);
     } finally {
@@ -339,9 +345,9 @@ export const ReceiptsPage = () => {
       return;
     }
     const confirmed = await confirmAction({
-      title: 'Видалити чернетку?',
-      message: 'Накладна ще не проведена, залишки не зміняться.',
-      confirmLabel: 'Видалити',
+      title: t('receipts.deleteTitle'),
+      message: t('receipts.deleteMessage'),
+      confirmLabel: t('receipts.delete'),
       danger: true,
     });
     if (!confirmed) {
@@ -351,7 +357,7 @@ export const ReceiptsPage = () => {
       if (opened.id !== null) {
         await deleteReceipt(opened.id);
       }
-      notifySuccess('Чернетку видалено');
+      notifySuccess(i18n.t('receipts.draftDeleted'));
       closeEditor();
       reloadList();
     } catch (error) {
@@ -373,23 +379,25 @@ export const ReceiptsPage = () => {
         <Group justify="space-between">
           <Group gap="sm">
             <Button variant="subtle" leftSection={<IconArrowLeft size={18} />} onClick={closeEditor}>
-              До списку
+              {t('receipts.backToList')}
             </Button>
-            <Title order={2}>{opened.id === null ? 'Нова накладна' : `Накладна №${opened.id}`}</Title>
+            <Title order={2}>
+              {opened.id === null ? t('receipts.newReceipt') : t('receipts.receiptTitle', { id: opened.id })}
+            </Title>
             <Badge color={receiptStatusColor(opened.status)} variant="light" size="lg">
-              {receiptStatusLabel(opened.status)}
+              {receiptStatusLabel(opened.status, language)}
             </Badge>
           </Group>
           {isDraft && (
             <Group gap="sm">
               <Button variant="subtle" color="red" onClick={handleDelete} disabled={busy}>
-                Видалити
+                {t('receipts.delete')}
               </Button>
               <Button variant="default" onClick={handleSave} loading={busy}>
-                Зберегти чернетку
+                {t('receipts.saveDraft')}
               </Button>
               <Button onClick={handlePost} loading={busy}>
-                Провести
+                {t('receipts.post')}
               </Button>
             </Group>
           )}
@@ -419,7 +427,7 @@ export const ReceiptsPage = () => {
           />
         </Paper>
 
-        <Modal opened={productOpened} onClose={productModal.close} title="Новий товар" size="xl">
+        <Modal opened={productOpened} onClose={productModal.close} title={t('receipts.newProduct')} size="xl">
           <ProductForm
             key={productFormKey}
             initialValues={productInitialValues}
@@ -444,19 +452,19 @@ export const ReceiptsPage = () => {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Прихід</Title>
+        <Title order={2}>{t('nav.receipts')}</Title>
         <Group gap="sm">
           <Select
             w={180}
-            aria-label="Статус"
-            placeholder="Усі накладні"
-            data={receiptStatusOptions}
+            aria-label={t('receipts.status')}
+            placeholder={t('receipts.allReceipts')}
+            data={receiptStatusOptions(language)}
             value={status}
             onChange={handleStatusChange}
             clearable
           />
           <Button leftSection={<IconPlus size={18} />} onClick={() => setOpened(newReceipt)}>
-            Нова накладна
+            {t('receipts.newReceipt')}
           </Button>
         </Group>
       </Group>

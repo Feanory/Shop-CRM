@@ -1,6 +1,6 @@
 import type { Language, Product, RecognizeInvoiceResponse, RecognizedLine } from '@crm/shared';
 import type { PendingInvoiceLine, ReceiptDraft, ReceiptLine } from '../types/receipt';
-import { formatAmount } from './money';
+import { formatMoney } from './money';
 import { recognitionNote } from './recognitionNote';
 
 /** "40.82" or 40.82 -> 4082. Rounded, so float noise like 40.819999 cannot leak in. */
@@ -126,10 +126,10 @@ export const removePendingLine = (draft: ReceiptDraft, key: string): ReceiptDraf
 });
 
 /**
- * Receipt total minus the invoice total, e.g. "0,12 ₴" or "-0,12 ₴", in whole kopecks.
+ * Receipt total minus the invoice total in whole kopecks, e.g. "0.12 UAH" or "-0.12 UAH" (en), "0,12 грн" (uk).
  * Null when it is hidden, some line has no quantity or price, or the difference is zero.
  */
-export const invoiceDifference = (draft: ReceiptDraft): string | null => {
+export const invoiceDifference = (draft: ReceiptDraft, language: Language): string | null => {
   if (draft.recognition === null || !draft.recognition.differenceVisible) {
     return null;
   }
@@ -151,7 +151,7 @@ export const invoiceDifference = (draft: ReceiptDraft): string | null => {
     return null;
   }
   const sign = difference < 0 ? '-' : '';
-  return `${sign}${formatAmount(Math.abs(difference) / 100)} ₴`;
+  return `${sign}${formatMoney(Math.abs(difference) / 100, language)}`;
 };
 
 export const hideDifference = (draft: ReceiptDraft): ReceiptDraft => {

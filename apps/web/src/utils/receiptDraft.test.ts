@@ -7,7 +7,6 @@ import {
   draftTotal,
   emptyReceiptDraft,
   lineTotal,
-  markupPercent,
   receiptToDraft,
   removeLine,
   toSaveRequest,
@@ -49,26 +48,36 @@ describe('receipt lines', () => {
     expect(lineTotal(line({ quantity: '' }))).toBe(0);
     expect(draftTotal([line(), line({ product: cream, quantity: 1, unitCost: 80 })])).toBe(140);
   });
-
-  it('markupPercent uses the new retail price, or the current one', () => {
-    expect(markupPercent(line())).toBe(67);
-    expect(markupPercent(line({ retailPrice: 60 }))).toBe(100);
-    expect(markupPercent(line({ unitCost: 0 }))).toBeNull();
-  });
 });
 
 describe('draftProblem', () => {
   it('accepts a valid draft, also an empty one', () => {
-    expect(draftProblem(emptyReceiptDraft)).toBeNull();
-    expect(draftProblem({ ...emptyReceiptDraft, lines: [line()] })).toBeNull();
+    expect(draftProblem(emptyReceiptDraft, 'en')).toBeNull();
+    expect(draftProblem({ ...emptyReceiptDraft, lines: [line()] }, 'uk')).toBeNull();
   });
 
-  it('names the line with a bad quantity or cost', () => {
+  it('names the line with a bad quantity or cost, in English', () => {
     const withLine = (overrides: Partial<ReceiptLine>) => ({ ...emptyReceiptDraft, lines: [line(overrides)] });
 
-    expect(draftProblem(withLine({ quantity: 0 }))).toBe('Вкажіть кількість для «Мило»');
-    expect(draftProblem(withLine({ quantity: '' }))).toBe('Вкажіть кількість для «Мило»');
-    expect(draftProblem(withLine({ unitCost: '' }))).toBe('Вкажіть ціну закупівлі для «Мило»');
+    expect(draftProblem(withLine({ quantity: 0 }), 'en')).toBe('Enter the quantity for “Мило”');
+    expect(draftProblem(withLine({ quantity: '' }), 'en')).toBe('Enter the quantity for “Мило”');
+    expect(draftProblem(withLine({ unitCost: '' }), 'en')).toBe('Enter the purchase price for “Мило”');
+  });
+
+  it('names the line with a bad quantity or cost, in Ukrainian', () => {
+    const withLine = (overrides: Partial<ReceiptLine>) => ({ ...emptyReceiptDraft, lines: [line(overrides)] });
+
+    expect(draftProblem(withLine({ quantity: 0 }), 'uk')).toBe('Вкажіть кількість для «Мило»');
+    expect(draftProblem(withLine({ quantity: '' }), 'uk')).toBe('Вкажіть кількість для «Мило»');
+    expect(draftProblem(withLine({ unitCost: '' }), 'uk')).toBe('Вкажіть ціну закупівлі для «Мило»');
+  });
+
+  it('keeps product names literal, also names that look like i18n syntax', () => {
+    const odd = makeProduct({ id: 9, name: 'Крем {{x}} $t(a) & <b>' });
+    const draft = { ...emptyReceiptDraft, lines: [line({ product: odd, quantity: '' })] };
+
+    expect(draftProblem(draft, 'en')).toBe('Enter the quantity for “Крем {{x}} $t(a) & <b>”');
+    expect(draftProblem(draft, 'uk')).toBe('Вкажіть кількість для «Крем {{x}} $t(a) & <b>»');
   });
 });
 

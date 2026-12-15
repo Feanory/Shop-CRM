@@ -153,7 +153,7 @@ Files: apps/web/src/pages/SalesPage.tsx, components/{SalesTable.tsx,SaleCard.tsx
 Context: [spec.md#AC-8] the return message uses the money format ("₴" goes away).
 Definition of done: return message test in both languages; sale date column "15/12/2026, 09:05" / "15.12.26, 09:05" (AC-9).
 
-### [ ] T-17 Web: receipts
+### [x] T-17 Web: receipts
 Depends on: T-05, T-06, T-10 · Closes: — (texts)
 Files: apps/web/src/pages/ReceiptsPage.tsx, components/{ReceiptsTable.tsx,ReceiptEditor.tsx,ReceiptLinesTable.tsx}, utils/{receiptStatus.ts,receiptDraft.ts} (+ tests)
 Definition of done: page/component tests in English; draft validation messages in both languages.

@@ -361,13 +361,13 @@ describe('removePendingLine', () => {
 describe('invoiceDifference (AC-17)', () => {
   const visible = (expectedTotal: string) => ({ expectedTotal, differenceVisible: true });
 
-  it('shows the receipt total minus the expected total, e.g. 0,12 ₴', () => {
+  it('shows the receipt total minus the expected total, e.g. 0.12 UAH (en) and 0,12 грн (uk)', () => {
     const draft = draftWith({
       lines: [line({ quantity: 1, unitCost: 4496.65 })],
       recognition: visible('4496.53'),
     });
 
-    expect(invoiceDifference(draft)).toBe('0,12 ₴');
+    expect(invoiceDifference(draft, 'en')).toBe('0.12 UAH');
   });
 
   it('puts a minus when the receipt total is smaller', () => {
@@ -376,7 +376,7 @@ describe('invoiceDifference (AC-17)', () => {
       recognition: visible('4496.77'),
     });
 
-    expect(invoiceDifference(draft)).toMatch(/^[-−‒–]0,12 ₴$/);
+    expect(invoiceDifference(draft, 'en')).toMatch(/^[-−‒–]0\.12 UAH$/);
   });
 
   it('counts pending lines too', () => {
@@ -386,7 +386,7 @@ describe('invoiceDifference (AC-17)', () => {
       recognition: visible('34.88'),
     });
 
-    expect(invoiceDifference(draft)).toBe('0,12 ₴');
+    expect(invoiceDifference(draft, 'en')).toBe('0.12 UAH');
   });
 
   it('multiplies in whole kopecks, not floats', () => {
@@ -396,17 +396,17 @@ describe('invoiceDifference (AC-17)', () => {
       recognition: visible('0.29'),
     });
 
-    expect(invoiceDifference(draft)).toBe('0,01 ₴');
+    expect(invoiceDifference(draft, 'en')).toBe('0.01 UAH');
   });
 
   it('is null when the difference is zero', () => {
     const draft = draftWith({ lines: [line({ quantity: 1, unitCost: 10 })], recognition: visible('10.00') });
 
-    expect(invoiceDifference(draft)).toBeNull();
+    expect(invoiceDifference(draft, 'en')).toBeNull();
   });
 
   it('is null without recognition', () => {
-    expect(invoiceDifference(draftWith({ lines: [line()], recognition: null }))).toBeNull();
+    expect(invoiceDifference(draftWith({ lines: [line()], recognition: null }), 'en')).toBeNull();
   });
 
   it('is null when differenceVisible is false', () => {
@@ -415,27 +415,52 @@ describe('invoiceDifference (AC-17)', () => {
       recognition: { expectedTotal: '4496.53', differenceVisible: false },
     });
 
-    expect(invoiceDifference(draft)).toBeNull();
+    expect(invoiceDifference(draft, 'en')).toBeNull();
   });
 
   it('is null when a line in lines has no quantity', () => {
     const draft = draftWith({ lines: [line({ quantity: '' })], recognition: visible('1.00') });
 
-    expect(invoiceDifference(draft)).toBeNull();
+    expect(invoiceDifference(draft, 'en')).toBeNull();
   });
 
   it('is null when a line in lines has no price', () => {
     const draft = draftWith({ lines: [line({ unitCost: '' })], recognition: visible('1.00') });
 
-    expect(invoiceDifference(draft)).toBeNull();
+    expect(invoiceDifference(draft, 'en')).toBeNull();
   });
 
   it('is null when a pending line has no quantity or no price', () => {
     const noQuantity = draftWith({ pendingLines: [pending({ quantity: null })], recognition: visible('1.00') });
     const noPrice = draftWith({ pendingLines: [pending({ unitCost: null })], recognition: visible('1.00') });
 
-    expect(invoiceDifference(noQuantity)).toBeNull();
-    expect(invoiceDifference(noPrice)).toBeNull();
+    expect(invoiceDifference(noQuantity, 'en')).toBeNull();
+    expect(invoiceDifference(noPrice, 'en')).toBeNull();
+  });
+
+  it('writes the difference in the Ukrainian money format', () => {
+    const draft = draftWith({
+      lines: [line({ quantity: 1, unitCost: 4496.65 })],
+      recognition: visible('4496.53'),
+    });
+
+    expect(invoiceDifference(draft, 'uk')).toBe('0,12 грн');
+  });
+
+  it('puts a minus before the Ukrainian amount when the receipt total is smaller', () => {
+    const draft = draftWith({
+      lines: [line({ quantity: 1, unitCost: 4496.65 })],
+      recognition: visible('4496.77'),
+    });
+
+    expect(invoiceDifference(draft, 'uk')).toMatch(/^[-−‒–]0,12 грн$/);
+  });
+
+  it('does not use the hryvnia sign in either language', () => {
+    const draft = draftWith({ lines: [line({ quantity: 1, unitCost: 10.12 })], recognition: visible('10.00') });
+
+    expect(invoiceDifference(draft, 'en')).not.toContain('₴');
+    expect(invoiceDifference(draft, 'uk')).not.toContain('₴');
   });
 });
 
