@@ -22,7 +22,7 @@ The owner buys from the Bath & Body Works website and gets order confirmations a
 - Files inline in the request, at most 10 MB of files (about 13.4 MB as base64, under the 20 MB request limit given in Google's docs). No Files API, so nothing is kept on Google's side beyond the request.
 - JSON with base64 from the browser, a `json({ limit: '14mb' })` parser mounted only on `POST /api/receipts/recognize`; the global 100 KB limit stays. It needs no new dependency and follows the error-tracking intake route.
 - The CRM does all money math in `Decimal`: exchange rate, delivery split, rounding. The model returns quantities and line sums as printed.
-- **AI proposes, the person confirms.** The recognition route never writes. Its response fills the unsaved draft in the browser. Rows are written only when the owner presses «Зберегти» (receipt and item matches, in one transaction) or «Створити товар» (the product and the type translation). Rows that need a decision cannot be saved until the owner decides. This is the pattern for future AI features that lead to writes.
+- **AI proposes, the person confirms.** The recognition route never writes. Its response fills the unsaved draft in the browser. Rows are written only when the owner presses "Save" (receipt and item matches, in one transaction) or "Create product" (the product and the type translation). Rows that need a decision cannot be saved until the owner decides. This is the pattern for future AI features that lead to writes.
 - The server builds the response from an allow-list of schema fields, so the recipient's name and address never leave the request to Gemini.
 
 ## Consequences
@@ -30,7 +30,7 @@ The owner buys from the Bath & Body Works website and gets order confirmations a
 - Two new tables: `SupplierItemMatch` (per supplier) and `ProductTypeTranslation` (shared by all suppliers).
 - The request and response shapes for images, PDF and structured output come from Google's docs and are not yet checked with a real key. HEIC support is unclear in the docs. An early live-check task confirms them on the owner's sample screenshots before any UI work.
 - A 90 s timeout covers both models, so a slow free tier fails with a clear message instead of an nginx 504.
-- The recognition quality depends on the model. The owner checks every row before saving, and rows matched only by name stay marked «Перевірте» until confirmed.
+- The recognition quality depends on the model. The owner checks every row before saving, and rows matched only by name stay marked "Check" until confirmed.
 
 ## Rolling back
-Remove the «Розпізнати накладну» button and the route; receipts work as before. The two tables can stay (nothing reads them without the feature) or be dropped by a migration. The `itemMatches` and `invoiceLine` request fields are optional, so older clients are not affected.
+Remove the "Recognise invoice" button and the route; receipts work as before. The two tables can stay (nothing reads them without the feature) or be dropped by a migration. The `itemMatches` and `invoiceLine` request fields are optional, so older clients are not affected.

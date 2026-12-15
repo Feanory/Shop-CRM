@@ -1,16 +1,16 @@
-# Контракти: Питання до звітів
+# Contracts: Report questions
 
-Вибір Gemini і способу підключення — у [ADR 0005](../../adr/0005-report-questions-ai.md).
+The choice of Gemini and of the way to connect it is in [ADR 0005](../../adr/0005-report-questions-ai.md).
 
-## Схема БД (Prisma)
-Змін і міграції немає. Розмова живе лише в браузері (AC-20).
+## DB schema (Prisma)
+No changes and no migration. The conversation lives only in the browser (AC-20).
 
 ## API
 
 ### `GET /api/reports/order-list?days=14&brand=Kallos` (AC-2…AC-12, AC-14, AC-16)
-Лише `@Roles('OWNER')`, AI не потрібен. `days` — ціле 1–90, за замовчуванням 14. `brand` — необов'язковий, точний збіг без урахування регістру.
+Only `@Roles('OWNER')`, AI is not needed. `days` — an integer 1–90, 14 by default. `brand` — optional, an exact match ignoring case.
 
-Відповідь `200`:
+Response `200`:
 ```json
 {
   "days": 14,
@@ -21,46 +21,46 @@
   "total": "1200.00"
 }
 ```
-- `sold`, `order` — за формулою зі spec. Повернення віднімаються за датою повернення, як у `ReportsService.summary`.
-- `sum` = `order` × `purchasePrice` (`Decimal`); `null`, якщо ціна 0. `total` — сума відомих `sum`; `null`, якщо всі `null`.
-- Порядок: бренд, потім назва (`localeCompare`, `uk`); без бренду — в кінці.
-- Помилки: `400` — `days` поза межами; `401`; `403` — продавець.
+- `sold`, `order` — by the formula in the spec. Returns are subtracted by the return date, as in `ReportsService.summary`.
+- `sum` = `order` × `purchasePrice` (`Decimal`); `null` if the price is 0. `total` — the sum of the known `sum` values; `null` if all are `null`.
+- Order: brand, then name (`localeCompare`, `uk`); without a brand — at the end.
+- Errors: `400` — `days` out of range; `401`; `403` — a seller.
 
 ### `POST /api/report-questions` (AC-2, AC-15…AC-19, AC-21…AC-34)
-`@Roles('OWNER')` і `@NoMcp()`: MCP-клієнт сам є AI, і йому не треба витрачати ліміт Gemini.
+`@Roles('OWNER')` and `@NoMcp()`: an MCP client is AI itself and does not need to spend the Gemini limit.
 
-Запит:
+Request:
 ```json
 {
-  "question": "а тільки Kallos?",
-  "history": [{ "question": "Що замовити?", "answer": "Найперше замовте мус..." }],
+  "question": "only Kallos?",
+  "history": [{ "question": "What to order?", "answer": "Order the mousse first..." }],
   "explainOrderList": false
 }
 ```
-- `question` — після обрізання пробілів 1–500 символів, інакше `400` «Питання має містити від 1 до 500 символів» (AC-21).
-- `history` — необов'язкова, не більше 6 пар, `question` до 500 і `answer` до 4000 символів. Так тіло запиту вміщується в ліміт Nest 100 КБ.
-- `explainOrderList: true` надсилає кнопка «Що замовити?». Сервер сам рахує список на 14 днів і вкладає в запит **результат інструмента `order_list`** (ті самі дозволені поля, до 100 рядків, без `sum` і `total` суми), а не відповідь `GET /reports/order-list`. Інструментів моделі при цьому не дає. `orderList` у відповіді тоді `null`, бо таблиця вже на екрані (AC-15).
+- `question` — 1–500 characters after trimming spaces, otherwise `400` "A question must be 1 to 500 characters" (AC-21).
+- `history` — optional, at most 6 pairs, `question` up to 500 and `answer` up to 4000 characters. This way the request body fits into the Nest limit of 100 KB.
+- `explainOrderList: true` is sent by the "What to order?" button. The server itself calculates the list for 14 days and puts **the result of the `order_list` tool** into the request (the same allowed fields, up to 100 rows, without `sum` and the `total` sum), not the `GET /reports/order-list` response. It gives the model no tools in this mode. `orderList` in the response is then `null`, because the table is already on the screen (AC-15).
 
-Відповідь завжди `200`, навіть коли AI не відповів: таблиця і помилка мають дійти разом (AC-33).
+The response is always `200`, even when AI did not answer: the table and the error must arrive together (AC-33).
 ```json
-{ "answer": "Найперше замовте мус Kallos...", "orderList": null, "error": null }
+{ "answer": "Order the Kallos mousse first...", "orderList": null, "error": null }
 ```
-- `answer` — звичайний текст або `null`. `orderList` — останній список, який запросила модель, у форматі `GET /reports/order-list`, або `null`.
-- `error` — текст для власника або `null`. Рівно одне з `answer` і `error` не `null`.
-- Помилки запиту: `400`, `401`, `403` (продавець або MCP).
+- `answer` — plain text or `null`. `orderList` — the last list the model asked for, in the `GET /reports/order-list` format, or `null`.
+- `error` — a text for the owner or `null`. Exactly one of `answer` and `error` is not `null`.
+- Request errors: `400`, `401`, `403` (a seller or MCP).
 
-| Що сталося | `error` | AC |
+| What happened | `error` | AC |
 |---|---|---|
-| `GEMINI_API_KEY` порожній | AI не налаштований: додайте ключ Gemini в налаштування сервера | AC-23 |
-| `401`, `403` або `400` з `API_KEY_INVALID` у тілі | Gemini не прийняв ключ. Перевірте його в налаштуваннях сервера | AC-24 |
-| `429` | Вичерпано безкоштовний ліміт Gemini. Спробуйте пізніше | AC-25 |
-| `5xx`, збій мережі, минуло 60 с | AI зараз не відповідає. Спробуйте ще раз | AC-26 |
-| Немає тексту, відповідь заблокована, або після 5 раундів модель знову просить дані | AI не зміг відповісти. Спробуйте сформулювати питання інакше | AC-27 |
-| Те саме з `explainOrderList` | AI не зміг пояснити список | AC-16 |
-| Інші `4xx` | Gemini відхилив запит. Перевірте налаштування моделі на сервері | AC-31 |
+| `GEMINI_API_KEY` is empty | AI is not set up: add a Gemini key to the server settings | AC-23 |
+| `401`, `403` or `400` with `API_KEY_INVALID` in the body | Gemini did not accept the key. Check it in the server settings | AC-24 |
+| `429` | The free Gemini limit is used up. Try later | AC-25 |
+| `5xx`, a network failure, 60 s passed | AI is not answering now. Try again | AC-26 |
+| No text, the answer is blocked, or after 5 rounds the model asks for data again | AI could not answer. Try asking differently | AC-27 |
+| The same with `explainOrderList` | AI could not explain the list | AC-16 |
+| Other `4xx` | Gemini rejected the request. Check the model settings on the server | AC-31 |
 
-## Виклик Gemini (`gemini-client.ts`)
-`POST https://generativelanguage.googleapis.com/v1beta/interactions`, заголовок `x-goog-api-key`, через `fetch`.
+## Calling Gemini (`gemini-client.ts`)
+`POST https://generativelanguage.googleapis.com/v1beta/interactions`, the header `x-goog-api-key`, through `fetch`.
 ```json
 {
   "model": "gemini-3.8-flash",
@@ -71,64 +71,64 @@
   "generation_config": { "thinking_level": "low" }
 }
 ```
-- Історія — пари `user_input` / `model_output` зі звичайним текстом.
-- Якщо у відповіді в `steps` є `function_call` (`id`, `name`, `arguments`), сервер додає до `input` **усі** отримані `steps` без змін (серед них `thought` з підписом), потім для кожного виклику `{ "type": "function_result", "call_id", "name", "result": "<JSON>" }` і питає знову. Помилка в аргументах — `is_error: true` з поясненням. Раунд — одна відповідь моделі з викликами, скільки б їх у ній не було; раундів не більше 5.
-- Текст відповіді — усі `text` з кроків `model_output`.
-- Один `AbortSignal.timeout(60_000)` на все питання. Повторів на тій самій моделі немає.
-- **Запасна модель (AC-35).** На `429` або `5xx` від основної моделі сервіс починає питання **спочатку** на `gemini-3.5-flash-lite`, у межах тих самих 60 с. Продовжувати посеред розмови не можна: підписи в кроках `thought` належать моделі, яка їх створила. Збій мережі, тайм-аут та інші `4xx` запасну модель не викликають. Якщо не відповіла і вона, показуємо її помилку. Якщо основна модель у `GEMINI_MODEL` і є запасною, другої спроби немає.
-- Форма звірена з типами `@google/genai` 3.7.0; помилка хибного ключа перевірена живим запитом (`400`, тіло — масив `[{ "error": ... }]`). Увесь ланцюжок перевірено справжнім ключем 2026-12-03 на `gemini-3.5-flash-lite`: виклики інструментів, повернення `thought` без змін, історія звичайним текстом, режим `explainOrderList`, живий `429`. `gemini-3.8-flash` того вечора весь час відповідала `503` («high demand»).
-- У лог — лише HTTP-статус і код помилки; ключ, питання, відповіді та тіла запитів не логуються.
+- The history is pairs of `user_input` / `model_output` with plain text.
+- If `steps` in the response contain a `function_call` (`id`, `name`, `arguments`), the server adds **all** received `steps` to `input` unchanged (including `thought` with its signature), then `{ "type": "function_result", "call_id", "name", "result": "<JSON>" }` for every call, and asks again. An error in the arguments is `is_error: true` with an explanation. A round is one model response with calls, no matter how many it contains; there are at most 5 rounds.
+- The answer text is all `text` values from the `model_output` steps.
+- One `AbortSignal.timeout(60_000)` for the whole question. There are no retries on the same model.
+- **Fallback model (AC-35).** On `429` or `5xx` from the main model the service starts the question **from the beginning** on `gemini-3.5-flash-lite`, within the same 60 s. It cannot continue in the middle of a conversation: the signatures in the `thought` steps belong to the model that created them. A network failure, a timeout and other `4xx` do not call the fallback model. If it did not answer either, we show its error. If the main model in `GEMINI_MODEL` is the fallback itself, there is no second attempt.
+- The shape was compared with the `@google/genai` 3.7.0 types; the bad key error was checked with a live request (`400`, the body is an array `[{ "error": ... }]`). The whole chain was checked with a real key on 2026-12-03 on `gemini-3.5-flash-lite`: tool calls, returning `thought` unchanged, the history as plain text, the `explainOrderList` mode, a live `429`. `gemini-3.8-flash` answered `503` ("high demand") all that evening.
+- The log gets only the HTTP status and the error code; the key, questions, answers and request bodies are not logged.
 
-### Інструменти моделі (AC-17…AC-19, AC-28, AC-29, AC-32, AC-34)
-Усі лише читають. Кожен повертає `{ "total": N, "rows": [...] }`, не більше 100 рядків, і складає рядок **з переліку дозволених полів**, а не вирізає заборонені. Дати — `YYYY-MM-DD` за Києвом, обидва дні включно (`kyivDayRange`).
+### Model tools (AC-17…AC-19, AC-28, AC-29, AC-32, AC-34)
+All of them only read. Each returns `{ "total": N, "rows": [...] }`, at most 100 rows, and builds a row **from a list of allowed fields** instead of cutting out the forbidden ones. Dates are `YYYY-MM-DD` in Kyiv time, both days included (`kyivDayRange`).
 
-| Інструмент | Параметри | Поля рядка |
+| Tool | Parameters | Row fields |
 |---|---|---|
-| `order_list` | `days?`, `brand?` | name, sku, brand, stock, sold, order (найбільше `order` першим) |
-| `products` | `query?`, `stock?`: all, in, low, out | name, sku, brand, category, stock, minStock, retailPrice (за назвою) |
-| `product_sales` | `from`, `to`, `query?` | name, sku, brand, quantity, revenue (найбільша кількість першою) |
-| `sales_summary` | `from`, `to` | один рядок: revenue, returns, receipts |
+| `order_list` | `days?`, `brand?` | name, sku, brand, stock, sold, order (the largest `order` first) |
+| `products` | `query?`, `stock?`: all, in, low, out | name, sku, brand, category, stock, minStock, retailPrice (by name) |
+| `product_sales` | `from`, `to`, `query?` | name, sku, brand, quantity, revenue (the largest quantity first) |
+| `sales_summary` | `from`, `to` | one row: revenue, returns, receipts |
 | `sales_by_day` | `from`, `to` | day, receipts, discount, revenue |
 | `sales_by_group` | `from`, `to`, `groupBy`: brand, category | group, quantity, discount, revenue |
-| `dead_stock` | `days?` (60; 1–3650) | name, sku, brand, stock, lastSaleAt (найбільший залишок першим) |
+| `dead_stock` | `days?` (60; 1–3650) | name, sku, brand, stock, lastSaleAt (the largest stock first) |
 
-`product_sales` і `dead_stock` — нові запити: наявний `deadStock` обрізає список за собівартістю. Інструкція моделі: відповідати українською звичайним текстом без Markdown; числа брати лише з інструментів; сьогоднішня київська дата; про прибуток, націнку й собівартість казати, що цих даних немає, і радити вкладки «Продажі» та «Склад»; якщо `total` більший за кількість рядків, сказати, що бачить не все.
+`product_sales` and `dead_stock` are new queries: the existing `deadStock` cuts the list by cost. The model instruction: answer in Ukrainian in plain text without Markdown; take numbers only from the tools; today's Kyiv date; about profit, markup and cost say that this data is not available, and point to the "Sales" and "Stock" tabs; if `total` is larger than the number of rows, say that it does not see everything.
 
-## Спільні типи (`packages/shared`)
+## Shared types (`packages/shared`)
 `OrderListItem`, `OrderList`, `QuestionTurn` (`question`, `answer`), `AskQuestionRequest`, `AskQuestionResponse`.
 
-## Модулі
-- `reports/`: `order-quantity.ts` (формула), `order-list.service.ts`; `ReportsModule` експортує `ReportsService` і `OrderListService`.
-- `report-questions/`: контролер, сервіс (цикл раундів), DTO, `gemini-client.ts`, `gemini-config.ts`, `gemini-errors.ts`, `ai-tools.ts`, `ai-sales.service.ts` (нові запити), `system-instruction.ts`.
-- Нові маршрути додаються в `auth/access-matrix.test.ts`.
+## Modules
+- `reports/`: `order-quantity.ts` (the formula), `order-list.service.ts`; `ReportsModule` exports `ReportsService` and `OrderListService`.
+- `report-questions/`: controller, service (the loop of rounds), DTO, `gemini-client.ts`, `gemini-config.ts`, `gemini-errors.ts`, `ai-tools.ts`, `ai-sales.service.ts` (new queries), `system-instruction.ts`.
+- The new routes are added to `auth/access-matrix.test.ts`.
 
-## Шлях у продакшн
-- **Браузер:** Funnel → nginx (basic auth, чекає 120 с) → `/api` з cookie сесії і `X-Requested-With`. 60 с вміщуються, nginx не змінюється.
-- **API → Google:** вихідний HTTPS на `generativelanguage.googleapis.com:443`; обмежень на вихід у compose немає.
-- **MCP:** `order-list` доступний з токеном, як інші звіти; `report-questions` повертає `403`.
-- **CI, інтеграційні та e2e тести:** до Gemini не звертаються. Юніт-тести підміняють `fetch`. `e2e/stand.ts` явно задає `GEMINI_API_KEY: ''`, бо інакше API підхопить ключ з локального `.env`.
+## Production path
+- **Browser:** Funnel → nginx (basic auth, waits 120 s) → `/api` with the session cookie and `X-Requested-With`. 60 s fit, nginx does not change.
+- **API → Google:** outgoing HTTPS to `generativelanguage.googleapis.com:443`; compose has no limits on outgoing traffic.
+- **MCP:** `order-list` is available with the token, like the other reports; `report-questions` returns `403`.
+- **CI, integration and e2e tests:** they do not call Gemini. Unit tests replace `fetch`. `e2e/stand.ts` explicitly sets `GEMINI_API_KEY: ''`, because otherwise the API would pick up the key from the local `.env`.
 
-## Змінні оточення
-Обидві необов'язкові; додаються в `.env.example` і `docker-compose.prod.yml`. Неправильне значення пише помилку в лог при старті, але **не зупиняє API**: через AI каса не повинна впасти.
+## Environment variables
+Both are optional; they are added to `.env.example` and `docker-compose.prod.yml`. A wrong value writes an error to the log at startup but **does not stop the API**: the till must not go down because of AI.
 
-| Змінна | Формат | Порожня | Неправильна |
+| Variable | Format | Empty | Wrong |
 |---|---|---|---|
-| `GEMINI_API_KEY` | без пробілів і переносів рядка | AI вимкнений, AC-23 | лог `GEMINI_API_KEY contains spaces or line breaks; AI questions will fail`; на питання — повідомлення AC-24 без запиту до Google |
-| `GEMINI_MODEL` | `a-z`, `0-9`, `.`, `-` | `gemini-3.8-flash` | лог `GEMINI_MODEL is not a valid model id; using gemini-3.8-flash` |
+| `GEMINI_API_KEY` | no spaces or line breaks | AI is off, AC-23 | log `GEMINI_API_KEY contains spaces or line breaks; AI questions will fail`; a question gets the AC-24 message without a request to Google |
+| `GEMINI_MODEL` | `a-z`, `0-9`, `.`, `-` | `gemini-3.8-flash` | log `GEMINI_MODEL is not a valid model id; using gemini-3.8-flash` |
 
-## Покриття AC
-| AC | Контракт |
+## AC coverage
+| AC | Contract |
 |---|---|
 | AC-1, AC-13, AC-20, AC-22, AC-30 | [ux-flow.md](ux-flow.md) |
-| AC-2 | ролі обох маршрутів + ux-flow |
+| AC-2 | roles of both routes + ux-flow |
 | AC-3…AC-12, AC-14 | `GET /reports/order-list` |
-| AC-15, AC-16, AC-33 | `explainOrderList`, `orderList` разом з `error` |
+| AC-15, AC-16, AC-33 | `explainOrderList`, `orderList` together with `error` |
 | AC-17, AC-19 | `order_list`, `history` |
-| AC-18 | `answer` як текст + ux-flow |
-| AC-21 | перевірка `question` |
-| AC-23…AC-27, AC-31 | таблиця помилок |
-| AC-35 | запасна модель |
-| AC-28, AC-29, AC-32, AC-34 | інструменти моделі та інструкція; для AC-28 також `explainOrderList` |
+| AC-18 | `answer` as text + ux-flow |
+| AC-21 | `question` validation |
+| AC-23…AC-27, AC-31 | the error table |
+| AC-35 | fallback model |
+| AC-28, AC-29, AC-32, AC-34 | model tools and the instruction; for AC-28 also `explainOrderList` |
 
 ## Handoff
-Ендпоінтів: 2 нові. Міграції немає. ADR 0005. Далі: /tasks report-questions.
+Endpoints: 2 new. No migration. ADR 0005. Next: /tasks report-questions.

@@ -1,131 +1,131 @@
-# Авторизація «власник / продавець»
+# Owner / seller authorization
 
-## Проблема і для кого
-CRM доступна з інтернету через Tailscale Funnel. Від сторонніх її захищає лише один спільний логін basic auth у nginx, а сам API не перевіряє нічого. Будь-хто, хто знає цей пароль або дістався до API в обхід nginx, бачить закупівельні ціни і прибуток і може провести прихід чи ревізію. Система також не знає, хто з продавців пробив чек.
+## Problem and audience
+The CRM is available from the internet through Tailscale Funnel. Only one shared basic auth login in nginx protects it from strangers, and the API itself checks nothing. Anyone who knows this password or reaches the API past nginx sees purchase prices and profit and can post a receipt or a stocktake. The system also does not know which seller made a sale.
 
-Хто: власник (бачить і робить усе, керує людьми) і продавці (працюють на касі). Ще один «користувач» — MCP-сервер, через який Claude читає дані магазину.
+Who: the owner (sees and does everything, manages people) and the sellers (work at the till). One more "user" is the MCP server, through which Claude reads the store data.
 
-## Цілі / Поза скоупом
-- Ціль: кожен заходить під своїм логіном і паролем; API відкидає запити без входу; продавець не бачить собівартість і прибуток і не робить приходи та ревізії; продаж і повернення запам'ятовують, хто їх провів; MCP читає дані за окремим токеном.
-- Поза скоупом:
-  - вхід через Google чи інші сервіси, двофакторна автентифікація, відновлення пароля через пошту (пароль скидає власник);
-  - блокування після невдалих спроб входу (першим шаром лишається basic auth у nginx);
-  - тонкі права на кожну дію і довільні ролі: ролей рівно дві;
-  - журнал дій користувачів, окрім автора продажу і повернення;
-  - автор у приходах, ревізіях, списаннях і в журналі рухів;
-  - прибирання basic auth з nginx: він лишається другим шаром;
-  - зміни в MCP-інструментах, окрім автентифікації;
-  - ліміт знижки для продавця (як і зараз, до 100%);
-  - окремий касир Checkbox ПРРО для кожного продавця (фіскалізація поки заглушка);
-  - позначка для товарів, у яких закупівельна ціна не задана (0,00 ₴).
+## Goals / Out of scope
+- Goal: everyone signs in with their own login and password; the API rejects requests without a login; a seller does not see cost and profit and does not make receipts and stocktakes; a sale and a return remember who made them; MCP reads data with a separate token.
+- Out of scope:
+  - login through Google or other services, two-factor authentication, password recovery by e-mail (the owner resets a password);
+  - locking after failed login attempts (basic auth in nginx stays as the first layer);
+  - fine-grained rights per action and custom roles: there are exactly two roles;
+  - a log of user actions, except the author of a sale and a return;
+  - the author in receipts, stocktakes, write-offs and in the movement log;
+  - removing basic auth from nginx: it stays as a second layer;
+  - changes in MCP tools, except authentication;
+  - a discount limit for a seller (up to 100%, as now);
+  - a separate Checkbox PRRO cashier for every seller (fiscalization is still a stub);
+  - a mark for products without a purchase price (0.00 UAH).
 
-## Терміни
-- **Власник** (роль `OWNER`) і **продавець** (роль `SELLER`).
-- **Собівартість** — закупівельна ціна товару (`purchasePrice`), собівартість позиції продажу, повернення, приходу чи ревізії (`unitCost`, `shortageCost`, `surplusCost`), вартість залишку за собівартістю, а також усе, що з неї виводиться: прибуток і націнка.
-- **Автор** — користувач, який провів продаж або повернення.
-- **Токен MCP** — довгий секретний рядок зі змінної середовища API; MCP-сервер передає його в кожному запиті.
+## Terms
+- **Owner** (the role `OWNER`) and **seller** (the role `SELLER`).
+- **Cost** — the product's purchase price (`purchasePrice`), the cost of a sale, return, receipt or stocktake line (`unitCost`, `shortageCost`, `surplusCost`), the stock value at cost, and everything derived from it: profit and markup.
+- **Author** — the user who made a sale or a return.
+- **MCP token** — a long secret string from an API environment variable; the MCP server sends it in every request.
 
 ## User stories
-- Як власник, я заходжу під своїм паролем і бачу все, як і зараз.
-- Як власник, я додаю продавця з логіном і паролем, вимикаю його, коли він звільняється, і скидаю пароль, якщо він його забув.
-- Як продавець, я заходжу один раз на касовому комп'ютері і працюю місяць без повторного входу.
-- Як продавець, я продаю, роблю повернення, додаю і редагую товари, списую брак, але не бачу закупівельних цін і прибутку.
-- Як власник, я бачу в картці чека, хто з продавців його пробив.
-- Як власник, я питаю Claude про продажі, і MCP-сервер далі має доступ до даних.
+- As the owner, I sign in with my password and see everything, as now.
+- As the owner, I add a seller with a login and a password, disable them when they leave, and reset the password if they forgot it.
+- As a seller, I sign in once on the till computer and work for a month without signing in again.
+- As a seller, I sell, make returns, add and edit products, write off defects, but do not see purchase prices and profit.
+- As the owner, I see in the sale card which seller made the sale.
+- As the owner, I ask Claude about sales, and the MCP server still has access to the data.
 
-## Критерії приймання
+## Acceptance criteria
 
-### Вхід, вихід, сесія
-- AC-1. Дано: користувач «olena» з паролем «kasa2026!» і роллю «продавець», увімкнений. Коли: на сторінці входу вводжу «olena» і «kasa2026!». Тоді: потрапляю на «Каса», у шапці бачу ім'я «Олена» і кнопку «Вийти».
-- AC-2. Дано: той самий користувач. Коли: вводжу «olena» і неправильний пароль, або логін «nobody», якого немає, або логін вимкненого користувача з правильним паролем. Тоді: щоразу бачу однакове повідомлення «Невірний логін або пароль» і лишаюсь на сторінці входу.
-- AC-3. Дано: логін «Olena» з великої літери і пробілом у кінці. Коли: входжу з правильним паролем. Тоді: вхід успішний, бо логін порівнюється без урахування регістру і без пробілів на краях. Пароль порівнюється точно.
-- AC-4. Сесія закінчується після 30 днів без жодного запиту до API; кожен запит відраховує 30 днів наново. Дано: я увійшов 60 днів тому і користуюсь CRM щодня. Коли: відкриваю CRM. Тоді: працюю без повторного входу. Дано: мій останній запит був 31 день тому. Тоді: бачу сторінку входу. Дано: останній запит був 29 днів тому. Тоді: працюю без входу.
-- AC-5. Дано: я увійшов. Коли: натискаю «Вийти». Тоді: бачу сторінку входу, а будь-який запит до API з попередньої сесії отримує 401.
-- AC-6. Дано: я працюю в CRM, і моя сесія закінчилась або мене вимкнули. Коли: виконую будь-яку дію. Тоді: бачу сторінку входу з повідомленням «Сесія закінчилась, увійдіть знову»; незбережений кошик каси при цьому може пропасти.
+### Login, logout, session
+- AC-1. Given a user "olena" with the password "kasa2026!" and the role "seller", enabled. When I type "olena" and "kasa2026!" on the login page. Then I get to "Till", and I see the name "Olena" and the "Log out" button in the header.
+- AC-2. Given the same user. When I type "olena" and a wrong password, or the login "nobody", which does not exist, or the login of a disabled user with the right password. Then every time I see the same message "Wrong login or password" and stay on the login page.
+- AC-3. Given the login "Olena" with a capital letter and a space at the end. When I sign in with the right password. Then the login succeeds, because the login is compared ignoring case and without spaces at the ends. The password is compared exactly.
+- AC-4. A session ends after 30 days without any request to the API; every request starts the 30 days again. Given I signed in 60 days ago and use the CRM every day. When I open the CRM. Then I work without signing in again. Given my last request was 31 days ago. Then I see the login page. Given the last request was 29 days ago. Then I work without signing in.
+- AC-5. Given I am signed in. When I press "Log out". Then I see the login page, and any API request from the previous session gets 401.
+- AC-6. Given I work in the CRM, and my session ended or I was disabled. When I do any action. Then I see the login page with the message "Session expired, please sign in again"; an unsaved till cart may be lost.
 
-### Захист API
-- AC-7. Дано: запит без входу (без сесії і без токена MCP). Коли: запитую будь-який `/api/*`. Тоді: отримую 401 «Потрібен вхід», і дані не повертаються. Винятки: `GET /api/health` і сам запит входу.
-- AC-8. Дано: я продавець. Коли: роблю запит до дії, забороненої продавцю (таблиця прав нижче), навіть напряму в API в обхід інтерфейсу. Тоді: отримую 403 «Недостатньо прав», і нічого не змінюється.
-- AC-9. Дано: я продавець. Коли: отримую будь-яку відповідь API, дозволену продавцю (товари, журнал рухів, чеки, повернення, звіт продажів). Тоді: у JSON немає жодного поля собівартості (поля відсутні, а не дорівнюють нулю чи `null`).
-- AC-9a. Дано: я продавець. Коли: запитую список товарів із сортуванням за закупівельною ціною (`sort=purchasePrice`). Тоді: 403 «Недостатньо прав».
+### API protection
+- AC-7. Given a request without a login (without a session and without the MCP token). When I request any `/api/*`. Then I get 401 "Please sign in", and no data is returned. Exceptions: `GET /api/health` and the login request itself.
+- AC-8. Given I am a seller. When I request an action forbidden for a seller (the rights table below), even directly in the API past the interface. Then I get 403 "Not enough rights", and nothing changes.
+- AC-9. Given I am a seller. When I get any API response allowed for a seller (products, the movement log, sales, returns, the sales report). Then the JSON has no cost field at all (the fields are absent, not equal to zero or `null`).
+- AC-9a. Given I am a seller. When I request the product list sorted by purchase price (`sort=purchasePrice`). Then 403 "Not enough rights".
 
-### Права продавця
-Таблиця прав (✓ — можна, ✗ — 403 в API і немає в інтерфейсі):
+### Seller rights
+The rights table (✓ — allowed, ✗ — 403 in the API and absent in the interface):
 
-| Дія | Власник | Продавець |
+| Action | Owner | Seller |
 |---|---|---|
-| Каса: продаж | ✓ | ✓ |
-| Продажі: список і картка будь-якого чека, повернення будь-якого чека каси | ✓ | ✓ |
-| Товари: перегляд, пошук | ✓ (із собівартістю) | ✓ (без собівартості) |
-| Товари: створення і редагування, включно з ціною продажу та архівуванням | ✓ | ✓ (без закупівельної ціни) |
-| Товари: зміна закупівельної ціни | ✓ | ✗ |
-| Товари: списання | ✓ | ✓ |
-| Товари: «Виправити залишок» (швидка інвентаризація) | ✓ | ✗ |
-| Товари: швидкий прихід | ✓ | ✗ |
-| Товари: журнал рухів | ✓ (із собівартістю) | ✓ (без собівартості) |
-| Прихід (документи), Ревізія | ✓ | ✗ |
-| Постачальники: перегляд | ✓ | ✓ |
-| Постачальники: створення і редагування | ✓ | ✗ |
-| Звіти: вкладка «Продажі» | ✓ | ✓ (без собівартості, прибутку і націнки) |
-| Звіти: «Знижки», «Склад», «Неліквід», «Рухи» | ✓ | ✗ |
-| Користувачі | ✓ | ✗ |
+| Till: a sale | ✓ | ✓ |
+| Sales: the list and the card of any sale, a return of any till sale | ✓ | ✓ |
+| Products: view, search | ✓ (with cost) | ✓ (without cost) |
+| Products: create and edit, including the retail price and archiving | ✓ | ✓ (without the purchase price) |
+| Products: changing the purchase price | ✓ | ✗ |
+| Products: write-off | ✓ | ✓ |
+| Products: "Stock count" (a quick inventory) | ✓ | ✗ |
+| Products: a quick receipt | ✓ | ✗ |
+| Products: the movement log | ✓ (with cost) | ✓ (without cost) |
+| Receipts (documents), Stocktakes | ✓ | ✗ |
+| Suppliers: view | ✓ | ✓ |
+| Suppliers: create and edit | ✓ | ✗ |
+| Reports: the "Sales" tab | ✓ | ✓ (without cost, profit and markup) |
+| Reports: "Discounts", "Stock", "Dead stock", "Stock movements" | ✓ | ✗ |
+| Users | ✓ | ✗ |
 
-- AC-10. Дано: я продавець. Тоді: у меню бачу «Каса», «Продажі», «Товари», «Постачальники», «Звіти» і не бачу «Прихід», «Ревізія», «Користувачі». У власника є всі пункти, зокрема «Користувачі».
-- AC-11. Дано: я продавець; крем має закупівельну ціну 120,00 ₴ і ціну продажу 200,00 ₴. Коли: відкриваю список товарів і картку крему. Тоді: бачу ціну продажу 200,00 ₴ і не бачу ні колонки, ні поля закупівельної ціни, ні націнки.
-- AC-12. Дано: я продавець. Тоді: у формі товару немає поля закупівельної ціни, і форма не надсилає його в API. Коли: створюю товар «Маска» з ціною продажу 150,00 ₴. Тоді: товар створено із закупівельною ціною 0,00 ₴; власник бачить його і може задати закупівельну ціну. Коли: змінюю ціну продажу крему з 200,00 ₴ на 210,00 ₴. Тоді: ціна продажу 210,00 ₴, закупівельна лишається 120,00 ₴.
-- AC-13. Дано: я продавець. Коли: надсилаю в API створення або зміну товару з полем закупівельної ціни (будь-яким значенням). Тоді: 403 «Недостатньо прав», товар не створено і не змінено.
-- AC-14. Дано: я продавець; крем — залишок 5. Коли: списую 1 шт. з причиною «тестер». Тоді: залишок 4, у журналі рухів запис списання; у відповіді немає собівартості.
-- AC-15. Дано: я продавець. Коли: відкриваю «Звіти». Тоді: бачу лише вкладку «Продажі» з усіма її блоками, як у власника (виручка, кількість чеків, середній чек, повернення, графік по днях, таблиця по днях зі знижками, розбивка за брендом / категорією, топ товарів), але без колонок, підсумків і показників собівартості, прибутку і націнки (зокрема «Середня націнка»). Графік показує лише виручку.
-- AC-16. Дано: я продавець. Коли: відкриваю картку чека або проводжу продаж чи повернення. Тоді: бачу ціни, знижки і суми, але не собівартість позицій.
+- AC-10. Given I am a seller. Then in the menu I see "Till", "Sales", "Products", "Suppliers", "Reports" and do not see "Receipts", "Stocktakes", "Users". The owner has all items, including "Users".
+- AC-11. Given I am a seller; a cream has the purchase price 120.00 UAH and the retail price 200.00 UAH. When I open the product list and the cream's card. Then I see the retail price 200.00 UAH and see neither the column nor the field of the purchase price, nor the markup.
+- AC-12. Given I am a seller. Then the product form has no purchase price field, and the form does not send it to the API. When I create a product "Маска" with the retail price 150.00 UAH. Then the product is created with the purchase price 0.00 UAH; the owner sees it and can set the purchase price. When I change the cream's retail price from 200.00 UAH to 210.00 UAH. Then the retail price is 210.00 UAH, the purchase price stays 120.00 UAH.
+- AC-13. Given I am a seller. When I send the API a product create or update with the purchase price field (any value). Then 403 "Not enough rights", the product is neither created nor changed.
+- AC-14. Given I am a seller; a cream has stock 5. When I write off 1 pc with the reason "tester". Then the stock is 4, the movement log has a write-off entry; the response has no cost.
+- AC-15. Given I am a seller. When I open "Reports". Then I see only the "Sales" tab with all its blocks, as the owner does (revenue, number of receipts, average receipt, returns, the chart by day, the table by day with discounts, the breakdown by brand / category, top products), but without the columns, totals and figures of cost, profit and markup (including "Average markup"). The chart shows only revenue.
+- AC-16. Given I am a seller. When I open a sale card or make a sale or a return. Then I see prices, discounts and sums, but not the cost of the lines.
 
-### Автор продажу і повернення
-- AC-17. Дано: увійшла продавець «Олена». Коли: проводить продаж №201. Тоді: у картці чека №201 і в рядку списку продажів видно «Продавець: Олена».
-- AC-18. Дано: чек №201 провела Олена; увійшов продавець «Іван». Коли: Іван повертає 1 шт. із чека №201. Тоді: у картці чека в блоці повернення видно «Провів: Іван», а продавцем чека лишається Олена.
-- AC-19. Дано: чеки і повернення, проведені до цієї фічі, та продажі, імпортовані з Торгсофт. Коли: відкриваю їхні картки або список. Тоді: замість автора бачу «—»; ці чеки і повернення працюють як раніше.
-- AC-20. Дано: Олену, яка провела чек №201, вимкнено. Коли: відкриваю картку чека №201. Тоді: бачу «Продавець: Олена».
+### Author of a sale and a return
+- AC-17. Given the seller "Olena" is signed in. When they make sale #201. Then "Seller: Olena" is visible in the card of sale #201 and in the row of the sales list.
+- AC-18. Given Olena made sale #201; the seller "Ivan" is signed in. When Ivan returns 1 pc from sale #201. Then "Processed by: Ivan" is visible in the return block of the sale card, and Olena stays the seller of the sale.
+- AC-19. Given sales and returns made before this feature, and sales imported from Torgsoft. When I open their cards or the list. Then I see "—" instead of the author; these sales and returns work as before.
+- AC-20. Given Olena, who made sale #201, is disabled. When I open the card of sale #201. Then I see "Seller: Olena".
 
-### Користувачі (лише власник)
-- AC-21. Дано: я власник. Коли: відкриваю «Користувачі». Тоді: бачу список з ім'ям, логіном, роллю і статусом (увімкнений / вимкнений).
-- AC-22. Дано: я власник. Коли: додаю користувача «Іван», логін «ivan», пароль «sklad2026», роль «продавець». Тоді: бачу повідомлення «Користувача додано», і Іван може увійти.
-- AC-23. Дано: я власник; користувач «ivan» уже є. Коли: додаю ще одного з логіном «IVAN». Тоді: помилка «Логін уже зайнятий», нічого не створено.
-- AC-23a. Дано: користувач з ім'ям «Олена» вже є. Коли: власник додає іншого з ім'ям «олена» або перейменовує когось на «Олена». Тоді: помилка «Ім'я вже зайняте», нічого не змінено. (Ім'я порівнюється без урахування регістру і пробілів на краях.)
-- AC-24. Правила полів: логін — 3–32 символи, лише латинські літери, цифри, «.», «_» і «-»; ім'я — 1–50 символів після обрізання пробілів; пароль — щонайменше 8 символів. Дано: власник додає користувача або хтось задає пароль. Коли: пароль «kasa123» (7 символів). Тоді: помилка «Пароль має бути щонайменше 8 символів». Коли: логін «оля» (кирилиця) або «ab». Тоді: помилка «Логін: 3–32 символи, латиниця, цифри, . _ -». Коли: ім'я порожнє. Тоді: помилка «Вкажіть ім'я». В усіх випадках нічого не змінено.
-- AC-24a. Дано: я власник; Іван — продавець. Коли: змінюю Івану ім'я на «Іван К.» і роль на «власник». Тоді: бачу «Зміни збережено»; у списку користувачів і в картках чеків Івана видно «Іван К.». Логін змінити не можна.
-- AC-24b. Дано: Іван — власник і зараз працює в CRM. Коли: інший власник змінює йому роль на «продавець». Тоді: вже наступний запит Івана виконується з правами продавця (403 на заборонене, без собівартості у відповідях), без повторного входу; меню оновлюється після перезавантаження сторінки або наступного входу.
-- AC-25. Дано: Іван увійшов на касі. Коли: власник вимикає Івана. Тоді: наступний запит Івана отримує 401, а увійти знову Іван не може (AC-2). Коли: власник вмикає Івана назад. Тоді: Іван входить зі своїм старим паролем.
-- AC-26. Дано: Іван забув пароль. Коли: власник задає Івану новий пароль «nova2026!». Тоді: Іван входить з новим паролем, старий не підходить, а сесії, відкриті зі старим паролем, отримують 401. Скидання доступне лише для інших користувачів: свій пароль власник змінює за AC-29 (з поточним паролем).
-- AC-27. Дано: користувач «test» без жодного продажу чи повернення. Коли: власник видаляє його і підтверджує. Тоді: користувача немає у списку, увійти під ним не можна. Дано: Олена має продажі. Коли: власник намагається її видалити. Тоді: помилка «Користувач має продажі або повернення, вимкніть його замість видалення», Олена лишається.
-- AC-28. Дано: я власник (неважливо, скільки ще є власників). Коли: намагаюсь вимкнути себе, видалити себе або змінити собі роль на «продавець». Тоді: помилка «Не можна вимкнути, видалити чи понизити себе», нічого не змінено. (Так у системі завжди лишається хоча б один увімкнений власник: той, хто виконує дію.) Дано: є другий власник «Марія». Коли: я вимикаю, видаляю (за правилами AC-27) або понижую Марію. Тоді: дія виконується.
-- AC-29. Дано: я будь-який користувач, увійшов на двох пристроях. Коли: на першому змінюю свій пароль, ввівши поточний «kasa2026!» і новий «kasa2027!». Тоді: «Пароль змінено»; сесія на першому пристрої лишається, а на другому наступний запит отримує 401; далі входжу з новим паролем. Коли: поточний пароль введено неправильно. Тоді: помилка «Поточний пароль невірний», пароль не змінено. Новий пароль перевіряється за AC-24.
+### Users (owner only)
+- AC-21. Given I am the owner. When I open "Users". Then I see a list with the name, login, role and status (enabled / disabled).
+- AC-22. Given I am the owner. When I add a user "Ivan", login "ivan", password "sklad2026", role "seller". Then I see the message "User added", and Ivan can sign in.
+- AC-23. Given I am the owner; the user "ivan" already exists. When I add one more with the login "IVAN". Then the error "This login is already taken", nothing is created.
+- AC-23a. Given a user with the name "Olena" already exists. When the owner adds another one with the name "olena" or renames someone to "Olena". Then the error "This name is already taken", nothing is changed. (The name is compared ignoring case and spaces at the ends.)
+- AC-24. Field rules: a login is 3–32 characters, only Latin letters, digits, ".", "_" and "-"; a name is 1–50 characters after trimming spaces; a password is at least 8 characters. Given the owner adds a user or someone sets a password. When the password is "kasa123" (7 characters). Then the error "Password must be at least 8 characters". When the login is "оля" (Cyrillic) or "ab". Then the error "Login: 3–32 characters, Latin letters, digits, . _ -". When the name is empty. Then the error "Enter a name". In all cases nothing is changed.
+- AC-24a. Given I am the owner; Ivan is a seller. When I change Ivan's name to "Ivan K." and the role to "owner". Then I see "Changes saved"; "Ivan K." is visible in the user list and in the cards of Ivan's sales. The login cannot be changed.
+- AC-24b. Given Ivan is an owner and is working in the CRM now. When another owner changes their role to "seller". Then Ivan's very next request runs with a seller's rights (403 for what is forbidden, no cost in responses), without signing in again; the menu updates after a page reload or the next login.
+- AC-25. Given Ivan is signed in at the till. When the owner disables Ivan. Then Ivan's next request gets 401, and Ivan cannot sign in again (AC-2). When the owner enables Ivan again. Then Ivan signs in with their old password.
+- AC-26. Given Ivan forgot the password. When the owner sets a new password "nova2026!" for Ivan. Then Ivan signs in with the new password, the old one does not work, and the sessions opened with the old password get 401. The reset is available only for other users: the owner changes their own password by AC-29 (with the current password).
+- AC-27. Given a user "test" without any sale or return. When the owner deletes them and confirms. Then the user is not in the list, and it is not possible to sign in as them. Given Olena has sales. When the owner tries to delete Olena. Then the error "The user has sales or returns; deactivate them instead of deleting", Olena stays.
+- AC-28. Given I am an owner (no matter how many other owners there are). When I try to disable myself, delete myself or change my role to "seller". Then the error "You cannot deactivate, delete or demote yourself", nothing is changed. (So at least one enabled owner always stays in the system: the one who does the action.) Given there is a second owner "Maria". When I disable, delete (by the AC-27 rules) or demote Maria. Then the action is done.
+- AC-29. Given I am any user, signed in on two devices. When on the first one I change my password, having typed the current "kasa2026!" and the new "kasa2027!". Then "Password changed"; the session on the first device stays, and the next request on the second one gets 401; from then on I sign in with the new password. When the current password is typed wrong. Then the error "Current password is wrong", the password is not changed. The new password is checked by AC-24.
 
-### Перший власник
-- AC-30. Дано: у базі немає жодного користувача, у середовищі API задано `OWNER_LOGIN=owner` і `OWNER_PASSWORD` довжиною від 8 символів. Коли: API стартує. Тоді: створено увімкненого власника з цим логіном, паролем і ім'ям «Власник», і він може увійти.
-- AC-31. Дано: у базі вже є користувачі. Коли: API стартує з будь-якими `OWNER_LOGIN` / `OWNER_PASSWORD` (зокрема зміненими). Тоді: користувачі не змінюються і нових не створено.
-- AC-32. Дано: у базі немає жодного користувача, а `OWNER_LOGIN` або `OWNER_PASSWORD` не задано, логін порушує правила AC-24 (наприклад «admin@shop» чи «ab») або пароль коротший за 8 символів. Коли: API стартує. Тоді: API не запускається і пише в лог, які змінні потрібні.
-- AC-32a. Дано: єдиний власник «owner» забув пароль (або вимкнений). Коли: на сервері в контейнері API виконується команда встановлення пароля для логіна «owner» з новим паролем «vidnova2026». Тоді: пароль змінено, користувача увімкнено, усі його попередні сесії отримують 401, і він входить з новим паролем. Коли: логіна немає або пароль коротший за 8 символів. Тоді: команда завершується з помилкою і нічого не змінює.
+### First owner
+- AC-30. Given there are no users in the database, and the API environment has `OWNER_LOGIN=owner` and an `OWNER_PASSWORD` of 8 characters or more. When the API starts. Then an enabled owner is created with this login, this password and the name «Власник», and they can sign in.
+- AC-31. Given there are already users in the database. When the API starts with any `OWNER_LOGIN` / `OWNER_PASSWORD` (including changed ones). Then users do not change, and no new ones are created.
+- AC-32. Given there are no users in the database, and `OWNER_LOGIN` or `OWNER_PASSWORD` is not set, the login breaks the AC-24 rules (for example "admin@shop" or "ab"), or the password is shorter than 8 characters. When the API starts. Then the API does not start and writes to the log which variables are needed.
+- AC-32a. Given the only owner "owner" forgot the password (or is disabled). When the command that sets a password is run on the server in the API container for the login "owner" with the new password "vidnova2026". Then the password is changed, the user is enabled, all their previous sessions get 401, and they sign in with the new password. When the login does not exist or the password is shorter than 8 characters. Then the command ends with an error and changes nothing.
 
 ### MCP
-- AC-33. Дано: у середовищі API задано `MCP_API_TOKEN` (від 32 символів), а MCP-сервер запущено з тим самим токеном. Коли: Claude викликає `search_products`, `low_stock` чи `sales_summary`. Тоді: інструменти повертають дані, як раніше, включно із собівартістю (MCP читає з правами власника).
-- AC-34. Дано: запит із правильним токеном MCP. Коли: це будь-який запит, окрім читання (`GET`), або читання розділу користувачів. Тоді: 403 «Недостатньо прав», нічого не змінено і не повернено.
-- AC-35. Дано: запит з неправильним токеном MCP, або `MCP_API_TOKEN` в API не задано. Тоді: 401 «Потрібен вхід», а MCP-інструмент повертає помилку зі статусом 401.
-- AC-36. Дано: `MCP_API_TOKEN` задано, але він коротший за 32 символи. Коли: API стартує. Тоді: API не запускається і пише в лог, що токен закороткий.
+- AC-33. Given the API environment has `MCP_API_TOKEN` (32 characters or more), and the MCP server is started with the same token. When Claude calls `search_products`, `low_stock` or `sales_summary`. Then the tools return data as before, including the cost (MCP reads with the owner's rights).
+- AC-34. Given a request with the right MCP token. When it is any request except reading (`GET`), or reading the users section. Then 403 "Not enough rights", nothing is changed or returned.
+- AC-35. Given a request with a wrong MCP token, or `MCP_API_TOKEN` is not set in the API. Then 401 "Please sign in", and the MCP tool returns an error with the status 401.
+- AC-36. Given `MCP_API_TOKEN` is set, but is shorter than 32 characters. When the API starts. Then the API does not start and writes to the log that the token is too short.
 
-## Нефункційні вимоги
-- Паролі зберігаються лише як повільний солоний хеш, ніколи відкритим текстом; хеш ніколи не повертається з API і не потрапляє в логи.
-- Сесію не можна прочитати з JavaScript сторінки (захист від крадіжки через XSS); запити, що змінюють дані, захищені від CSRF. Конкретну схему (cookie-сесія чи токен) обирає ADR у `/design`.
-- Права перевіряє API; приховування в інтерфейсі — лише зручність.
-- Basic auth у nginx лишається; новий вхід працює всередині нього.
-- Каса не стає повільнішою: перевірка сесії робить не більше одного звернення до БД на запит, повільне хешування пароля — лише при вході та зміні пароля.
-- Нові змінні (`OWNER_LOGIN`, `OWNER_PASSWORD`, `MCP_API_TOKEN` та секрет сесій, якщо його потребує схема) описані в `.env.example`, README і `docker-compose.prod.yml`; e2e і інтеграційні тести працюють із тестовими значеннями.
+## Non-functional requirements
+- Passwords are stored only as a slow salted hash, never as plain text; the hash is never returned by the API and never gets into the logs.
+- A session cannot be read from the page's JavaScript (protection from theft through XSS); requests that change data are protected from CSRF. The ADR in `/design` chooses the exact scheme (a cookie session or a token).
+- The API checks the rights; hiding things in the interface is only a convenience.
+- Basic auth in nginx stays; the new login works inside it.
+- The till does not become slower: the session check makes at most one DB call per request, the slow password hashing happens only at login and at a password change.
+- The new variables (`OWNER_LOGIN`, `OWNER_PASSWORD`, `MCP_API_TOKEN` and a session secret, if the scheme needs one) are described in `.env.example`, README and `docker-compose.prod.yml`; e2e and integration tests work with test values.
 
-## Відкриті питання
-- (немає блокуючих)
+## Open questions
+- (no blocking ones)
 
-Рішення, ухвалені в інтерв'ю, які відрізняються від початкової задачі:
-- Продавець може змінювати **ціну продажу** (і створювати товари); заборонена лише закупівельна ціна.
-- Сесія живе 30 днів від останньої активності, без блокування після невдалих спроб; забутий пароль єдиного власника скидається командою на сервері.
-- Продавець бачить і повертає чеки всіх користувачів.
-- «Виправити залишок» і швидкий прихід — лише власнику (як ревізія і прихід); списання — дозволене.
+Decisions made in the interview that differ from the original task:
+- A seller can change the **retail price** (and create products); only the purchase price is forbidden.
+- A session lives 30 days from the last activity, without locking after failed attempts; a forgotten password of the only owner is reset with a command on the server.
+- A seller sees and returns the sales of all users.
+- "Stock count" and the quick receipt are owner only (like a stocktake and a receipt); a write-off is allowed.
 
 ## Handoff
-AC: 42 (AC-1…AC-36 з підпунктами 9a, 23a, 24a, 24b, 32a). Відкриті питання: 0. Далі: /design owner-seller-auth (hard).
+AC: 42 (AC-1…AC-36 with the sub-items 9a, 23a, 24a, 24b, 32a). Open questions: 0. Next: /design owner-seller-auth (hard).

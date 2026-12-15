@@ -1,40 +1,40 @@
-# UX-flow: Питання до звітів
+# UX flow: Report questions
 
-## Екрани
-| Екран | Де | Компоненти |
+## Screens
+| Screen | Where | Components |
 |---|---|---|
-| Вкладка «Питання» (лише власник) | `src/pages/reports/QuestionsReport.tsx`, реєстрація в `ReportsPage.tsx` | `Paper`, `Stack`, `Alert` не використовуємо; підказка — `Text c="dimmed"` |
-| Форма питання | новий `components/QuestionForm.tsx` | `Textarea` (`maxLength` 500), `Button` «Запитати», кнопки готових питань, «Почати спочатку» |
-| Розмова | новий `components/QuestionTurns.tsx` | `Paper` на кожне питання, `Text` з `whiteSpace: 'pre-wrap'`, `Loader` |
-| Список замовлення | новий `components/OrderListTable.tsx` | наявний `ReportTable` (рядок «Разом» уже вміє), `Button` «Скопіювати» |
+| "Questions" tab (owner only) | `src/pages/reports/QuestionsReport.tsx`, registered in `ReportsPage.tsx` | `Paper`, `Stack`, `Alert` is not used; the hint is `Text c="dimmed"` |
+| Question form | new `components/QuestionForm.tsx` | `Textarea` (`maxLength` 500), `Button` "Ask", buttons of the ready questions, "Start over" |
+| Conversation | new `components/QuestionTurns.tsx` | a `Paper` per question, `Text` with `whiteSpace: 'pre-wrap'`, `Loader` |
+| Order list | new `components/OrderListTable.tsx` | the existing `ReportTable` (it already supports a "Total" row), `Button` "Copy" |
 
-Зверху підказка, під нею розмова (найновіше питання внизу), під розмовою форма: нова відповідь з'являється поруч із полем.
+The hint is at the top, the conversation below it (the newest question at the bottom), the form below the conversation: a new answer appears next to the field.
 
-## Потік
+## Flow
 ```mermaid
 flowchart TD
-  tab[Вкладка Питання] -->|Що замовити?| list[GET order-list]
-  list -->|порожній| none[Замовляти нічого не треба, AI не викликаємо]
-  list -->|є товари| table[Таблиця одразу]
+  tab[Questions tab] -->|What to order?| list[GET order-list]
+  list -->|empty| none[Nothing to order, AI is not called]
+  list -->|has products| table[The table at once]
   table --> explain[POST explainOrderList]
-  explain -->|answer| text[Пояснення під таблицею]
-  explain -->|error| dim[Текст помилки замість пояснення]
-  tab -->|своє питання або готова кнопка| ask[POST report-questions]
-  ask -->|answer| turn[Відповідь, і таблиця, якщо є orderList]
-  ask -->|error і orderList| both[Таблиця і текст помилки в розмові]
-  ask -->|error без orderList| toast[notifyError, питання лишається в полі]
+  explain -->|answer| text[Explanation below the table]
+  explain -->|error| dim[Error text instead of the explanation]
+  tab -->|own question or a ready button| ask[POST report-questions]
+  ask -->|answer| turn[The answer, and the table if there is an orderList]
+  ask -->|error and orderList| both[The table and the error text in the conversation]
+  ask -->|error without orderList| toast[notifyError, the question stays in the field]
 ```
 
-## Стани
-- **Завантаження:** питання видно одразу з `Loader`; поле, «Запитати», «Почати спочатку» і готові кнопки неактивні (AC-22).
-- **Порожньо:** розмови немає — лише підказка і форма. Порожній список — «Замовляти нічого не треба» (AC-14).
-- **Помилка:** якщо на екрані є таблиця, текст помилки стоїть під нею (`Text c="red"`); якщо таблиці немає, питання зникає з розмови і показується `notifyError`. В обох випадках написаний текст лишається в полі (AC-16, AC-23…AC-27, AC-31, AC-33).
-- **Успіх:** поле очищується. «Скопіювати» → `notifySuccess('Список скопійовано')`; збій або немає `navigator.clipboard` (HTTP не з localhost) → `notifyError(new Error('Не вдалося скопіювати список'))` (AC-13).
-- **Заголовок таблиці:** «Запас на 14 днів», з брендом — «Запас на 14 днів · Kallos» (AC-17, AC-19).
+## States
+- **Loading:** the question is visible at once with a `Loader`; the field, "Ask", "Start over" and the ready buttons are disabled (AC-22).
+- **Empty:** there is no conversation — only the hint and the form. An empty list — "Nothing to order" (AC-14).
+- **Error:** if there is a table on the screen, the error text is below it (`Text c="red"`); if there is no table, the question disappears from the conversation and `notifyError` is shown. In both cases the typed text stays in the field (AC-16, AC-23…AC-27, AC-31, AC-33).
+- **Success:** the field is cleared. "Copy" → `notifySuccess('List copied')`; a failure or no `navigator.clipboard` (HTTP not from localhost) → `notifyError(new Error('Could not copy the list'))` (AC-13).
+- **Table title:** "Stock for 14 days", with a brand — "Stock for 14 days · Kallos" (AC-17, AC-19).
 
-## Історія для AI
-`utils/questionHistory.ts` бере останні 6 питань розмови, які мають відповідь або таблицю. Для таблиці перед текстом відповіді додається «[Показано список замовлення: запас на 14 днів, бренд Kallos]», щоб уточнення працювало і тоді, коли пояснення не прийшло. Відповідь обрізається до 4000 символів.
-Стан живе в `QuestionsReport`. Вкладки «Звітів» розмонтовуються (`keepMounted={false}`), тож перехід на іншу вкладку стирає розмову сам (AC-20).
+## History for AI
+`utils/questionHistory.ts` takes the last 6 questions of the conversation that have an answer or a table. For a table, "[Shown order list: stock for 14 days, brand Kallos]" is added before the answer text, so that a follow-up works even when the explanation did not arrive. An answer is cut to 4000 characters.
+The state lives in `QuestionsReport`. The tabs of "Reports" are unmounted (`keepMounted={false}`), so switching to another tab erases the conversation by itself (AC-20).
 
 ## Handoff
-Нових компонентів: 3, сторінка: 1. Далі: /tasks report-questions.
+New components: 3, pages: 1. Next: /tasks report-questions.

@@ -1,19 +1,19 @@
-# Рев'ю: <назва фічі>
+# Review: <feature name>
 
-<!-- reviewer дописує нову ітерацію знизу; попередні не змінюються -->
+<!-- the reviewer appends each new iteration at the bottom; earlier ones do not change -->
 
-## Ітерація 1 (YYYY-MM-DD, <sha>)
-| Критерій | Код | Тест | Статус |
+## Iteration 1 (YYYY-MM-DD, <sha>)
+| Criterion | Code | Test | Status |
 |---|---|---|---|
-| AC-1 | file.ts:42 | file.int.test.ts:18 | ок |
+| AC-1 | file.ts:42 | file.int.test.ts:18 | ok |
 
-## Попередні зауваження
+## Previous findings
 —
 
-## Нові зауваження
-1. [blocker|major|minor] file:line — проблема. Fix: ...
+## New findings
+1. [blocker|major|minor] file:line — problem. Fix: ...
 
-## Перевірки
+## Checks
 npm run typecheck: · npm test: · npm run test:int -w api:
 
-## Вердикт: approve | changes requested
+## Verdict: approve | changes requested

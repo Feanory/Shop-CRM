@@ -1,9 +1,9 @@
-# План тестів: <назва фічі>
+# Test plan: <feature name>
 
-| Критерій | Рівень | Файл тесту | Крайні випадки |
+| Criterion | Level | Test file | Edge cases |
 |---|---|---|---|
-| AC-1 | integration (Postgres) | apps/api/src/<feature>/<file>.int.test.ts | нуль, від'ємне, гонка |
+| AC-1 | integration (Postgres) | apps/api/src/<feature>/<file>.int.test.ts | zero, negative, race |
 
-Рівні: unit (Vitest, мок Prisma) · integration (Testcontainers, справжній Postgres) · page (Testing Library) · e2e.
+Levels: unit (Vitest, mocked Prisma) · integration (Testcontainers, real Postgres) · page (Testing Library) · e2e.
 
 ## Handoff

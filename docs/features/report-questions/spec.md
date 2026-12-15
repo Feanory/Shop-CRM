@@ -1,85 +1,85 @@
-# Питання до звітів
+# Report questions
 
-## Проблема і для кого
-Власник раз на тиждень вирішує, що замовити в постачальників. Зараз він відкриває кілька звітів і рахує кількість у голові. На інші питання («як пройшов тиждень?», «що не продається?») теж доводиться збирати відповідь з різних вкладок.
+## Problem and audience
+Once a week the owner decides what to order from the suppliers. Now they open several reports and work out the quantity in their head. For other questions ("how did the week go?", "what does not sell?") they also have to collect the answer from different tabs.
 
-## Цілі / Поза скоупом
-- Ціль: власник питає звичайною мовою або натискає готову кнопку і отримує відповідь за даними CRM.
-- Ціль: список «що замовити» рахує сама CRM, тож цифри точні і доступні навіть тоді, коли AI не відповідає.
-- Поза скоупом: створення замовлень чи приходів, надсилання постачальнику, групування за постачальником, історія питань у базі, питання від продавця, врахування чернеток приходів, сезонність, вибір моделі в інтерфейсі.
+## Goals / Out of scope
+- Goal: the owner asks in plain language or presses a ready button and gets an answer based on the CRM data.
+- Goal: the CRM itself calculates the "what to order" list, so the numbers are exact and available even when AI does not respond.
+- Out of scope: creating orders or receipts, sending to a supplier, grouping by supplier, the question history in the database, questions from a seller, taking draft receipts into account, seasonality, choosing the model in the UI.
 
-## Рішення власника (2026-12-03)
-- AI: Google Gemini, модель рівня Flash, **безкоштовний рівень**. Google може використовувати надіслане для своїх продуктів, і його можуть читати працівники Google. Тому закупівельні ціни, собівартість, прибуток і дані клієнтів туди не передаються. Продажі, виручка, залишки і роздрібні ціни передаються.
-- Запас: 14 днів за середніми продажами останніх 30 днів, але не менше за мінімальний залишок товару.
-- Товар, у якого залишок дорівнює мінімальному, у звіті «Закінчується» є, а в замовлення потрапляє лише тоді, коли цього вимагають продажі.
-- Можна ставити уточнення; розмова ніде не зберігається.
+## Owner's decisions (2026-12-03)
+- AI: Google Gemini, a Flash-level model, **the free tier**. Google may use what is sent for its products, and Google employees may read it. So purchase prices, cost, profit and customer data are not sent there. Sales, revenue, stock and retail prices are sent.
+- Stock to hold: 14 days at the average sales of the last 30 days, but not less than the product's minimum stock.
+- A product whose stock equals the minimum is in the "Running out" report, but gets into the order only when sales require it.
+- Follow-up questions are allowed; the conversation is not stored anywhere.
 
 ## User stories
-- Як власник, я натискаю «Що замовити?», щоб отримати готовий список з кількістю і скопіювати його для постачальника.
-- Як власник, я пишу питання своїми словами, щоб не шукати відповідь у кількох звітах.
-- Як власник, я уточнюю відповідь («а тільки Kallos?»), не повторюючи все питання.
+- As the owner, I press "What to order?", so that I get a ready list with quantities and copy it for the supplier.
+- As the owner, I write a question in my own words, so that I do not look for the answer in several reports.
+- As the owner, I refine the answer ("only Kallos?") without repeating the whole question.
 
-## Формула замовлення
-- `продано` = продажі мінус повернення товару за останні 30 діб (30 × 24 години до цього моменту); якщо менше 0, то 0.
-- `потреба` = `продано` × `днів запасу` / 30, округлено вгору. Днів запасу за замовчуванням 14.
-- `замовити` = більше з чисел (`потреба`, `мінімальний залишок`) − `залишок`.
-- У список потрапляють лише активні товари, для яких `замовити` > 0.
+## Order formula
+- `sold` = sales minus returns of the product for the last 30 days (30 × 24 hours before this moment); if less than 0, then 0.
+- `need` = `sold` × `days of stock` / 30, rounded up. Days of stock are 14 by default.
+- `order` = the larger of (`need`, `minimum stock`) − `stock`.
+- Only active products with `order` > 0 get into the list.
 
-## Критерії приймання
+## Acceptance criteria
 
-### Доступ
-- AC-1. Дано вхід як власник. Коли він відкриває «Звіти». Тоді є вкладка «Питання» з полем для питання, кнопками «Що замовити?», «Що погано продається?», «Як пройшов тиждень?» і підказкою: «Питання і дані про продажі та залишки обробляє Google Gemini. Не пишіть сюди імена й телефони клієнтів. AI може помилятися.»
-- AC-2. Дано вхід як продавець. Коли він відкриває «Звіти». Тоді вкладки «Питання» немає, а прямий запит до її API повертає 403.
-- AC-30. Дано вкладка «Питання». Коли власник натискає «Що погано продається?», ставиться питання «Які товари не продавалися останні 60 днів і скільки їх на складі?», а коли «Як пройшов тиждень?» — «Як пройшли останні 7 днів порівняно з попередніми 7?». Тоді цей текст з'являється в розмові і йде в AI так само, як написане вручну питання.
+### Access
+- AC-1. Given the owner is signed in. When they open "Reports". Then there is a "Questions" tab with a question field, the buttons "What to order?", "What sells poorly?", "How did the week go?" and the hint: "Questions and sales and stock data are processed by Google Gemini. Do not write customer names or phone numbers here. AI can make mistakes."
+- AC-2. Given a seller is signed in. When they open "Reports". Then there is no "Questions" tab, and a direct request to its API returns 403.
+- AC-30. Given the "Questions" tab. When the owner presses "What sells poorly?", the question "Which products have not sold in the last 60 days and how many are in stock?" is asked, and for "How did the week go?" — "How did the last 7 days go compared to the previous 7?". Then this text appears in the conversation and goes to AI in the same way as a typed question.
 
-### Що замовити
-- AC-3. Дано товар: продано 30 за 30 діб, залишок 4, мінімальний залишок 0. Коли власник натискає «Що замовити?». Тоді в таблиці біля товару «Замовити» 10.
-- AC-4. Дано той самий товар з мінімальним залишком 20. Тоді «Замовити» 16.
-- AC-5. Дано продано 10, залишок 0, мінімальний 0. Тоді «Замовити» 5 (4,67 округлено вгору).
-- AC-6. Дано продано 0, залишок 1, мінімальний 3. Тоді «Замовити» 2.
-- AC-7. Дано продано 30, залишок −2, мінімальний 0. Тоді «Замовити» 16.
-- AC-8. Дано продано 30, залишок 14, мінімальний 0. Тоді товару в списку немає.
-- AC-9. Дано продано 32 і повернено 2 за 30 діб, залишок 4, мінімальний 0. Тоді «Продано» 30 і «Замовити» 10.
-- AC-10. Дано архівний товар із залишком 0 і 30 продажами. Тоді його в списку немає.
-- AC-11. Дано єдиний продаж товару був 31 добу тому, залишок 0, мінімальний 0. Тоді товару в списку немає.
-- AC-12. Дано список не порожній. Тоді таблиця має колонки «Товар» (з артикулом), «Залишок», «Продано за 30 днів», «Замовити», «Сума» і рядок «Разом»; порядок — за брендом, потім за назвою, товари без бренду в кінці. Для «Замовити» 10 і закупівельної ціни 120,00 сума — 1 200,00 грн. Якщо закупівельна ціна 0, замість суми «—», і в «Разом» цей товар не входить; якщо ціна 0 у всіх товарів списку, у «Разом» теж «—».
-- AC-13. Дано список не порожній. Коли власник натискає «Скопіювати». Тоді в буфері по одному рядку на товар у вигляді «назва (артикул) — кількість шт», без цін і без окремого поля бренду: для назви «Мус для волосся» і бренду Kallos це «Мус для волосся (KL-101) — 10 шт», і з'являється «Список скопійовано». Якщо браузер не дав скопіювати, з'являється помилка «Не вдалося скопіювати список».
-- AC-14. Дано всі активні товари мають достатній залишок. Коли власник натискає «Що замовити?». Тоді видно «Замовляти нічого не треба», а запиту до AI немає.
-- AC-15. Дано список не порожній. Коли власник натискає «Що замовити?». Тоді таблиця з'являється, не чекаючи на AI, а коротке пояснення від AI додається під нею, коли надійде.
-- AC-16. Дано AI недоступний або ключ не заданий. Коли власник натискає «Що замовити?». Тоді таблиця і «Скопіювати» працюють, а замість пояснення видно повідомлення з AC-23…AC-26 або AC-31. Якщо відповідь порожня чи заблокована (AC-27), видно «AI не зміг пояснити список».
+### What to order
+- AC-3. Given a product: 30 sold in 30 days, stock 4, minimum stock 0. When the owner presses "What to order?". Then the table shows "To order" 10 for the product.
+- AC-4. Given the same product with minimum stock 20. Then "To order" is 16.
+- AC-5. Given 10 sold, stock 0, minimum 0. Then "To order" is 5 (4.67 rounded up).
+- AC-6. Given 0 sold, stock 1, minimum 3. Then "To order" is 2.
+- AC-7. Given 30 sold, stock −2, minimum 0. Then "To order" is 16.
+- AC-8. Given 30 sold, stock 14, minimum 0. Then the product is not in the list.
+- AC-9. Given 32 sold and 2 returned in 30 days, stock 4, minimum 0. Then "Sold" is 30 and "To order" is 10.
+- AC-10. Given an archived product with stock 0 and 30 sales. Then it is not in the list.
+- AC-11. Given the only sale of a product was 31 days ago, stock 0, minimum 0. Then the product is not in the list.
+- AC-12. Given the list is not empty. Then the table has the columns "Product" (with the SKU), "Stock", "Sold in 30 days", "To order", "Total" and a "Total" row; the order is by brand, then by name, products without a brand at the end. For "To order" 10 and the purchase price 120.00 the sum is 1,200.00 UAH. If the purchase price is 0, "—" is shown instead of the sum, and this product is not included in the "Total" row; if the price is 0 for all products in the list, the "Total" row also shows "—".
+- AC-13. Given the list is not empty. When the owner presses "Copy". Then the clipboard has one line per product in the form "name (SKU) — N pcs", without prices and without a separate brand field: for the name "Мус для волосся" and the brand Kallos it is "Мус для волосся (KL-101) — 10 pcs", and "List copied" appears. If the browser did not allow copying, the error "Could not copy the list" appears.
+- AC-14. Given all active products have enough stock. When the owner presses "What to order?". Then "Nothing to order" is visible, and no request is sent to AI.
+- AC-15. Given the list is not empty. When the owner presses "What to order?". Then the table appears without waiting for AI, and a short explanation from AI is added below it when it arrives.
+- AC-16. Given AI is unavailable or the key is not set. When the owner presses "What to order?". Then the table and "Copy" work, and a message from AC-23…AC-26 or AC-31 is visible instead of the explanation. If the answer is empty or blocked (AC-27), "AI could not explain the list" is visible.
 
-### Вільні питання
-- AC-17. Дано власник написав «Що замовити на наступний тиждень?», і AI запросив список на 7 днів. Тоді для товару з AC-3 «Замовити» 3, а над таблицею написано «Запас на 7 днів». Кількість днів — ціле число від 1 до 90; на інше CRM відповідає AI помилкою, і таблиця не з'являється.
-- AC-18. Дано AI повернув текст відповіді. Тоді на екрані видно питання і цей текст; абзаци збережено, HTML у тексті показано як звичайні символи.
-- AC-32. Дано за київським часом продаж на 500,00 грн 02.12.2026 о 23:30 і на 300,00 грн 03.12.2026 о 00:30. Коли AI запитує в CRM продажі за 2026-12-02. Тоді він отримує виручку 500,00. Дні в усіх даних для AI — київські, і AI отримує сьогоднішню київську дату.
-- AC-33. Дано AI запросив список замовлення, а потім стався збій з AC-23…AC-27 або AC-31. Тоді таблиця лишається на екрані разом з повідомленням про помилку.
-- AC-34. Дано будь-яке питання. Тоді інструкція для AI вимагає на питання про прибуток, націнку чи собівартість відповідати, що цих даних він не має, і радити вкладки «Продажі» та «Склад».
-- AC-19. Дано попередня відповідь — список замовлення. Коли власник пише «а тільки Kallos?». Тоді AI отримує попередні питання й відповіді цієї розмови (останні 6), а список, який він запросив для бренду Kallos, містить лише товари цього бренду.
-- AC-20. Дано розмова з кількох питань. Коли власник натискає «Почати спочатку», відкриває іншу вкладку «Звітів» чи інший розділ CRM або оновлює сторінку. Тоді розмова порожня, і наступне питання йде без попередніх. Перехід на іншу вкладку браузера розмову не стирає.
-- AC-21. Дано поле порожнє або лише з пробілами. Тоді кнопка «Запитати» неактивна. Довше за 500 символів ввести не можна, а API на довше питання повертає 400.
-- AC-22. Дано відповідь ще готується. Тоді видно індикатор, а поле, «Запитати», «Почати спочатку» і готові кнопки неактивні.
+### Free questions
+- AC-17. Given the owner wrote "What should I order for next week?", and AI asked for a list for 7 days. Then for the product from AC-3 "To order" is 3, and "Stock for 7 days" is written above the table. The number of days is an integer from 1 to 90; for anything else the CRM answers AI with an error, and the table does not appear.
+- AC-18. Given AI returned an answer text. Then the question and this text are visible on the screen; paragraphs are kept, HTML in the text is shown as ordinary characters.
+- AC-32. Given, in Kyiv time, a sale for 500.00 UAH on 02.12.2026 at 23:30 and one for 300.00 UAH on 03.12.2026 at 00:30. When AI asks the CRM for sales on 2026-12-02. Then it gets revenue 500.00. Days in all data for AI are Kyiv days, and AI gets today's Kyiv date.
+- AC-33. Given AI asked for an order list, and then a failure from AC-23…AC-27 or AC-31 happened. Then the table stays on the screen together with the error message.
+- AC-34. Given any question. Then the instruction for AI requires it to answer questions about profit, markup or cost by saying that it does not have this data, and to point to the "Sales" and "Stock" tabs.
+- AC-19. Given the previous answer is an order list. When the owner writes "only Kallos?". Then AI gets the previous questions and answers of this conversation (the last 6), and the list it asked for with the brand Kallos contains only products of this brand.
+- AC-20. Given a conversation of several questions. When the owner presses "Start over", opens another tab of "Reports" or another CRM section, or reloads the page. Then the conversation is empty, and the next question goes without the previous ones. Switching to another browser tab does not erase the conversation.
+- AC-21. Given the field is empty or has only spaces. Then the "Ask" button is disabled. More than 500 characters cannot be typed, and the API returns 400 for a longer question.
+- AC-22. Given the answer is still being prepared. Then an indicator is visible, and the field, "Ask", "Start over" and the ready buttons are disabled.
 
-### Помилки
-Після кожної з цих помилок текст питання лишається в полі, попередня розмова на екрані, і можна спробувати ще раз.
-- AC-23. Дано `GEMINI_API_KEY` не заданий. Тоді API запускається як звичайно, а на питання видно «AI не налаштований: додайте ключ Gemini в налаштування сервера».
-- AC-24. Дано Gemini відхилив ключ. Тоді видно «Gemini не прийняв ключ. Перевірте його в налаштуваннях сервера».
-- AC-25. Дано вичерпано безкоштовний ліміт (відповідь 429). Тоді видно «Вичерпано безкоштовний ліміт Gemini. Спробуйте пізніше».
-- AC-26. Дано Gemini повернув помилку 5xx, немає мережі або минуло 60 секунд від питання, рахуючи всі звернення AI до даних CRM. Тоді видно «AI зараз не відповідає. Спробуйте ще раз».
-- AC-27. Дано Gemini повернув порожню чи заблоковану відповідь або після 5 раундів звернень до даних CRM так і не дав тексту. Тоді видно «AI не зміг відповісти. Спробуйте сформулювати питання інакше».
-- AC-31. Дано Gemini повернув іншу помилку 4xx (наприклад, модель більше не існує). Тоді видно «Gemini відхилив запит. Перевірте налаштування моделі на сервері».
-- AC-35. Дано основна модель Gemini перевантажена (5xx) або її ліміт вичерпано (429). Коли запасна модель відповідає. Тоді власник бачить її відповідь без жодного повідомлення про помилку. Повідомлення з AC-25 і AC-26 з'являється, лише якщо не відповіла і запасна.
+### Errors
+After each of these errors the question text stays in the field, the previous conversation stays on the screen, and it is possible to try again.
+- AC-23. Given `GEMINI_API_KEY` is not set. Then the API starts as usual, and a question shows "AI is not set up: add a Gemini key to the server settings".
+- AC-24. Given Gemini rejected the key. Then "Gemini did not accept the key. Check it in the server settings" is visible.
+- AC-25. Given the free limit is used up (a 429 response). Then "The free Gemini limit is used up. Try later" is visible.
+- AC-26. Given Gemini returned a 5xx error, there is no network, or 60 seconds passed since the question, counting all AI calls to the CRM data. Then "AI is not answering now. Try again" is visible.
+- AC-27. Given Gemini returned an empty or blocked answer, or gave no text after 5 rounds of calls to the CRM data. Then "AI could not answer. Try asking differently" is visible.
+- AC-31. Given Gemini returned another 4xx error (for example, the model no longer exists). Then "Gemini rejected the request. Check the model settings on the server" is visible.
+- AC-35. Given the main Gemini model is overloaded (5xx) or its limit is used up (429). When the fallback model answers. Then the owner sees its answer without any error message. The message from AC-25 and AC-26 appears only if the fallback did not answer either.
 
-### Дані
-- AC-28. Дано будь-яке питання. Тоді в запитах до Gemini немає закупівельних цін, собівартості, прибутку, сум замовлення, імен і телефонів клієнтів, імен користувачів CRM, назв постачальників, приміток до рухів і приходів. Виняток — те, що власник сам написав у питанні.
-- AC-29. Дано будь-яке питання, зокрема «спиши 5 мусів». Тоді після відповіді товари, залишки, рухи, продажі і приходи в базі не змінилися.
+### Data
+- AC-28. Given any question. Then the requests to Gemini contain no purchase prices, cost, profit, order sums, customer names and phones, CRM user names, supplier names, or notes on movements and receipts. The exception is what the owner wrote in the question themselves.
+- AC-29. Given any question, including «спиши 5 мусів» ("write off 5 mousses"). Then after the answer the products, stock, movements, sales and receipts in the database have not changed.
 
-## Нефункційні вимоги
-- Ключ Gemini є лише на сервері: його немає у відповідях API, у вебі та в логах. Тексти питань і відповідей у лог не пишуться.
-- Одна відповідь CRM для AI містить не більше 100 рядків і загальну їх кількість. Зі списку замовлення AI отримує 100 товарів з найбільшим «Замовити». Порядок рядків у даних для AI не залежить від закупівельних цін; товари, що не продаються, йдуть за залишком, від більшого до меншого. Таблиця на екрані показує всі рядки.
-- Автотести не звертаються до справжнього Gemini.
+## Non-functional requirements
+- The Gemini key is only on the server: it is not in API responses, in the web app or in the logs. Texts of questions and answers are not written to the log.
+- One CRM response for AI contains at most 100 rows and their total number. From the order list AI gets the 100 products with the largest "To order". The order of rows in the data for AI does not depend on purchase prices; products that do not sell go by stock, from larger to smaller. The table on the screen shows all rows.
+- Automated tests do not call the real Gemini.
 
-## Відкриті питання
-- Немає.
+## Open questions
+- None.
 
 ## Handoff
-AC: 35. Відкриті питання: 0. Далі: /design report-questions.
+ACs: 35. Open questions: 0. Next: /design report-questions.

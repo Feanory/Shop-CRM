@@ -23,7 +23,7 @@ Option 2, plus the stocktake without the clamp:
 - Sales: no stock check, `UPDATE … SET stock = stock - q` (atomic, so parallel sales still add up correctly).
 - Stocktakes: the adjustment is plainly `counted − expected`. With negative stock allowed, the old clamp would silently drop sales made after the count (spec AC-26).
 - Write-offs stay limited to the stock: a write-off is a deliberate owner action, not a customer waiting.
-- No new flag or report: negative stock is already visible (red badge in Products, «Немає» filter, «Закінчується» block). The owner chose this (spec, «Поза скоупом»).
+- No new flag or report: negative stock is already visible (red badge in Products, "Out of stock" filter, "Running out" block). The owner chose this (spec, "Out of scope").
 - Archived products are now rejected explicitly by the sale (`isActive` in the same guarded `updateMany`). Before, the stock check happened to block most of them.
 
 ## Consequences

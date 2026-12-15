@@ -1,141 +1,141 @@
-# Задачі: Пошук товару на касі і продаж у мінус
+# Tasks: Product search at the till and selling below zero
 
-Порядок: T-01 → T-02 → T-03 → T-04 → T-05 → T-06. T-01/T-02 (API) і T-03/T-04 (веб-компоненти) не залежать одна від одної; T-05 потребує T-03 і T-04; T-06 — усіх.
-Після кожної задачі `npm run typecheck` і `npm test` зелені; для T-01, T-02 ще `npm run test:int -w api`.
+Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06. T-01/T-02 (API) and T-03/T-04 (web components) do not depend on each other; T-05 needs T-03 and T-04; T-06 needs all of them.
+After every task `npm run typecheck` and `npm test` are green; for T-01, T-02 also `npm run test:int -w api`.
 
-Деякі наявні тести перевіряють стару поведінку (відмова при нестачі, обрізання ревізії до 0). Їх переписує `test-writer` у задачі, яка змінює цю поведінку; `implementer` тести не чіпає.
+Some existing tests check the old behaviour (rejecting a shortage, cutting a stocktake off at 0). `test-writer` rewrites them in the task that changes this behaviour; `implementer` does not touch tests.
 
 ---
 
 ### [x] T-01 Sale without stock check, archived products rejected
-Залежить від: — · Закриває: AC-13, AC-14, AC-15, AC-16, AC-23, AC-25
-Файли:
+Depends on: — · Closes: AC-13, AC-14, AC-15, AC-16, AC-23, AC-25
+Files:
 - `apps/api/src/sales/sale-totals.ts`, `apps/api/src/sales/sale-totals.test.ts`
 - `apps/api/src/sales/sales.service.ts`, `apps/api/src/sales/sales.service.test.ts`
 - `apps/api/src/sales/sales.int.test.ts`
 
-Контекст (скопійовано, з джерелом):
-- [spec.md#AC-13] Залишок 0, ціна 120,00 грн. Продаж 1 шт. готівкою проводиться; залишок −1; рух `SALE` −1 для цього чека.
-- [spec.md#AC-14] Залишок 1, продаж 3 шт. → залишок −2, рух `SALE` −3.
-- [spec.md#AC-15] Залишок 1, дві каси одночасно по 1 шт. → обидва продажі проводяться, залишок рівно −1, два рухи `SALE` по −1.
-- [spec.md#AC-16] Крем (залишок 0) і шампунь (залишок 5), по 1 шт. → один чек з обома позиціями; залишки −1 і 4.
-- [spec.md#AC-23] Позиція з `productId` 999, якого немає → продаж відхиляється (як і зараз, `404`), залишки й рухи не змінюються.
-- [spec.md#AC-25] Архівний «Мус Old» (залишок 0) у `POST /api/sales` → `400` «Товар «Мус Old» в архіві», чек не створюється, залишки й рухи не змінюються.
+Context (copied, with its source):
+- [spec.md#AC-13] Stock 0, price 120.00 UAH. A sale of 1 pc for cash goes through; stock −1; a `SALE` −1 movement for this sale.
+- [spec.md#AC-14] Stock 1, a sale of 3 pcs → stock −2, a `SALE` −3 movement.
+- [spec.md#AC-15] Stock 1, two tills sell 1 pc each at the same time → both sales go through, stock exactly −1, two `SALE` movements of −1 each.
+- [spec.md#AC-16] Cream (stock 0) and shampoo (stock 5), 1 pc each → one sale with both lines; stocks −1 and 4.
+- [spec.md#AC-23] A line with `productId` 999, which does not exist → the sale is rejected (as now, `404`), stock and movements do not change.
+- [spec.md#AC-25] The archived "Мус Old" (stock 0) in `POST /api/sales` → `400` 'Product "Мус Old" is archived', no sale is created, stock and movements do not change.
 - [contracts.md#POST /api/sales]
-  - `calculateSaleTotals`: прибрати гілку `product.stock < line.quantity`; `PricedProduct` без `stock`, з `isActive: boolean`; `isActive === false` → `BadRequestException('Товар «<name>» в архіві')`. Порядок: невідомий товар (`404`) → архівний (`400`) → знижки.
-  - `saveSale`: `tx.product.updateMany({ where: { id, isActive: true }, data: { stock: { decrement: q } } })`; `count === 0` → `BadRequestException('Товар «<name>» в архіві')` (товар заархівували між читанням і записом), транзакція відкочується.
-  - Повідомлення `Not enough stock…` і `Stock changed for product N, retry` більше не повертаються.
+  - `calculateSaleTotals`: remove the branch `product.stock < line.quantity`; `PricedProduct` without `stock`, with `isActive: boolean`; `isActive === false` → `BadRequestException('Product "<name>" is archived')`. Order: unknown product (`404`) → archived (`400`) → discounts.
+  - `saveSale`: `tx.product.updateMany({ where: { id, isActive: true }, data: { stock: { decrement: q } } })`; `count === 0` → `BadRequestException('Product "<name>" is archived')` (the product was archived between the read and the write), the transaction rolls back.
+  - The messages `Not enough stock…` and `Stock changed for product N, retry` are no longer returned.
 
-Чек-ліст: продаж, зменшення залишку і `StockMovement` в одній транзакції · зменшення атомарне (`decrement`) · гроші лише `Decimal`, розрахунок сум не змінюється · контролер і DTO не змінюються.
+Checklist: the sale, the stock decrease and the `StockMovement` in one transaction · the decrease is atomic (`decrement`) · money only as `Decimal`, the totals calculation does not change · the controller and the DTO do not change.
 Definition of done:
-- unit `sale-totals.test.ts`: кількість більша за залишок рахується без помилки; архівний → `400` з текстом; невідомий → `404` раніше за архівний.
-- unit `sales.service.test.ts`: `updateMany` з `{ id, isActive: true }` без умови на `stock`; `count 0` → `400` «… в архіві».
-- integration `sales.int.test.ts`: AC-13, AC-14, AC-16 (залишки й рухи), AC-15 (два паралельні продажі → −1, два рухи; замінює тест «only one of two concurrent sales»), AC-25 (нічого не записано), тест «rejects a sale over the stock» замінено на продаж у мінус.
+- unit `sale-totals.test.ts`: a quantity larger than the stock is calculated without an error; archived → `400` with the text; unknown → `404` before archived.
+- unit `sales.service.test.ts`: `updateMany` with `{ id, isActive: true }` and no condition on `stock`; `count 0` → `400` "… is archived".
+- integration `sales.int.test.ts`: AC-13, AC-14, AC-16 (stock and movements), AC-15 (two parallel sales → −1, two movements; replaces the test "only one of two concurrent sales"), AC-25 (nothing is written); the test "rejects a sale over the stock" is replaced with a sale below zero.
 
 ---
 
 ### [x] T-02 Stocktake without the zero clamp; negative stock regression tests
-Залежить від: — · Закриває: AC-19, AC-20, AC-21, AC-26 (і закріплює AC-17, AC-18, AC-22 на рівні API)
-Файли:
+Depends on: — · Closes: AC-19, AC-20, AC-21, AC-26 (and fixes AC-17, AC-18, AC-22 with tests at the API level)
+Files:
 - `apps/api/src/stocktakes/stocktake-math.ts`, `apps/api/src/stocktakes/stocktake-math.test.ts`
 - `apps/api/src/stocktakes/stocktakes.service.ts`, `apps/api/src/stocktakes/stocktakes.service.test.ts`
-- нове: `apps/api/src/products/negative-stock.int.test.ts`
+- new: `apps/api/src/products/negative-stock.int.test.ts`
 
-Контекст (скопійовано, з джерелом):
-- [spec.md#AC-26] Залишок 3; ревізія нарахувала 1; після підрахунку, до проведення, продано 2 (залишок 1). Проведення → залишок −1, рух `ADJUSTMENT` −2.
-- [spec.md#AC-20] Залишок −2, ревізія фіксує 3 → залишок 3, `ADJUSTMENT` +5.
-- [spec.md#AC-19] Залишок −2, закупівельна 60,00; прихід 10 шт. по 70,00 → залишок 8, закупівельна 70,00.
-- [spec.md#AC-21] Залишок −1; повернення 1 шт. з чека → залишок 0, рух `RETURN` +1.
-- [spec.md#AC-17] Залишок −1: є у фільтрі `stock=out`, нема у `stock=low`; є у `GET /reports/low-stock` (мін. залишок 0).
-- [spec.md#AC-18] Залишок −1, закупівельна 60,00: не враховується у `GET /reports/stock-value` (ні −1 шт., ні −60,00).
-- [spec.md#AC-22] Залишок 0, списання 1 шт. → `400`, залишок 0.
-- [contracts.md#Проведення ревізії] `adjustment(counted, expected)` = `counted − expected`, без обрізання; параметр `currentStock` прибрати; виклик у `stocktakes.service.ts:193`.
+Context (copied, with its source):
+- [spec.md#AC-26] Stock 3; the stocktake counted 1; after the count, before posting, 2 were sold (stock 1). Posting → stock −1, an `ADJUSTMENT` −2 movement.
+- [spec.md#AC-20] Stock −2, the stocktake records 3 → stock 3, `ADJUSTMENT` +5.
+- [spec.md#AC-19] Stock −2, purchase price 60.00; a receipt of 10 pcs at 70.00 → stock 8, purchase price 70.00.
+- [spec.md#AC-21] Stock −1; a return of 1 pc from the sale → stock 0, a `RETURN` +1 movement.
+- [spec.md#AC-17] Stock −1: in the filter `stock=out`, not in `stock=low`; in `GET /reports/low-stock` (min. stock 0).
+- [spec.md#AC-18] Stock −1, purchase price 60.00: not counted in `GET /reports/stock-value` (neither −1 pc nor −60.00).
+- [spec.md#AC-22] Stock 0, a write-off of 1 pc → `400`, stock 0.
+- [contracts.md#Posting a stocktake] `adjustment(counted, expected)` = `counted − expected`, without the cut-off; remove the `currentStock` parameter; the call is in `stocktakes.service.ts:193`.
 
-Чек-ліст: проведення ревізії — одна транзакція з рухами `ADJUSTMENT` · `costTotals` від тієї самої різниці · гроші `Decimal`.
+Checklist: posting a stocktake is one transaction with `ADJUSTMENT` movements · `costTotals` from the same difference · money as `Decimal`.
 Definition of done:
-- unit `stocktake-math.test.ts`: `adjustment(1, 3)` = −2, `adjustment(3, -2)` = 5; старий тест на обрізання (`adjustment(0, 3, 2)` = −2) переписано.
-- integration `negative-stock.int.test.ts`: AC-26 і AC-20 (проведення ревізії), AC-19 (проведення приходу), AC-21 (повернення), AC-17 (фільтри й low-stock), AC-18 (stock-value), AC-22 (списання). Тести AC-17…AC-22, крім AC-20/AC-26, закріплюють наявну поведінку і можуть бути зеленими одразу — test-writer так і позначає їх у звіті.
+- unit `stocktake-math.test.ts`: `adjustment(1, 3)` = −2, `adjustment(3, -2)` = 5; the old cut-off test (`adjustment(0, 3, 2)` = −2) is rewritten.
+- integration `negative-stock.int.test.ts`: AC-26 and AC-20 (posting a stocktake), AC-19 (posting a receipt), AC-21 (a return), AC-17 (filters and low-stock), AC-18 (stock-value), AC-22 (a write-off). The tests AC-17…AC-22, except AC-20/AC-26, fix the existing behaviour and may be green right away — test-writer marks them so in its report.
 
 ---
 
 ### [x] T-03 ProductPicker: retail price, brand, answered
-Залежить від: — · Закриває: AC-4, AC-27 (і компонентну частину AC-10, AC-10a)
-Файли: `apps/web/src/components/ProductPicker.tsx`, `apps/web/src/components/ProductPicker.test.tsx`
+Depends on: — · Closes: AC-4, AC-27 (and the component part of AC-10, AC-10a)
+Files: `apps/web/src/components/ProductPicker.tsx`, `apps/web/src/components/ProductPicker.test.tsx`
 
-Контекст (скопійовано, з джерелом):
-- [spec.md#AC-4] Рядок: назва; під нею «Kallos · KL-101 · залишок 4»; праворуч роздрібна «189,00 грн». Закупівельної ціни на касі не бачить ніхто. Без бренду — «KL-101 · залишок 4».
-- [spec.md#AC-27] На приході — «артикул · залишок N» і закупівельна ціна праворуч; у ревізії (`hideStock`) — лише артикул, без залишку і ціни.
-- [contracts.md#ProductPicker] Нові необов'язкові пропси:
+Context (copied, with its source):
+- [spec.md#AC-4] The row: the name; below it "Kallos · KL-101 · in stock 4"; on the right the retail price "189.00 UAH". Nobody sees the purchase price at the till. Without a brand — "KL-101 · in stock 4".
+- [spec.md#AC-27] In a receipt — "SKU · in stock N" and the purchase price on the right; in a stocktake (`hideStock`) — only the SKU, without stock and price.
+- [contracts.md#ProductPicker] New optional props:
   ```ts
   /** What price to show on the right: purchase price (receipts, default) or retail price (till). */
   price?: 'cost' | 'retail';
-  /** Show the brand before the SKU: "Kallos · KL-101 · залишок 4". */
+  /** Show the brand before the SKU: "Kallos · KL-101 · in stock 4". */
   showBrand?: boolean;
   /** False while the results do not answer the current text (typing, loading, failed request). Default true. */
   answered?: boolean;
   ```
-  `price: 'retail'` → `formatMoney(retailPrice)`, ніколи `purchasePrice`, незалежно від `showCost`; `hideStock` ховає і залишок, і ціну. Бренд `null`/порожній пропускається разом із « · ». «Нічого не знайдено» лише коли `answered`, текст непорожній, `!loading`, `results` порожні.
+  `price: 'retail'` → `formatMoney(retailPrice)`, never `purchasePrice`, regardless of `showCost`; `hideStock` hides both the stock and the price. A `null`/empty brand is skipped together with " · ". "Nothing found" only when `answered`, the text is not empty, `!loading`, `results` is empty.
 
-Чек-ліст: презентаційний компонент, без API-викликів · лише Mantine і style props · стрілкові функції · значення за замовчуванням дають нинішній вигляд.
-Definition of done: `ProductPicker.test.tsx` — роздрібна ціна і бренд з `price="retail" showBrand`; без бренду; `purchasePrice` не показується з `price="retail"` навіть з `showCost`; за замовчуванням вигляд як і раніше (наявні тести зелені); `answered={false}` ховає «Нічого не знайдено».
+Checklist: a presentational component, no API calls · only Mantine and style props · arrow functions · the default values give the current look.
+Definition of done: `ProductPicker.test.tsx` — the retail price and the brand with `price="retail" showBrand`; without a brand; `purchasePrice` is not shown with `price="retail"` even with `showCost`; the default look is as before (existing tests are green); `answered={false}` hides "Nothing found".
 
 ---
 
 ### [x] T-04 Cart shortage badge
-Залежить від: — · Закриває: AC-11, AC-12, AC-12a
-Файли: `apps/web/src/utils/cart.ts`, `apps/web/src/utils/cart.test.ts`, `apps/web/src/components/CartTable.tsx`, `apps/web/src/components/CartTable.test.tsx`
+Depends on: — · Closes: AC-11, AC-12, AC-12a
+Files: `apps/web/src/utils/cart.ts`, `apps/web/src/utils/cart.test.ts`, `apps/web/src/components/CartTable.tsx`, `apps/web/src/components/CartTable.test.tsx`
 
-Контекст (скопійовано, з джерелом):
-- [spec.md#AC-11] Крем із залишком 0 у кошику → жовта позначка «на складі 0»; кнопки оплати доступні.
-- [spec.md#AC-12] Залишок 2, 2 шт. — позначки немає; 3 шт. — «на складі 2»; знову 2 шт. — зникає.
-- [spec.md#AC-12a] Залишок −1 → «на складі -1» (на екрані звичайний мінус).
-- [contracts.md#CartTable] `Badge color="yellow"` під назвою, текст `на складі ${line.product.stock}`, коли `line.quantity > line.product.stock`. Новий чистий хелпер `isShort(line)` у `utils/cart.ts`. Текст порожнього кошика: «Кошик порожній. Відскануйте або знайдіть товар.»
+Context (copied, with its source):
+- [spec.md#AC-11] The cream with stock 0 in the cart → a yellow badge "in stock 0"; the payment buttons are available.
+- [spec.md#AC-12] Stock 2, 2 pcs — no badge; 3 pcs — "in stock 2"; 2 pcs again — it disappears.
+- [spec.md#AC-12a] Stock −1 → "in stock -1" (an ordinary minus on the screen).
+- [contracts.md#CartTable] `Badge color="yellow"` below the name, the text `in stock ${line.product.stock}` when `line.quantity > line.product.stock`. A new pure helper `isShort(line)` in `utils/cart.ts`. The empty cart text: "The cart is empty. Scan or find a product."
 
-Чек-ліст: логіка в `utils/`, компонент лише показує · без `useMemo` · Mantine `Badge`.
-Definition of done: `cart.test.ts` — `isShort` для 2/2, 3/2, 1/0, 1/−1; `CartTable.test.tsx` — позначка є/нема для цих випадків, новий текст порожнього кошика.
+Checklist: the logic is in `utils/`, the component only displays · no `useMemo` · Mantine `Badge`.
+Definition of done: `cart.test.ts` — `isShort` for 2/2, 3/2, 1/0, 1/−1; `CartTable.test.tsx` — the badge is there/not there for these cases, the new empty cart text.
 
 ---
 
 ### [x] T-05 Till: name search, archived scan, focus
-Залежить від: T-03, T-04 · Закриває: AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-10a, AC-24 (і сторінкову частину AC-11, AC-13)
-Файли: `apps/web/src/pages/PosPage.tsx`, `apps/web/src/pages/PosPage.test.tsx`
+Depends on: T-03, T-04 · Closes: AC-1, AC-2, AC-3, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-10a, AC-24 (and the page part of AC-11, AC-13)
+Files: `apps/web/src/pages/PosPage.tsx`, `apps/web/src/pages/PosPage.test.tsx`
 
-Контекст (скопійовано, з джерелом):
-- [spec.md#AC-1] Під полем сканера поле пошуку «Або знайдіть за назвою чи артикулом»; курсор у полі сканера.
-- [spec.md#AC-2/AC-3/AC-5] Поки друкую — запиту немає; через 300 мс без натискань — один запит `getProducts({ q: 'мус', pageSize: 8 })`; показуються лише знайдені активні (фільтрує API).
-- [spec.md#AC-6/AC-7] «xyz» без збігів → «Нічого не знайдено»; порожній текст або пробіли — запиту немає, списку немає.
-- [spec.md#AC-8/AC-9] Клік → +1 у кошик (той самий рядок, якщо товар уже є); поле пошуку очищено, список сховано, фокус у полі сканера.
-- [spec.md#AC-10/AC-10a] Помилка пошуку → `notifyError`, кошик без змін; старі результати не показуються і не клікаються для нового тексту; «Нічого не знайдено» лише для відповіді на поточний текст.
-- [spec.md#AC-24] Скан архівного «Мус Old» → `notifyError` «Товар «Мус Old» в архіві», кошик без змін, курсор у сканері.
-- [ux-flow.md#Стан сторінки каси] `text = search.trim()`, `debouncedText = debouncedSearch.trim()` (`useDebouncedValue(search, 300)`); `found = useLoad(() => debouncedText ? getProducts({ q: debouncedText, pageSize: 8 }).then((page) => ({ query: debouncedText, items: page.items })) : Promise.resolve(null), [debouncedText])`; `answered = text !== '' && found.data?.query === text`; `results = answered ? found.data.items : []`; `loading = text !== '' && !answered && (text !== debouncedText || found.loading)`. Пікер: `price="retail" showBrand answered={answered}`.
+Context (copied, with its source):
+- [spec.md#AC-1] Below the scanner field, the search field "Or find by name or SKU"; the cursor is in the scanner field.
+- [spec.md#AC-2/AC-3/AC-5] While I type — no request; after 300 ms without key presses — one request `getProducts({ q: 'мус', pageSize: 8 })`; only the active products found are shown (the API filters).
+- [spec.md#AC-6/AC-7] "xyz" without matches → "Nothing found"; empty text or spaces — no request, no list.
+- [spec.md#AC-8/AC-9] A click → +1 in the cart (the same line if the product is already there); the search field is cleared, the list is hidden, focus in the scanner field.
+- [spec.md#AC-10/AC-10a] A search error → `notifyError`, the cart is unchanged; old results are not shown and cannot be clicked for a new text; "Nothing found" only for a response to the current text.
+- [spec.md#AC-24] A scan of the archived "Мус Old" → `notifyError` 'Product "Мус Old" is archived', the cart is unchanged, the cursor is in the scanner.
+- [ux-flow.md#Till page state] `text = search.trim()`, `debouncedText = debouncedSearch.trim()` (`useDebouncedValue(search, 300)`); `found = useLoad(() => debouncedText ? getProducts({ q: debouncedText, pageSize: 8 }).then((page) => ({ query: debouncedText, items: page.items })) : Promise.resolve(null), [debouncedText])`; `answered = text !== '' && found.data?.query === text`; `results = answered ? found.data.items : []`; `loading = text !== '' && !answered && (text !== debouncedText || found.loading)`. Picker: `price="retail" showBrand answered={answered}`.
 
-Чек-ліст: сторінка вантажить дані, компоненти лише показують · API через `src/api/products` · помилки через `notifyError` · без `useMemo`/`useCallback` · стрілкові функції.
-Definition of done: `PosPage.test.tsx` (мок `api/products`, `api/sales`, `utils/notify`, фейкові таймери або `waitFor`) — по тесту на AC-1, AC-2 (один запит після паузи), AC-6, AC-7, AC-8 (кошик, очищене поле, фокус), AC-9, AC-10, AC-10a (старі результати не видно під новим текстом; після помилки немає «Нічого не знайдено»), AC-24; оплата кошика з товаром із залишком 0 викликає `createSale` (AC-11/AC-13 на сторінці).
+Checklist: the page loads data, components only display · API through `src/api/products` · errors through `notifyError` · no `useMemo`/`useCallback` · arrow functions.
+Definition of done: `PosPage.test.tsx` (mocked `api/products`, `api/sales`, `utils/notify`, fake timers or `waitFor`) — one test each for AC-1, AC-2 (one request after the pause), AC-6, AC-7, AC-8 (cart, cleared field, focus), AC-9, AC-10, AC-10a (old results are not visible under a new text; no "Nothing found" after an error), AC-24; paying for a cart with a product with stock 0 calls `createSale` (AC-11/AC-13 on the page).
 
 ---
 
 ### [x] T-06 E2E: sell a product found by name into minus
-Залежить від: T-01 … T-05 · Закриває: e2e для AC-8, AC-13, AC-17
-Файли: нове `e2e/pos-name-search.spec.ts`
+Depends on: T-01 … T-05 · Closes: e2e for AC-8, AC-13, AC-17
+Files: new `e2e/pos-name-search.spec.ts`
 
-Контекст (скопійовано, з джерелом):
-- Головний потік: продавець на касі шукає «Nivea» (залишок 0), клікає результат, бачить позначку «на складі 0», оплачує готівкою → сповіщення «Чек №… на 120,00 грн, …»; власник у «Товари» бачить залишок «-1» (червона позначка).
-- Дані готувати через API, як у `e2e/sale-returns.spec.ts`; логін — `e2e/auth.ts`.
+Context (copied, with its source):
+- Main flow: a seller at the till searches for "Nivea" (stock 0), clicks the result, sees the badge "in stock 0", takes cash → the notification "Sale #… for 120.00 UAH, …"; the owner in "Products" sees the stock "-1" (red badge).
+- Prepare the data through the API, as in `e2e/sale-returns.spec.ts`; login — `e2e/auth.ts`.
 
-Чек-ліст: свій стенд (Testcontainers, API :3100, Vite :5174), дев-база не чіпається.
-Definition of done: `npm run test:e2e` зелений з новим сценарієм.
+Checklist: its own stand (Testcontainers, API :3100, Vite :5174), the dev database is not touched.
+Definition of done: `npm run test:e2e` is green with the new scenario.
 
 ### [x] T-07 (review 1.1, 1.2) Till page tests for AC-3, AC-10, AC-10a edge cases
-Залежить від: T-05 · Закриває: AC-3, AC-10, AC-10a (додаткові page-тести)
-Файли: `apps/web/src/pages/PosPage.test.tsx`
+Depends on: T-05 · Closes: AC-3, AC-10, AC-10a (extra page tests)
+Files: `apps/web/src/pages/PosPage.test.tsx`
 
-Контекст (скопійовано, з джерелом):
-- [review.md#1.1] Page-тест для AC-3: «kl-205» іде в `getProducts({ q: 'kl-205', pageSize: 8 })` і показується лише «Шампунь Kallos»; так само бренд «kallos».
-- [review.md#1.2] AC-10: після помилки пошуку сканер далі додає товар у кошик. AC-10a: відповідь, що прийшла після очищення поля (і після кліку на результат), не показує список знову.
-- Код уже є (`PosPage.tsx`), тож тести закріплюють поведінку і можуть бути зеленими одразу; implementer не потрібен, якщо вони зелені.
+Context (copied, with its source):
+- [review.md#1.1] A page test for AC-3: "kl-205" goes into `getProducts({ q: 'kl-205', pageSize: 8 })` and only "Шампунь Kallos" is shown; the same for the brand "kallos".
+- [review.md#1.2] AC-10: after a search error the scanner still adds a product to the cart. AC-10a: a response that came after clearing the field (and after a click on a result) does not show the list again.
+- The code already exists (`PosPage.tsx`), so the tests fix the behaviour and may be green right away; the implementer is not needed if they are green.
 
-Чек-ліст: мок `api/products`, `api/sales`, `utils/notify`; без змін продакшн-коду.
-Definition of done: нові тести в `PosPage.test.tsx` зелені; `npm test` зелений.
+Checklist: mock `api/products`, `api/sales`, `utils/notify`; no production code changes.
+Definition of done: the new tests in `PosPage.test.tsx` are green; `npm test` is green.
 
 ## Handoff
-6 задач. Порядок: T-01 → T-02 → T-03 → T-04 → T-05 → T-06. Далі: /implement pos-name-search T-01.
+6 tasks. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06. Next: /implement pos-name-search T-01.

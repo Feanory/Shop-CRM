@@ -1,56 +1,56 @@
-# UX-flow: Авторизація «власник / продавець»
+# UX flow: Owner / seller authorization
 
-## Екрани
-| Екран | Де | Компоненти |
+## Screens
+| Screen | Where | Components |
 |---|---|---|
-| Вхід | `src/pages/LoginPage.tsx`; `App.tsx` показує її замість `AppShell`, поки немає `CurrentUser` | новий `LoginForm`: `TextInput` «Логін» (`autoComplete="username"`), `PasswordInput` «Пароль» (`autoComplete="current-password"`), `Button type="submit"` «Увійти» з `loading`; над формою `Alert` з причиною, якщо сесія закінчилась (AC-6). По центру екрана (`Center`, `Paper`, `Title` «Магазин косметики») |
-| Шапка | `App.tsx`, `AppShell.Header` | праворуч новий `UserMenu`: `Menu` з кнопкою-ім'ям (`IconUser`) і пунктами «Змінити пароль» (`IconKey`) і «Вийти» (`IconLogout`) (AC-1, AC-5) |
-| Меню | `App.tsx` | `navItems` фільтрується за роллю: у продавця немає «Прихід», «Ревізія», «Користувачі». Новий пункт «Користувачі» (`IconUsers`) останнім, лише власнику (AC-10) |
-| Зміна свого пароля | `Modal` з `UserMenu` | новий `ChangePasswordForm`: `PasswordInput` «Поточний пароль», «Новий пароль» (опис «щонайменше 8 символів»), «Повторіть новий пароль» (перевірка на клієнті, що збігаються); «Зберегти» (AC-29) |
-| Користувачі | `src/pages/UsersPage.tsx` | `Button` «Додати користувача»; новий `UsersTable` (ім'я, логін, роль `Badge`: «Власник» `grape` / «Продавець» `gray`, статус `Badge`: «Вимкнений» `red`, дія `Menu` по рядку: «Редагувати», «Новий пароль», «Вимкнути»/«Увімкнути», «Видалити»). Для власного рядка «Вимкнути», «Видалити», «Новий пароль» неактивні (AC-21, AC-28) |
-| Додати / редагувати користувача | `Modal` з `UsersPage` | новий `UserForm`: `TextInput` «Ім'я», `TextInput` «Логін» (лише при створенні; опис «латиниця, цифри, . _ -»), `PasswordInput` «Пароль» (лише при створенні), `SegmentedControl` роль «Продавець» / «Власник» (для себе вимкнений). Перевірки полів дублюють сервер (`utils/userForm.ts`) (AC-22…AC-24a) |
-| Новий пароль користувача | `Modal` з `UsersPage` | `UserPasswordForm`: `PasswordInput` «Новий пароль», «Зберегти» (AC-26) |
-| Видалення | `modals.openConfirmModal` або власний `Modal` | «Видалити користувача Іван? Це не можна скасувати.» — «Видалити» (`color="red"`) / «Скасувати» (AC-27) |
-| Товари для продавця | `ProductsTable`, `ProductCard`, `ProductForm`, `ProductPicker`, `StockOperationForm`, `MovementsTable` | новий проп `showCost` (за замовчуванням `true`); продавцю `false`: немає колонки/поля закупівельної ціни і націнки, форма не надсилає `purchasePrice`, у `ProductCard` немає операцій «Прихід» і «Виправити залишок», лише «Списати» (AC-11, AC-12, AC-14) |
-| Звіти для продавця | `ReportsPage`, `SalesReport`, `SalesSummary`, `SalesByDayChart` | продавцю лише вкладка «Продажі»; `showCost=false` прибирає колонки собівартості/прибутку/націнки, картку «Середня націнка» і серію прибутку на графіку (AC-15) |
-| Постачальники для продавця | `SuppliersPage`, `SuppliersTable` | продавцю (`canEdit=false`) немає кнопки «Додати постачальника», рядок не відкриває форму редагування, немає архівування / відновлення; лише перегляд списку |
-| Продажі | `SalesTable`, `SaleCard` | колонка «Продавець» у списку; у шапці картки «Продавець: Олена» або «—»; у кожному поверненні «Провів: Іван» або «—» (AC-17…AC-20) |
+| Login | `src/pages/LoginPage.tsx`; `App.tsx` shows it instead of `AppShell` while there is no `CurrentUser` | new `LoginForm`: `TextInput` "Login" (`autoComplete="username"`), `PasswordInput` "Password" (`autoComplete="current-password"`), `Button type="submit"` "Sign in" with `loading`; above the form an `Alert` with the reason if the session ended (AC-6). In the centre of the screen (`Center`, `Paper`, a `Title` with the store name) |
+| Header | `App.tsx`, `AppShell.Header` | on the right a new `UserMenu`: a `Menu` with a name button (`IconUser`) and the items "Change password" (`IconKey`) and "Log out" (`IconLogout`) (AC-1, AC-5) |
+| Menu | `App.tsx` | `navItems` is filtered by role: a seller has no "Receipts", "Stocktakes", "Users". A new item "Users" (`IconUsers`) is the last one, owner only (AC-10) |
+| Changing your own password | a `Modal` from `UserMenu` | new `ChangePasswordForm`: `PasswordInput` "Current password", "New password" (the description "at least 8 characters"), "Repeat new password" (the client checks that they match); "Save" (AC-29) |
+| Users | `src/pages/UsersPage.tsx` | `Button` "Add user"; new `UsersTable` (name, login, a role `Badge`: "Owner" `grape` / "Seller" `gray`, a status `Badge`: "Disabled" `red`, an actions `Menu` per row: "Edit", "New password", "Disable"/"Enable", "Delete"). For your own row "Disable", "Delete", "New password" are disabled (AC-21, AC-28) |
+| Add / edit a user | a `Modal` from `UsersPage` | new `UserForm`: `TextInput` "Name", `TextInput` "Login" (only when creating; the description "Latin letters, digits, . _ -"), `PasswordInput` "Password" (only when creating), a role `SegmentedControl` "Seller" / "Owner" (disabled for yourself). The field checks repeat the server's (`utils/userForm.ts`) (AC-22…AC-24a) |
+| A user's new password | a `Modal` from `UsersPage` | `UserPasswordForm`: `PasswordInput` "New password", "Save" (AC-26) |
+| Deletion | `modals.openConfirmModal` or our own `Modal` | "Delete the user Ivan? This cannot be undone." — "Delete" (`color="red"`) / "Cancel" (AC-27) |
+| Products for a seller | `ProductsTable`, `ProductCard`, `ProductForm`, `ProductPicker`, `StockOperationForm`, `MovementsTable` | a new prop `showCost` (`true` by default); for a seller `false`: there is no purchase price column/field and no markup, the form does not send `purchasePrice`, `ProductCard` has no operations "Receive" and "Stock count", only "Write off" (AC-11, AC-12, AC-14) |
+| Reports for a seller | `ReportsPage`, `SalesReport`, `SalesSummary`, `SalesByDayChart` | a seller has only the "Sales" tab; `showCost=false` removes the cost/profit/markup columns, the "Average markup" card and the profit series on the chart (AC-15) |
+| Suppliers for a seller | `SuppliersPage`, `SuppliersTable` | a seller (`canEdit=false`) has no "Add supplier" button, a row does not open the edit form, there is no archiving / restoring; only viewing the list |
+| Sales | `SalesTable`, `SaleCard` | a "Seller" column in the list; in the card header "Seller: Olena" or "—"; in every return "Processed by: Ivan" or "—" (AC-17…AC-20) |
 
-Роль береться з нового контексту `CurrentUserContext` (`src/auth/CurrentUserContext.tsx`, хук `useCurrentUser()`); сторінки передають `showCost={user.role === 'OWNER'}` у компоненти, компоненти лишаються презентаційними. API-модулі: новий `src/api/auth.ts` (`login`, `logout`, `getMe`, `changeOwnPassword`), `src/api/users.ts` (`getUsers`, `createUser`, `updateUser`, `setUserPassword`, `deleteUser`).
+The role comes from the new context `CurrentUserContext` (`src/auth/CurrentUserContext.tsx`, the hook `useCurrentUser()`); pages pass `showCost={user.role === 'OWNER'}` to components, components stay presentational. API modules: new `src/api/auth.ts` (`login`, `logout`, `getMe`, `changeOwnPassword`), `src/api/users.ts` (`getUsers`, `createUser`, `updateUser`, `setUserPassword`, `deleteUser`).
 
-`request.ts`: завжди шле `X-Requested-With: crm`; на відповідь `401` з будь-якого запиту, окрім `/auth/login`, `/auth/me` і `/auth/logout`, викликає зареєстрований обробник `onUnauthorized` (його ставить `App`: показати вхід з `Alert` «Сесія закінчилась»), а потім повертає проміс, який ніколи не завершується (ні resolve, ні reject). Так жоден `catch` у сторінках чи `useLoad` не спрацьовує і не показує «Потрібен вхід» поверх сторінки входу, а `AppShell` з цими сторінками вже знято, тож очікування нікому не заважає. Для `/auth/login`, `/auth/me` і `/auth/logout` `401` кидає помилку як зараз. Дії без даних отримують `{ ok: true }`, тож `request.ts` читає JSON як і раніше.
+`request.ts`: always sends `X-Requested-With: crm`; on a `401` response to any request except `/auth/login`, `/auth/me` and `/auth/logout` it calls the registered handler `onUnauthorized` (`App` sets it: show the login with the `Alert` "Session expired…"), and then returns a promise that never settles (neither resolve nor reject). So no `catch` in the pages or in `useLoad` fires and shows "Please sign in" on top of the login page, and the `AppShell` with these pages is already unmounted, so the waiting disturbs nobody. For `/auth/login`, `/auth/me` and `/auth/logout` a `401` throws an error as now. Actions without data get `{ ok: true }`, so `request.ts` reads JSON as before.
 
-«Вийти»: `logout()` викликається, і незалежно від результату (`200` чи `401` для вже простроченої сесії) `App` скидає `CurrentUser` і показує звичайну сторінку входу без `Alert` і без сповіщень (AC-5).
+"Log out": `logout()` is called, and whatever the result is (`200`, or `401` for an already expired session) `App` resets `CurrentUser` and shows the normal login page without an `Alert` and without notifications (AC-5).
 
-## Потік
+## Flow
 ```mermaid
 flowchart TD
-  open[Відкрити CRM] --> me[GET /auth/me]
-  me -->|200| shell[AppShell, Каса]
+  open[Open the CRM] --> me[GET /auth/me]
+  me -->|200| shell[AppShell, Till]
   me -->|401| login[LoginPage]
-  login -->|«Увійти»| post[POST /auth/login]
+  login -->|'Sign in'| post[POST /auth/login]
   post -->|200| shell
-  post -->|401| loginErr[notifyError «Невірний логін або пароль», поле пароля очищається]
-  shell -->|будь-який запит → 401| expired[LoginPage + Alert «Сесія закінчилась, увійдіть знову»]
+  post -->|401| loginErr[notifyError 'Wrong login or password', the password field is cleared]
+  shell -->|any request → 401| expired[LoginPage + Alert 'Session expired, please sign in again']
   expired --> login
-  shell -->|«Вийти»| logout[POST /auth/logout] --> login
-  shell -->|«Змінити пароль»| pwd[ChangePasswordForm] -->|200 ok| pwdOk[notifySuccess «Пароль змінено»]
-  pwd -->|400| pwdErr[notifyError з текстом сервера]
-  shell -->|власник: «Користувачі»| users[UsersPage]
-  users -->|«Додати»| uform[UserForm] -->|201| uok[notifySuccess «Користувача додано», список оновлюється]
-  users -->|«Редагувати»| uedit[UserForm] -->|200| eok[notifySuccess «Зміни збережено»]
-  users -->|«Новий пароль»| upwd[UserPasswordForm] -->|200 ok| pok[notifySuccess «Пароль змінено»]
-  users -->|«Вимкнути» / «Увімкнути»| toggle[PATCH isActive] -->|200| tok[notifySuccess «Користувача вимкнено» / «Користувача увімкнено»]
-  users -->|«Видалити» + підтвердження| del[DELETE] -->|200 ok| dok[notifySuccess «Користувача видалено»]
-  uform & uedit & upwd & toggle & del -->|400 / 409| uerr[notifyError з текстом сервера, форма лишається відкритою]
+  shell -->|'Log out'| logout[POST /auth/logout] --> login
+  shell -->|'Change password'| pwd[ChangePasswordForm] -->|200 ok| pwdOk[notifySuccess 'Password changed']
+  pwd -->|400| pwdErr[notifyError with the server text]
+  shell -->|owner: 'Users'| users[UsersPage]
+  users -->|'Add'| uform[UserForm] -->|201| uok[notifySuccess 'User added', the list reloads]
+  users -->|'Edit'| uedit[UserForm] -->|200| eok[notifySuccess 'Changes saved']
+  users -->|'New password'| upwd[UserPasswordForm] -->|200 ok| pok[notifySuccess 'Password changed']
+  users -->|'Disable' / 'Enable'| toggle[PATCH isActive] -->|200| tok[notifySuccess 'User disabled' / 'User enabled']
+  users -->|'Delete' + confirmation| del[DELETE] -->|200 ok| dok[notifySuccess 'User deleted']
+  uform & uedit & upwd & toggle & del -->|400 / 409| uerr[notifyError with the server text, the form stays open]
 ```
 
-## Стани
-- Завантаження: поки йде `GET /auth/me` при старті — `LoadingOverlay` на весь екран (без мигання сторінки входу); список користувачів — `LoadingOverlay` над таблицею; кнопки форм — `loading`.
-- Порожньо: список користувачів ніколи не порожній (є щонайменше поточний власник).
-- Помилка: `notifyError(<message сервера>)` — «Невірний логін або пароль», «Поточний пароль невірний», «Логін уже зайнятий», «Ім'я вже зайняте», «Не можна вимкнути, видалити чи понизити себе», «Користувач має продажі або повернення, вимкніть його замість видалення». Закінчена сесія — не сповіщення, а `Alert` на сторінці входу. `403 «Недостатньо прав»` в інтерфейсі не очікується (усе заборонене приховане); якщо станеться — звичайний `notifyError`.
-- Успіх: `notifySuccess` — «Пароль змінено», «Користувача додано», «Зміни збережено», «Користувача вимкнено», «Користувача увімкнено», «Користувача видалено». Після входу і виходу сповіщень немає.
-- Незбережений кошик каси при закінченні сесії не зберігається (spec, AC-6).
+## States
+- Loading: while `GET /auth/me` runs at startup — a full-screen `LoadingOverlay` (the login page does not flash); the user list — a `LoadingOverlay` over the table; form buttons — `loading`.
+- Empty: the user list is never empty (there is at least the current owner).
+- Error: `notifyError(<server message>)` — "Wrong login or password", "Current password is wrong", "This login is already taken", "This name is already taken", "You cannot deactivate, delete or demote yourself", "The user has sales or returns; deactivate them instead of deleting". An ended session is not a notification but an `Alert` on the login page. `403 "Not enough rights"` is not expected in the interface (everything forbidden is hidden); if it happens — a normal `notifyError`.
+- Success: `notifySuccess` — "Password changed", "User added", "Changes saved", "User disabled", "User enabled", "User deleted". There are no notifications after login and logout.
+- An unsaved till cart is not kept when the session ends (spec, AC-6).
 
 ## Handoff
-6 нових компонентів (`LoginForm`, `UserMenu`, `ChangePasswordForm`, `UsersTable`, `UserForm`, `UserPasswordForm`), 2 нові сторінки (`LoginPage`, `UsersPage`), проп `showCost` у 9 наявних компонентах, `canEdit` у `SuppliersTable`. Далі: /tasks owner-seller-auth.
+6 new components (`LoginForm`, `UserMenu`, `ChangePasswordForm`, `UsersTable`, `UserForm`, `UserPasswordForm`), 2 new pages (`LoginPage`, `UsersPage`), the prop `showCost` in 9 existing components, `canEdit` in `SuppliersTable`. Next: /tasks owner-seller-auth.

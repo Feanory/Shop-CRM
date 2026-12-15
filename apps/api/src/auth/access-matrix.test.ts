@@ -19,7 +19,7 @@ import {
   type SellerForbidsOptions,
 } from './auth.decorators.js';
 
-// Copy of contracts.md "Матриця доступу продавця до наявних роутів".
+// Copy of contracts.md "Seller access matrix for existing routes".
 // seller: 'allowed' = no Roles; 'owner' = Roles('OWNER') on handler or class.
 interface Row {
   route: string;

@@ -1,22 +1,22 @@
-# Triage: Повернення товару
+# Triage: Sale returns
 
-Дата: 2026-11-30 · Гілка: `feature/sale-returns`
+Date: 2026-11-30 · Branch: `feature/sale-returns`
 
-## Задача
-Покупець повертає весь чек або частину позицій із проведеного продажу. Товар повертається на склад із записом `StockMovement` типу `RETURN`. Сума повернення враховує знижки рядка, повернути більше, ніж продано, не можна. Повернення робиться з картки продажу, звіти його враховують.
+## Task
+A customer returns a whole sale or some of its lines. The product goes back to stock with a `StockMovement` of type `RETURN`. The refund takes the line discounts into account, and it is not possible to return more than was sold. A return is made from the sale card, and the reports take it into account.
 
-## Що зачіпає (від scout)
-- `apps/api/prisma/schema.prisma:200` `Sale`, `:219` `SaleItem` (`discount :231` уже включає частку знижки на чек), `:39` `MovementType` (`RETURN` уже є), `:47` `StockMovement`. Моделі повернення і обліку повернутої кількості немає.
-- `apps/api/src/sales/sales.service.ts:53` `saveSale()`: зразок транзакції (списання `:94`, рух `:103`). `sales.controller.ts`: є `POST/GET /api/sales`, `GET /api/sales/:id`, роуту повернення немає.
-- `apps/api/src/sales/fiscal.service.ts:24`: лише `fiscalize()`, повернення через ПРРО немає.
-- `apps/api/src/reports/reports.service.ts:47` `summary()`, `:86` `salesByDay()`, `:111` `salesByGroup()`, `:181` `deadStock()`: виручка і прибуток з `Sale`/`SaleItem`, повернення ніде не віднімаються. MCP `sales_summary` бере дані з `/reports/summary`, тож виправиться разом зі звітом.
-- Web: списку продажів і картки продажу немає (`apps/web/src/api/sales.ts` має лише `createSale`). Підпис `RETURN` → «Повернення» вже є в `utils/movementType.ts:13`.
-- `packages/shared/src/index.ts:101` `Sale`: типів позицій чека і повернення немає.
+## What it touches (from scout)
+- `apps/api/prisma/schema.prisma:200` `Sale`, `:219` `SaleItem` (`discount :231` already includes the share of the receipt discount), `:39` `MovementType` (`RETURN` already exists), `:47` `StockMovement`. There is no return model and no record of the returned quantity.
+- `apps/api/src/sales/sales.service.ts:53` `saveSale()`: a sample transaction (stock decrease `:94`, movement `:103`). `sales.controller.ts`: there are `POST/GET /api/sales`, `GET /api/sales/:id`, no return route.
+- `apps/api/src/sales/fiscal.service.ts:24`: only `fiscalize()`, no return through the PRRO.
+- `apps/api/src/reports/reports.service.ts:47` `summary()`, `:86` `salesByDay()`, `:111` `salesByGroup()`, `:181` `deadStock()`: revenue and profit come from `Sale`/`SaleItem`, returns are not subtracted anywhere. The MCP tool `sales_summary` takes its data from `/reports/summary`, so it will be fixed together with the report.
+- Web: there is no sales list and no sale card (`apps/web/src/api/sales.ts` has only `createSale`). The label `RETURN` → "Return" is already in `utils/movementType.ts:13`.
+- `packages/shared/src/index.ts:101` `Sale`: there are no types for sale lines and returns.
 
-## Шлях: hard
-Причина: перше ж правило. Потрібна нова міграція (облік повернень і повернутої кількості), змінюється розрахунок грошей (сума повернення, виручка і прибуток у звітах), зачіпаються рухи залишків (`RETURN`) і ПРРО (чек повернення).
+## Path: hard
+Reason: the very first rule. A new migration is needed (recording returns and the returned quantity), the money calculation changes (refund, revenue and profit in the reports), and stock movements (`RETURN`) and the PRRO (a return receipt) are touched.
 
-Обсяг більший, ніж здається з опису: спершу потрібен екран списку продажів і картки продажу, бо повертати поки нема звідки.
+The scope is larger than it looks from the description: a sales list screen and a sale card are needed first, because there is nowhere to start a return from.
 
 ## Handoff
-Далі: /spec sale-returns. Питання для інтерв'ю: повернення в межах якого терміну; гроші тим самим способом оплати чи готівкою; чи потрібен фіскальний чек повернення зараз, чи статус `PENDING` до появи Checkbox; хто може робити повернення (до авторизації — будь-хто).
+Next: /spec sale-returns. Questions for the interview: how long after the sale a return is allowed; money by the same payment method or in cash; whether a fiscal return receipt is needed now, or a `PENDING` status until Checkbox arrives; who can make a return (anyone, until there is authorization).

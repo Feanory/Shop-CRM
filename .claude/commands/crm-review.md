@@ -24,6 +24,6 @@ Every acceptance criterion has code and a test, and the latest iteration says `a
 ## Handoff
 ```
 ## Handoff
-Ітерація N: approve | changes requested (відкритих зауважень: N).
-Далі: /crm-ship $ARGUMENTS | /implement $ARGUMENTS T-xx
+Iteration N: approve | changes requested (open findings: N).
+Next: /crm-ship $ARGUMENTS | /implement $ARGUMENTS T-xx
 ```

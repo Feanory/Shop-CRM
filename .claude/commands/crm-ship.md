@@ -37,5 +37,5 @@ CI is green on the PR and the feature was checked by hand.
 ## Handoff
 ```
 ## Handoff
-PR: <url>. Після злиття: перевірити, що CI на main зелений і Coolify перезібрав контейнери.
+PR: <url>. After the merge: check that CI on main is green and Coolify recreated the containers.
 ```

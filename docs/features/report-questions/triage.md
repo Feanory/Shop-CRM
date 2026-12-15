@@ -1,25 +1,25 @@
-# Triage: Питання до звітів
+# Triage: Report questions
 
-Дата: 2026-12-03 · Гілка: `feature/report-questions`
+Date: 2026-12-03 · Branch: `feature/report-questions`
 
-## Задача
-Власник пише питання звичайною мовою («що замовити на наступний тиждень?»), а CRM відповідає через Claude API на основі продажів, залишків і звітів. Лише читання: AI нічого не змінює в БД.
+## Task
+The owner types a question in plain language ("what should I order for next week?"), and the CRM answers through the Claude API based on sales, stock and reports. Read only: AI changes nothing in the DB.
 
-## Що зачіпає (від scout)
-- **Звіти:** `apps/api/src/reports/reports.service.ts` — готові методи, які може викликати модель: `lowStock` :37, `summary` :49, `salesByGroup` :151, `stockValue` :187, `deadStock` :238.
-- **Чого бракує для «що замовити»:** продажів по кожному товару за період (`summary` віддає лише топ-10) і останнього приходу по товару (дата, постачальник, ціна). Дані в БД є (`SaleItem`, `ReceiptItem`), потрібні нові запити.
-- **Веб:** нова вкладка в `apps/web/src/pages/ReportsPage.tsx`, поруч з іншими вкладками лише для власника.
-- **Claude API:** це буде перший вихідний HTTP-запит в API (`fiscal.service.ts` — заглушка). Потрібні ключ в оточенні, тайм-аут і зрозуміла помилка, коли ключа немає або сервіс недоступний.
-- **Час відповіді:** `apps/web/src/api/request.ts` не має тайм-ауту, nginx чекає 120 с. Стримінгу в проєкті немає.
-- **Витрати:** обмеження кількості запитів в API немає.
-- **Приватність:** звіти не містять даних клієнтів, а відповіді `GET /sales` містять телефон. Моделі давати лише звіти й товари. Собівартість і прибуток підуть на сервери Anthropic.
-- **MCP:** `apps/mcp/src/server.ts:12-41` має три схожі інструменти, але ходить через REST і описує їх на zod, якого в API немає. Напряму не перевикористати.
+## What it touches (from scout)
+- **Reports:** `apps/api/src/reports/reports.service.ts` — ready methods the model can call: `lowStock` :37, `summary` :49, `salesByGroup` :151, `stockValue` :187, `deadStock` :238.
+- **What is missing for "what to order":** sales per product for a period (`summary` returns only the top 10) and the last receipt of a product (date, supplier, price). The data is in the DB (`SaleItem`, `ReceiptItem`), new queries are needed.
+- **Web:** a new tab in `apps/web/src/pages/ReportsPage.tsx`, next to the other owner-only tabs.
+- **Claude API:** this will be the first outgoing HTTP request in the API (`fiscal.service.ts` is a stub). It needs a key in the environment, a timeout and a clear error when there is no key or the service is unavailable.
+- **Response time:** `apps/web/src/api/request.ts` has no timeout, nginx waits 120 s. There is no streaming in the project.
+- **Cost:** the API has no rate limit.
+- **Privacy:** reports contain no customer data, but `GET /sales` responses contain the phone. Give the model only reports and products. Cost and profit would go to Anthropic's servers.
+- **MCP:** `apps/mcp/src/server.ts:12-41` has three similar tools, but it goes through REST and describes them with zod, which the API does not have. It cannot be reused directly.
 
-## Шлях: hard
-Причина: додає зовнішню інтеграцію (Claude API). Міграція потрібна, лише якщо зберігати історію питань; це вирішить /spec.
+## Path: hard
+Reason: it adds an external integration (Claude API). A migration is needed only if the question history is stored; /spec will decide that.
 
-Оновлено під час /spec (2026-12-03): власник обрав Google Gemini (безкоштовний рівень) замість Claude API. Шлях лишається hard: це теж зовнішня інтеграція. Собівартість і прибуток у Google не передаються, історія не зберігається, міграції немає.
+Updated during /spec (2026-12-03): the owner chose Google Gemini (the free tier) instead of the Claude API. The path stays hard: it is an external integration too. Cost and profit are not sent to Google, the history is not stored, there is no migration.
 
 ## Handoff
-Далі: /spec report-questions. Питання для інтерв'ю: вільні питання чи лише готові кнопки на кшталт «Що замовити»; як рахувати кількість до замовлення (за який період продажі, на скільки днів запас); чи зберігати історію; місячний ліміт витрат; чи можна надсилати собівартість і прибуток.
-`docs/architecture-map.md` відстає: після `4ecfb0d` було 11 комітів у `apps/`, маршрути й модулі не додавалися.
+Next: /spec report-questions. Questions for the interview: free questions or only ready buttons like "What to order"; how to calculate the quantity to order (sales for which period, stock for how many days); whether to store the history; a monthly cost limit; whether cost and profit may be sent.
+`docs/architecture-map.md` is stale: there were 11 commits in `apps/` after `4ecfb0d`, no routes or modules were added.

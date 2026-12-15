@@ -27,17 +27,17 @@ If `review.md` already has iterations, start with the previous findings: for eac
 Append a new section to `docs/features/<slug>/review.md` (create the file from `docs/features/_template/review.md` if missing). Write nothing else on disk.
 
 ```
-## Ітерація N (<date>, <short sha>)
-| Критерій | Код | Тест | Статус |
+## Iteration N (<date>, <short sha>)
+| Criterion | Code | Test | Status |
 |---|---|---|---|
-| AC-1 | apps/api/src/sales/returns.service.ts:42 | apps/api/src/sales/returns.int.test.ts:18 | ок |
-## Попередні зауваження
+| AC-1 | apps/api/src/sales/returns.service.ts:42 | apps/api/src/sales/returns.int.test.ts:18 | ok |
+## Previous findings
 - [1.2] fixed: <evidence>
-## Нові зауваження
+## New findings
 1. [blocker|major|minor] <file:line> <problem>. Fix: <one sentence>.
-## Перевірки
+## Checks
 npm run typecheck: ok · npm test: N passed · npm run test:int -w api: N passed
-## Вердикт: approve | changes requested
+## Verdict: approve | changes requested
 ```
 
 `approve` only when every criterion has code and a test, all checks are green, and no blocker or major finding is open. Return the verdict and the count of open findings to the caller.

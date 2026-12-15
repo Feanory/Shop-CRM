@@ -1,10 +1,10 @@
-# Контракти: Повернення товару
+# Contracts: Sale returns
 
-Рішення про модель даних і облік — у [ADR 0002](../../adr/0002-sale-returns.md). Повідомлення про помилки, які бачить користувач, сервер віддає українською (їх показує `notifyError`).
+The decisions about the data model and accounting are in [ADR 0002](../../adr/0002-sale-returns.md). The server returns the error messages that a user sees in Ukrainian (`notifyError` shows them); they are quoted here in English.
 
-## Схема БД (Prisma)
+## DB schema (Prisma)
 
-### Нові моделі
+### New models
 ```prisma
 /// One return of goods from a POS sale. Money is refunded the way the sale was paid.
 model SaleReturn {
@@ -42,23 +42,23 @@ model SaleReturnItem {
 }
 ```
 
-### Зміни в наявних моделях
-- `SaleItem.returnedQuantity Int @default(0)` — скільки штук позиції вже повернено. Завжди `0 ≤ returnedQuantity ≤ quantity`. Є також `CHECK`-обмеження в міграції (AC-10, AC-14).
-- `SaleItem.returnItems SaleReturnItem[]`, `Sale.returns SaleReturn[]` — зворотні зв'язки.
-- `StockMovement.returnId Int?` + зв'язок `saleReturn SaleReturn?`. Рух повернення має `type = RETURN`, `quantity = +q`, `saleId` (посилання на чек, AC-4), `returnId`, `unitCost` = `SaleItem.unitCost`, `note` = коментар повернення (AC-18).
+### Changes in existing models
+- `SaleItem.returnedQuantity Int @default(0)` — how many pieces of the line were already returned. Always `0 ≤ returnedQuantity ≤ quantity`. There is also a `CHECK` constraint in the migration (AC-10, AC-14).
+- `SaleItem.returnItems SaleReturnItem[]`, `Sale.returns SaleReturn[]` — back relations.
+- `StockMovement.returnId Int?` + the relation `saleReturn SaleReturn?`. A return movement has `type = RETURN`, `quantity = +q`, `saleId` (the link to the sale, AC-4), `returnId`, `unitCost` = `SaleItem.unitCost`, `note` = the return comment (AC-18).
 
-### Міграція `<timestamp>_sale_returns`
-- Створює таблиці `SaleReturn`, `SaleReturnItem` з індексами.
-- Додає `SaleItem.returnedQuantity` (наявні рядки отримують `0`) і `CHECK ("returnedQuantity" >= 0 AND "returnedQuantity" <= quantity)`.
-- Додає `StockMovement.returnId` (наявні рядки — `NULL`) з індексом і зовнішнім ключем.
-- Наявні дані не змінюються. Відкат: видалити дві таблиці та дві колонки.
+### Migration `<timestamp>_sale_returns`
+- Creates the tables `SaleReturn`, `SaleReturnItem` with indexes.
+- Adds `SaleItem.returnedQuantity` (existing rows get `0`) and `CHECK ("returnedQuantity" >= 0 AND "returnedQuantity" <= quantity)`.
+- Adds `StockMovement.returnId` (existing rows get `NULL`) with an index and a foreign key.
+- Existing data does not change. Rollback: drop two tables and two columns.
 
 ## API
 
 ### `GET /api/sales?date=YYYY-MM-DD` (AC-1, AC-13)
-Усі чеки одного дня магазину (Europe/Kyiv), новіші зверху, без обмеження кількості. Без `date` повертає сьогоднішні. Параметри `from`/`to` прибираються: їх ніхто не використовує.
+All sales of one store day (Europe/Kyiv), newest first, without a limit on the number. Without `date` it returns today's. The parameters `from`/`to` are removed: nobody uses them.
 
-Відповідь `200`: `SaleListItem[]`
+Response `200`: `SaleListItem[]`
 ```json
 [
   {
@@ -71,11 +71,11 @@ model SaleReturnItem {
   }
 ]
 ```
-`returnStatus`: `NONE` — нічого не повернено; `PARTIAL` — частину; `FULL` — усі штуки всіх позицій.
-Помилки: `400` «Дата має бути у форматі РРРР-ММ-ДД».
+`returnStatus`: `NONE` — nothing is returned; `PARTIAL` — a part; `FULL` — all pieces of all lines.
+Errors: `400` "Date must be in YYYY-MM-DD format".
 
 ### `GET /api/sales/:id` (AC-2, AC-3, AC-10, AC-13, AC-15)
-Відповідь `200`: `SaleDetail`
+Response `200`: `SaleDetail`
 ```json
 {
   "id": 101,
@@ -118,47 +118,47 @@ model SaleReturnItem {
   ]
 }
 ```
-- `amount` позиції = `price × quantity − discount` (сума позиції S).
-- `returnable` = `source = POS` і `returnStatus ≠ FULL`. Веб показує кнопку «Повернення» лише коли воно `true` (AC-13, AC-15).
-- `returns` — від старіших до новіших.
+- a line's `amount` = `price × quantity − discount` (the line sum S).
+- `returnable` = `source = POS` and `returnStatus ≠ FULL`. The web shows the "Return" button only when it is `true` (AC-13, AC-15).
+- `returns` — from older to newer.
 
-Помилки: `404` «Чек №999 не знайдено» (AC-2); `400` на нечисловий id (стандартний `ParseIntPipe`).
+Errors: `404` "Sale #999 not found" (AC-2); `400` for a non-numeric id (the standard `ParseIntPipe`).
 
 ### `POST /api/sales/:id/returns` (AC-4 – AC-20)
-Запит: `CreateSaleReturnRequest`
+Request: `CreateSaleReturnRequest`
 ```json
 { "items": [{ "saleItemId": 501, "quantity": 1 }], "comment": "Алергія" }
 ```
-Кроки сервера:
-1. Перевірити запит. DTO лише пропускає поля (`@Allow()` на `items` і `comment`, щоб `whitelist` їх не відкинув). Перевірки форми запиту (рядки 1–4 таблиці нижче) робить чиста функція `apps/api/src/sales/return-request.ts` ще до звернення до БД. Вона кидає `BadRequestException` з **одним** рядком-повідомленням. Глобальний `ValidationPipe` не чіпаємо: на іншу помилку він віддав би масив повідомлень. Додаткові випадки, яких немає у spec, теж отримують українські тексти:
-   - `saleItemId` не ціле → «Позиція не з цього чека»;
-   - `comment` не рядок → «Коментар — до 500 символів».
-   Нечисловий `:id` лишається стандартною помилкою `ParseIntPipe`: веб такого не надсилає.
-2. В одній транзакції заблокувати позиції чека (`SELECT ... FOR UPDATE`), перевірити залишки, порахувати суми, створити `SaleReturn` і `SaleReturnItem`, збільшити `returnedQuantity`, `Product.stock` і записати рухи `RETURN`.
-3. Після коміту — фіскалізація новим методом `FiscalService.fiscalizeReturn({ id })`. Він повертає той самий `FiscalResult`: без `CHECKBOX_LICENSE_KEY` — `SKIPPED`, а виняток означає `FAILED` (AC-19, AC-20).
+Server steps:
+1. Validate the request. The DTO only lets the fields through (`@Allow()` on `items` and `comment`, so that `whitelist` does not drop them). The request shape checks (rows 1–4 of the table below) are done by the pure function `apps/api/src/sales/return-request.ts` before any DB access. It throws a `BadRequestException` with **one** message string. The global `ValidationPipe` is not touched: for another error it would return an array of messages. Extra cases that are not in the spec also get user-facing texts:
+   - `saleItemId` is not an integer → "This line is not from this sale";
+   - `comment` is not a string → "Comment: up to 500 characters".
+   A non-numeric `:id` stays a standard `ParseIntPipe` error: the web does not send such a request.
+2. In one transaction lock the sale lines (`SELECT ... FOR UPDATE`), check what is left, calculate the sums, create `SaleReturn` and `SaleReturnItem`, increase `returnedQuantity` and `Product.stock`, and write the `RETURN` movements.
+3. After the commit — fiscalization with the new method `FiscalService.fiscalizeReturn({ id })`. It returns the same `FiscalResult`: `SKIPPED` without `CHECKBOX_LICENSE_KEY`, and an exception means `FAILED` (AC-19, AC-20).
 
-Сума позиції повернення (AC-5, AC-6, AC-8): `round(S × (r + q) / n) − round(S × r / n)`, де r — `returnedQuantity` до цього повернення. Округлення до копійки, половина вгору, лише `Decimal`. Помічник `apps/api/src/sales/return-amount.ts`.
+The sum of a return line (AC-5, AC-6, AC-8): `round(S × (r + q) / n) − round(S × r / n)`, where r is `returnedQuantity` before this return. Rounding to a kopeck, half up, only `Decimal`. The helper is `apps/api/src/sales/return-amount.ts`.
 
-Відповідь `201`: `SaleReturn`, той самий формат, що й елемент `returns` у картці. Збій ПРРО не дає помилки: відповідь `201` з `fiscalStatus: "FAILED"` (AC-20). Без Checkbox — `"SKIPPED"` (AC-19).
+Response `201`: `SaleReturn`, the same format as an element of `returns` in the card. A PRRO failure gives no error: the response is `201` with `fiscalStatus: "FAILED"` (AC-20). Without Checkbox — `"SKIPPED"` (AC-19).
 
-Позначення: q — кількість у запиті; n — `SaleItem.quantity` (продано); r — `SaleItem.returnedQuantity` (повернено раніше, після `FOR UPDATE`). Перевірки йдуть згори вниз, повертається перша, що не пройшла. Рядки 1–4 — етап 1 (форма запиту, без БД). Рядки 5–9 — етап 2 (у транзакції: чек, його позиції, залишки після `FOR UPDATE`). Тож порожній запит до імпортованого або неіснуючого чека отримає «Виберіть хоча б одну позицію».
+Notation: q — the quantity in the request; n — `SaleItem.quantity` (sold); r — `SaleItem.returnedQuantity` (returned before, after `FOR UPDATE`). The checks go from top to bottom, the first one that fails is returned. Rows 1–4 are stage 1 (the request shape, without the DB). Rows 5–9 are stage 2 (in the transaction: the sale, its lines, what is left after `FOR UPDATE`). So an empty request for an imported or non-existent sale gets "Choose at least one line".
 
-| # | Статус | Повідомлення | Коли | AC |
+| # | Status | Message | When | AC |
 |---|---|---|---|---|
-| 1 | `400` | «Виберіть хоча б одну позицію» | `items` порожній або відсутній | AC-11 |
-| 2 | `400` | «Кількість має бути цілим числом від 1» | `quantity` не ціле або < 1 | AC-12 |
-| 3 | `400` | «Позиція повторюється» | один `saleItemId` двічі | AC-12 |
-| 4 | `400` | «Коментар — до 500 символів» | `comment` довший | AC-18 |
-| 5 | `404` | «Чек №N не знайдено» | немає такого чека | AC-2 |
-| 6 | `400` | «Повернення можливе лише для чеків каси» | `source` ≠ `POS` | AC-15 |
-| 7 | `400` | «Позиція не з цього чека» | `saleItemId` не належить чеку | AC-12 |
-| 8 | `409` | «Товар "X" уже повернено повністю» | n − r = 0 | AC-10, AC-14 |
-| 9 | `409` | «Можна повернути не більше N шт. товару "X"» (N = n − r) | q > n − r > 0 | AC-10 |
+| 1 | `400` | "Choose at least one line" | `items` is empty or missing | AC-11 |
+| 2 | `400` | "Quantity must be a whole number from 1" | `quantity` is not an integer or < 1 | AC-12 |
+| 3 | `400` | "This line is repeated" | one `saleItemId` twice | AC-12 |
+| 4 | `400` | "Comment: up to 500 characters" | `comment` is longer | AC-18 |
+| 5 | `404` | "Sale #N not found" | there is no such sale | AC-2 |
+| 6 | `400` | "Only till sales can be returned" | `source` ≠ `POS` | AC-15 |
+| 7 | `400` | "This line is not from this sale" | `saleItemId` does not belong to the sale | AC-12 |
+| 8 | `409` | '"X" has already been fully returned' | n − r = 0 | AC-10, AC-14 |
+| 9 | `409` | 'You can return at most N pcs of "X"' (N = n − r) | q > n − r > 0 | AC-10 |
 
-Будь-яка помилка — нічого не записано. Статус фіскалізації чека, архівний товар і нульова сума не заважають (AC-8, AC-16, AC-17).
+On any error nothing is written. The fiscal status of the sale, an archived product and a zero sum are not obstacles (AC-8, AC-16, AC-17).
 
 ### `GET /api/reports/summary` (AC-23, AC-24)
-Нове поле `returns`, змінений зміст `revenue` і `topProducts`. Повернення рахуються за `SaleReturn.createdAt` у межах періоду.
+A new field `returns`, a changed meaning of `revenue` and `topProducts`. Returns count by `SaleReturn.createdAt` within the period.
 ```json
 {
   "from": "...", "to": "...",
@@ -168,43 +168,43 @@ model SaleReturnItem {
   "topProducts": [{ "productId": 7, "name": "Крем", "quantity": 1 }]
 }
 ```
-- `revenue` = Σ `Sale.total` за період − Σ `SaleReturn.total` за період. Тепер завжди рядок, раніше бувало число `0`.
-- `returns` = Σ `SaleReturn.total` за період, рядок.
-- `receipts` — лише продажі.
-- `topProducts.quantity` = продано за період − повернено за період. Рядки з результатом ≤ 0 відкидаються, далі топ-10.
+- `revenue` = Σ `Sale.total` for the period − Σ `SaleReturn.total` for the period. Now always a string; it could be the number `0` before.
+- `returns` = Σ `SaleReturn.total` for the period, a string.
+- `receipts` — sales only.
+- `topProducts.quantity` = sold in the period − returned in the period. Rows with a result ≤ 0 are dropped, then the top 10.
 
 ### `GET /api/reports/sales-by-day` (AC-21)
-Ті самі колонки. Кожен день = продажі дня + повернення дня:
-- `receipts` — лише продажі;
-- `discount` — лише продажі;
+The same columns. Each day = the day's sales + the day's returns:
+- `receipts` — sales only;
+- `discount` — sales only;
 - `revenue` −= Σ `SaleReturn.total`;
 - `cost` −= Σ `SaleReturnItem.unitCost × quantity`;
 - `profit` = `revenue − cost`.
 
-День, у якому були лише повернення, теж з'являється (`receipts: 0`, `discount: "0.00"`).
+A day with only returns appears too (`receipts: 0`, `discount: "0.00"`).
 
 ### `GET /api/reports/sales-by-group` (AC-22)
-Ті самі колонки. Рядки повернень додаються до групи свого товару:
+The same columns. Return rows are added to the group of their product:
 - `quantity` −= q;
-- `discount` не змінюється;
+- `discount` does not change;
 - `revenue` −= `amount`;
 - `cost` −= `unitCost × q`.
 
-Від'ємні значення показуються як є.
+Negative values are shown as is.
 
 ### `GET /api/reports/movements` (AC-4, AC-18)
-API не змінюється: рух уже віддає `saleId` і `note`. Змінюється веб:
-- тип `MovementWithProduct` (`apps/web/src/types/reports.ts`) отримує `saleId: number | null`;
-- `MovementsTable` у колонці «Коментар» показує «Чек №101» перед текстом `note`, коли є `saleId` (і для продажів, і для повернень);
-- у `MovementRow` додається `saleId?`.
+The API does not change: a movement already returns `saleId` and `note`. The web changes:
+- the type `MovementWithProduct` (`apps/web/src/types/reports.ts`) gets `saleId: number | null`;
+- `MovementsTable` shows "Sale #101" in the "Comment" column before the `note` text when there is a `saleId` (for both sales and returns);
+- `MovementRow` gets `saleId?`.
 
-### Без змін
-`GET /api/reports/discounts`, `GET /api/reports/dead-stock` — поза скоупом.
+### Unchanged
+`GET /api/reports/discounts`, `GET /api/reports/dead-stock` — out of scope.
 
 ### MCP
-`sales_summary` нічого не рахує сам, бере `/reports/summary` (AC-24). Змінюється лише опис: «Net revenue (after returns), returns total, receipt count and top products for a period…».
+`sales_summary` calculates nothing itself, it takes `/reports/summary` (AC-24). Only the description changes: "Net revenue (after returns), returns total, receipt count and top products for a period…".
 
-## Спільні типи (`packages/shared`)
+## Shared types (`packages/shared`)
 ```ts
 export type SaleSource = 'POS' | 'HOROSHOP' | 'IMPORT';
 export type ReturnStatus = 'NONE' | 'PARTIAL' | 'FULL';
@@ -241,21 +241,21 @@ export interface CreateSaleReturnRequest {
   comment?: string;
 }
 ```
-- `StockMovement` (наявний тип) отримує `returnId: number | null`.
-- Тип `Summary` у вебі (`apps/web/src/types/reports.ts`) отримує `returns: string`, а `revenue` стає `string`.
+- `StockMovement` (an existing type) gets `returnId: number | null`.
+- The `Summary` type in the web (`apps/web/src/types/reports.ts`) gets `returns: string`, and `revenue` becomes `string`.
 
-## Покриття критеріїв
-| AC | Де |
+## Criteria coverage
+| AC | Where |
 |---|---|
 | 1, 13 | `GET /api/sales?date`, `returnStatus` |
 | 2, 3 | `GET /api/sales/:id` |
-| 4–12, 14–18 | `POST /api/sales/:id/returns`, `return-request.ts`, `return-amount.ts`, `SaleItem.returnedQuantity` + `FOR UPDATE`, `StockMovement.returnId/note`; журнал рухів показує «Чек №N» (AC-4) |
-| 19, 20 | фіскалізація повернення після коміту, `SaleReturn.fiscalStatus` |
+| 4–12, 14–18 | `POST /api/sales/:id/returns`, `return-request.ts`, `return-amount.ts`, `SaleItem.returnedQuantity` + `FOR UPDATE`, `StockMovement.returnId/note`; the movement log shows "Sale #N" (AC-4) |
+| 19, 20 | fiscalization of a return after the commit, `SaleReturn.fiscalStatus` |
 | 21 | `sales-by-day` |
 | 22 | `sales-by-group` |
 | 23 | `summary.returns`, `revenue`, `topProducts` |
-| 24 | MCP `sales_summary` через `summary` |
-| 9, 10, 11, 13, 15, 18 (UI-частина) | [ux-flow.md](ux-flow.md) |
+| 24 | MCP `sales_summary` through `summary` |
+| 9, 10, 11, 13, 15, 18 (the UI part) | [ux-flow.md](ux-flow.md) |
 
 ## Handoff
-3 ендпоінти продажів (1 новий, 2 змінені), 3 змінені звіти, міграція `sale_returns`, ADR 0002. Далі: `/tasks sale-returns` після затвердження.
+3 sales endpoints (1 new, 2 changed), 3 changed reports, the migration `sale_returns`, ADR 0002. Next: `/tasks sale-returns` after approval.

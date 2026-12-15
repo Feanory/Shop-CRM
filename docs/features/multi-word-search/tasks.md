@@ -1,22 +1,22 @@
-# Задачі: Пошук товарів зі словами в будь-якому порядку
+# Tasks: Product search with words in any order
 
 ### [x] T-01 Match every query word in any order
-Залежить від: — · Закриває: AC-1, AC-2, AC-3
-Файли: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
-Контекст (з triage.md):
-- AC-1. Дано товар з назвою «A Thousand Wishes sanitizer». Коли шукають «sanitizer a thousand WISHES». Тоді фільтр вимагає кожне слово (`sanitizer`, `a`, `thousand`, `wishes`): `AND` з окремим `OR` на кожне слово по name, brand, sku (`contains`, `mode: 'insensitive'`), barcode (точний збіг слова) і scentNotes (`has` слова в нижньому регістрі). Порядок слів у запиті на результат не впливає.
-- AC-2. Дано запит з одного слова або штрихкоду «4820000000017» з пробілами навколо. Коли шукають. Тоді поведінка як раніше: одне `OR` по тих самих полях для обрізаного слова; повторні пробіли між словами не дають порожніх слів.
-- AC-3. Дано запит лише з пробілів. Коли шукають. Тоді текстової умови немає (як зараз).
-Чек-ліст: чиста функція, без змін контракту `GET /products`; тести — unit на форму `where` у `product-search.test.ts`.
-Definition of done: unit-тести AC-1..AC-3 у `product-search.test.ts` зелені; typecheck і `npm test` зелені.
+Depends on: — · Closes: AC-1, AC-2, AC-3
+Files: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
+Context (from triage.md):
+- AC-1. Given a product named "A Thousand Wishes sanitizer". When searching for "sanitizer a thousand WISHES". Then the filter requires every word (`sanitizer`, `a`, `thousand`, `wishes`): an `AND` with a separate `OR` per word over name, brand, sku (`contains`, `mode: 'insensitive'`), barcode (exact match of the word) and scentNotes (`has` with the word in lower case). The order of words in the query does not affect the result.
+- AC-2. Given a query of one word or the barcode "4820000000017" with spaces around it. When searching. Then it works as before: one `OR` over the same fields for the trimmed word; repeated spaces between words do not produce empty words.
+- AC-3. Given a query of spaces only. When searching. Then there is no text condition (as now).
+Checklist: a pure function, no change to the `GET /products` contract; tests — unit, on the shape of `where` in `product-search.test.ts`.
+Definition of done: unit tests for AC-1..AC-3 in `product-search.test.ts` are green; typecheck and `npm test` are green.
 
 ### [x] T-02 (review 1.1) Match a multi-word scent note by the whole query
-Залежить від: T-01 · Закриває: AC-4
-Файли: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
-Контекст (з review.md, ітерація 1, зауваження 1):
-- AC-4. Дано товар з нотою аромату «white tea» (у назві, бренді й артикулі цих слів немає). Коли шукають «White  Tea». Тоді товар знаходиться: для запиту з 2+ слів текстова умова — `OR` з двох варіантів: `{ AND: [OR_слово1, OR_слово2, ...] }` (як у T-01) або `{ scentNotes: { has: 'white tea' } }` (весь обрізаний запит у нижньому регістрі, повторні пробіли зведені до одного).
-- Запит з одного слова не змінюється (AC-2).
-Чек-ліст: чиста функція, без змін контракту `GET /products`.
-Definition of done: unit-тест AC-4 у `product-search.test.ts` зелений; тести AC-1..AC-3 оновлені під нову форму й зелені; typecheck і `npm test` зелені.
+Depends on: T-01 · Closes: AC-4
+Files: apps/api/src/products/product-search.ts, apps/api/src/products/product-search.test.ts
+Context (from review.md, iteration 1, finding 1):
+- AC-4. Given a product with the scent note "white tea" (these words are not in its name, brand or SKU). When searching for "White  Tea". Then the product is found: for a query of 2+ words the text condition is an `OR` of two options: `{ AND: [OR_word1, OR_word2, ...] }` (as in T-01) or `{ scentNotes: { has: 'white tea' } }` (the whole trimmed query in lower case, repeated spaces collapsed to one).
+- A one-word query does not change (AC-2).
+Checklist: a pure function, no change to the `GET /products` contract.
+Definition of done: the AC-4 unit test in `product-search.test.ts` is green; the AC-1..AC-3 tests are updated for the new shape and green; typecheck and `npm test` are green.
 
 ## Handoff

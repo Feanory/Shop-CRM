@@ -1,24 +1,24 @@
-# <Назва фічі>
+# <Feature name>
 
-## Проблема і для кого
-<хто (власник / продавець), у якій ситуації, що зараз болить>
+## Problem and audience
+<who (owner / seller), in which situation, what hurts now>
 
-## Цілі / Поза скоупом
-- Ціль: ...
-- Поза скоупом: ...
+## Goals / Out of scope
+- Goal: ...
+- Out of scope: ...
 
 ## User stories
-- Як <роль>, я <дія>, щоб <результат>.
+- As <role>, I <action>, so that <result>.
 
-## Критерії приймання
-- AC-1. Дано <стан із конкретними числами>. Коли <дія>. Тоді <результат, який можна перевірити>.
+## Acceptance criteria
+- AC-1. Given <a state with concrete numbers>. When <action>. Then <a result that can be checked>.
 - AC-2. ...
 
-## Нефункційні вимоги
-<швидкодія каси, офлайн ПРРО, права доступу, аудит>
+## Non-functional requirements
+<till speed, offline PRRO, access rights, audit>
 
-## Відкриті питання
+## Open questions
 - ...
 
 ## Handoff
-<скільки AC, що лишилось відкритим, наступна команда>
+<how many ACs, what stays open, the next command>

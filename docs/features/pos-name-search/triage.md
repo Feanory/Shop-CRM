@@ -1,23 +1,23 @@
-# Triage: Пошук товару на касі за назвою
+# Triage: Product search by name at the till
 
-Дата: 2026-12-02 · Гілка: `feature/pos-name-search`
+Date: 2026-12-02 · Branch: `feature/pos-name-search`
 
-## Задача
-Зараз каса додає товар у кошик лише за штрихкодом. Продавець має знайти товар за назвою, брендом або артикулом прямо на касі і додати його в кошик, не переходячи на інший екран. Це для товарів без наклейки або з нечитабельним штрихкодом.
+## Task
+The till now adds a product to the cart only by barcode. A seller must be able to find a product by name, brand or SKU right at the till and add it to the cart without going to another screen. This is for products without a label or with an unreadable barcode.
 
-## Що зачіпає (від scout)
-- `apps/web/src/pages/PosPage.tsx:33` `handleScan`: `getProductByBarcode` → `addToCart`. `:74` `BarcodeForm` — зараз єдиний спосіб додати товар.
-- `apps/web/src/utils/cart.ts:6` `addToCart` (новий рядок з кількістю 1 або +1 до наявного). Змінювати не треба.
-- `apps/web/src/components/ProductPicker.tsx:27`: готовий пошук за назвою чи артикулом (пропси `search`, `results`, `loading`, `onPick`, `hideStock`, `showCost`). Уже використовується в приходах і ревізіях, на касі — ні.
-- Як підключати: `apps/web/src/pages/StocktakesPage.tsx:79-96` (`useDebouncedValue` + `getProducts({ q, pageSize })`).
-- API вже вміє шукати: `GET /api/products?q=` (`products.controller.ts:17`, `product-search.ts:40-51` — регістронезалежний пошук у назві, бренді й артикулі; точний збіг за штрихкодом і нотою аромату). Архівні товари за замовчуванням не повертаються (`product-search.ts:38`). Маршрут доступний продавцю, собівартість вирізає `CostRedactionInterceptor`.
-- Тести: `PosPage.test.tsx:27`; e2e `e2e/auth.spec.ts:61` (продаж за штрихкодом). Немає e2e для пошуку.
-- Індексів для `contains` за брендом чи артикулом немає (лише btree на `name`). На кількох тисячах товарів це не проблема, міграція не потрібна.
+## What it touches (from scout)
+- `apps/web/src/pages/PosPage.tsx:33` `handleScan`: `getProductByBarcode` → `addToCart`. `:74` `BarcodeForm` — now the only way to add a product.
+- `apps/web/src/utils/cart.ts:6` `addToCart` (a new line with quantity 1, or +1 to the existing one). No change needed.
+- `apps/web/src/components/ProductPicker.tsx:27`: a ready search by name or SKU (props `search`, `results`, `loading`, `onPick`, `hideStock`, `showCost`). Already used in receipts and stocktakes, not at the till.
+- How to connect it: `apps/web/src/pages/StocktakesPage.tsx:79-96` (`useDebouncedValue` + `getProducts({ q, pageSize })`).
+- The API can already search: `GET /api/products?q=` (`products.controller.ts:17`, `product-search.ts:40-51` — case-insensitive search in name, brand and SKU; exact match for barcode and scent note). Archived products are not returned by default (`product-search.ts:38`). The route is open to sellers, `CostRedactionInterceptor` cuts out the cost.
+- Tests: `PosPage.test.tsx:27`; e2e `e2e/auth.spec.ts:61` (a sale by barcode). There is no e2e for search.
+- There are no indexes for `contains` on brand or SKU (only a btree on `name`). With a few thousand products this is not a problem, no migration is needed.
 
-## Шлях: hard (спершу easy)
-Причина: спершу easy — міграції, грошової логіки, рухів залишків, інтеграцій і змін авторизації не було, але нова поведінка на касі робить це не fast.
+## Path: hard (easy at first)
+Reason: easy at first — there was no migration, money logic, stock movement, integration or authorization change, but new behaviour at the till means it is not fast.
 
-Оновлено під час /spec (2026-12-02): власник вирішив дозволити продаж у мінус, коли залишку в системі не вистачає. Це змінює рухи залишків (`sales.service.ts:107-113` зараз відхиляє продаж через `stock: { gte }`), тож спрацьовує правило hard. Далі обов'язковий /design.
+Updated during /spec (2026-12-02): the owner decided to allow selling below zero when the system does not have enough stock. This changes stock movements (`sales.service.ts:107-113` now rejects the sale through `stock: { gte }`), so the hard rule applies. /design is now required.
 
 ## Handoff
-Далі: /spec pos-name-search. Питання для інтерв'ю: що робити з товаром із залишком 0 (показувати і не давати додати чи додавати з попередженням); що показувати в результатах (ціна, залишок, бренд); одне поле для штрихкоду й назви чи окреме поле пошуку; куди повертається фокус після вибору.
+Next: /spec pos-name-search. Questions for the interview: what to do with a product with stock 0 (show it but not let it be added, or add it with a warning); what to show in the results (price, stock, brand); one field for barcode and name or a separate search field; where the focus returns after a choice.
