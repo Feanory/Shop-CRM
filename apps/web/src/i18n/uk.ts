@@ -69,4 +69,16 @@ export const uk = {
     title: 'Запас на {{days}}',
     unit: 'шт',
   },
+  recognition: {
+    note: 'Розпізнано: курс {{rate}}, доставка ${{delivery}}',
+  },
+  warnings: {
+    SUBTOTAL_MISMATCH:
+      'Сума рядків ${{linesSum}} не збігається з підсумком накладної ${{subtotal}}. Можливо, якийсь скріншот пропущено',
+    DELIVERY_NOT_DISTRIBUTED: 'Доставку ${{delivery}} не розподілено: немає рядків із сумою',
+    EXTRAS_TAX: 'У накладній є податок ${{tax}}. У ціну закупівлі вони не враховані',
+    EXTRAS_DISCOUNT: 'У накладній є знижка на замовлення ${{orderDiscount}}. У ціну закупівлі вони не враховані',
+    EXTRAS_BOTH:
+      'У накладній є податок ${{tax}} і знижка на замовлення ${{orderDiscount}}. У ціну закупівлі вони не враховані',
+  },
 } satisfies Dictionary;

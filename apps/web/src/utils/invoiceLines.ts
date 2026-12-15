@@ -1,6 +1,7 @@
-import type { Product, RecognizeInvoiceResponse, RecognizedLine } from '@crm/shared';
+import type { Language, Product, RecognizeInvoiceResponse, RecognizedLine } from '@crm/shared';
 import type { PendingInvoiceLine, ReceiptDraft, ReceiptLine } from '../types/receipt';
 import { formatAmount } from './money';
+import { recognitionNote } from './recognitionNote';
 
 /** "40.82" or 40.82 -> 4082. Rounded, so float noise like 40.819999 cannot leak in. */
 const toKopecks = (value: number | string): number => Math.round(Number(value) * 100);
@@ -82,6 +83,7 @@ export const applyRecognition = (
   draft: ReceiptDraft,
   response: RecognizeInvoiceResponse,
   supplierId: number,
+  language: Language,
 ): ReceiptDraft => {
   let lines = draft.lines;
   const pendingLines: PendingInvoiceLine[] = [...draft.pendingLines];
@@ -98,7 +100,7 @@ export const applyRecognition = (
     ...draft,
     supplierId,
     invoiceNumber: draft.invoiceNumber === '' ? (response.invoiceNumber ?? '') : draft.invoiceNumber,
-    note: draft.note === '' ? (response.note ?? '') : draft.note,
+    note: draft.note === '' ? recognitionNote(response, language) : draft.note,
     lines,
     pendingLines,
     recognition: { expectedTotal: response.expectedTotal, differenceVisible: true },

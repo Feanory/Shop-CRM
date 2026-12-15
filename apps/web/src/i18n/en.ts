@@ -66,6 +66,18 @@ export const en = {
     title: 'Stock for {{days}}',
     unit: 'pcs',
   },
+  recognition: {
+    note: 'Recognised: rate {{rate}}, delivery ${{delivery}}',
+  },
+  warnings: {
+    SUBTOTAL_MISMATCH:
+      'Line total ${{linesSum}} does not match the invoice subtotal ${{subtotal}}. A screenshot may be missing',
+    DELIVERY_NOT_DISTRIBUTED: 'Delivery ${{delivery}} is not distributed: no lines with a sum',
+    EXTRAS_TAX: 'The invoice has tax ${{tax}}. It is not included in the purchase price',
+    EXTRAS_DISCOUNT: 'The invoice has an order discount ${{orderDiscount}}. It is not included in the purchase price',
+    EXTRAS_BOTH:
+      'The invoice has tax ${{tax}} and an order discount ${{orderDiscount}}. They are not included in the purchase price',
+  },
 };
 
 /**

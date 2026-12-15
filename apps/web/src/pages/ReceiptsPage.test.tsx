@@ -1,5 +1,5 @@
-import type { RecognizedLine, RecognizeInvoiceResponse } from '@crm/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import type { InvoiceWarning, Language, RecognizedLine, RecognizeInvoiceResponse } from '@crm/shared';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProduct, getProductByBarcode, getProductFilterOptions, getProducts } from '../api/products';
@@ -14,6 +14,7 @@ import {
   updateReceipt,
 } from '../api/receipts';
 import { getSuppliers } from '../api/suppliers';
+import { i18n } from '../i18n';
 import { makeProduct, makeReceipt, makeReceiptSummary, makeSupplier } from '../test/fixtures';
 import { render } from '../test/render';
 import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
@@ -241,7 +242,8 @@ const makeResponse = (
   overrides: Partial<RecognizeInvoiceResponse> = {},
 ): RecognizeInvoiceResponse => ({
   invoiceNumber: 'INV-7',
-  note: 'Курс 41,5',
+  rate: '41.50',
+  delivery: '12.50',
   brand: 'PocketBac',
   linesSubtotal: '100.00',
   expectedTotal: '120.00',
@@ -250,13 +252,27 @@ const makeResponse = (
   ...overrides,
 });
 
+const SUBTOTAL_WARNING: InvoiceWarning = {
+  code: 'SUBTOTAL_MISMATCH',
+  params: { linesSum: '120.00', subtotal: '125.00' },
+};
+const DELIVERY_WARNING: InvoiceWarning = { code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: '12.00' } };
+const EXTRAS_WARNING: InvoiceWarning = { code: 'EXTRAS_NOT_INCLUDED', params: { tax: '5.00', orderDiscount: null } };
+const SUBTOTAL_EN = 'Line total $120.00 does not match the invoice subtotal $125.00. A screenshot may be missing';
+const SUBTOTAL_UK =
+  'Сума рядків $120.00 не збігається з підсумком накладної $125.00. Можливо, якийсь скріншот пропущено';
+const DELIVERY_EN = 'Delivery $12.00 is not distributed: no lines with a sum';
+const DELIVERY_UK = 'Доставку $12.00 не розподілено: немає рядків із сумою';
+const EXTRAS_EN = 'The invoice has tax $5.00. It is not included in the purchase price';
+const EXTRAS_UK = 'У накладній є податок $5.00. У ціну закупівлі вони не враховані';
+
 const photo = () => new File(['abc'], 'invoice.png', { type: 'image/png' });
 const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement;
 const recognizeDialog = () => screen.getByRole('dialog', { name: 'Розпізнати накладну' });
 
 /** New receipt -> open the recognize modal and fill every field, without submitting. */
-const fillRecognizeModal = async () => {
-  render(<ReceiptsPage />);
+const fillRecognizeModal = async (language: Language = 'en') => {
+  render(<ReceiptsPage />, { language });
   await screen.findByText('Аромат ТОВ');
   await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
   await userEvent.click(screen.getByRole('button', { name: 'Розпізнати накладну' }));
@@ -270,9 +286,9 @@ const fillRecognizeModal = async () => {
 
 const submitRecognize = () => userEvent.click(within(recognizeDialog()).getByRole('button', { name: 'Розпізнати' }));
 
-const recognizeWith = async (response: RecognizeInvoiceResponse) => {
+const recognizeWith = async (response: RecognizeInvoiceResponse, language: Language = 'en') => {
   vi.mocked(recognizeInvoice).mockResolvedValue(response);
-  await fillRecognizeModal();
+  await fillRecognizeModal(language);
   await submitRecognize();
   await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument());
 };
@@ -292,7 +308,7 @@ describe('ReceiptsPage invoice recognition', () => {
 
   it('AC-9: sends the form to recognizeInvoice, applies the lines, shows warnings and closes the modal', async () => {
     const response = makeResponse([memoryLine, checkLine, notFoundLine], {
-      warnings: ['Перше попередження', 'Друге попередження'],
+      warnings: [SUBTOTAL_WARNING, DELIVERY_WARNING],
     });
     vi.mocked(recognizeInvoice).mockResolvedValue(response);
     await fillRecognizeModal();
@@ -314,11 +330,49 @@ describe('ReceiptsPage invoice recognition', () => {
     expect(within(pendingRow('B2')).getByText('Перевірте')).toBeInTheDocument();
     expect(within(pendingRow('C3')).getByText('Не знайдено')).toBeInTheDocument();
     expect(notifyWarning).toHaveBeenCalledTimes(2);
-    expect(notifyWarning).toHaveBeenCalledWith('Перше попередження');
-    expect(notifyWarning).toHaveBeenCalledWith('Друге попередження');
+    expect(notifyWarning).toHaveBeenCalledWith(SUBTOTAL_EN);
+    expect(notifyWarning).toHaveBeenCalledWith(DELIVERY_EN);
     expect(notifySuccess).toHaveBeenCalledWith('Розпізнано рядків: 3');
     // The invoice number and note come into the empty fields.
     expect(screen.getByDisplayValue('INV-7')).toBeInTheDocument();
+  });
+
+  it('AC-20: shows each warning through notifyWarning in English in the English UI', async () => {
+    await recognizeWith(makeResponse([memoryLine], { warnings: [SUBTOTAL_WARNING, EXTRAS_WARNING, DELIVERY_WARNING] }));
+
+    expect(vi.mocked(notifyWarning).mock.calls.map((call) => call[0])).toEqual([SUBTOTAL_EN, EXTRAS_EN, DELIVERY_EN]);
+  });
+
+  it('AC-20: shows each warning in Ukrainian in the Ukrainian UI', async () => {
+    await recognizeWith(
+      makeResponse([memoryLine], { warnings: [SUBTOTAL_WARNING, EXTRAS_WARNING, DELIVERY_WARNING] }),
+      'uk',
+    );
+
+    expect(vi.mocked(notifyWarning).mock.calls.map((call) => call[0])).toEqual([SUBTOTAL_UK, EXTRAS_UK, DELIVERY_UK]);
+  });
+
+  it('AC-24: the draft note is built in the English UI from rate and delivery', async () => {
+    await recognizeWith(makeResponse([memoryLine], { rate: '41.25', delivery: '12.00' }));
+
+    expect(screen.getByLabelText('Коментар')).toHaveValue('Recognised: rate 41.25, delivery $12.00');
+  });
+
+  it('AC-24: the draft note is built in the Ukrainian UI from rate and delivery', async () => {
+    await recognizeWith(makeResponse([memoryLine], { rate: '41.25', delivery: '12.00' }), 'uk');
+
+    expect(screen.getByLabelText('Коментар')).toHaveValue('Розпізнано: курс 41,25, доставка $12.00');
+  });
+
+  it('AC-24: switching the language afterwards does not retranslate the note', async () => {
+    await recognizeWith(makeResponse([memoryLine], { rate: '41.25', delivery: '12.00' }));
+    expect(screen.getByLabelText('Коментар')).toHaveValue('Recognised: rate 41.25, delivery $12.00');
+
+    await act(async () => {
+      await i18n.changeLanguage('uk');
+    });
+
+    expect(screen.getByLabelText('Коментар')).toHaveValue('Recognised: rate 41.25, delivery $12.00');
   });
 
   it('AC-6: closing the modal while recognizing aborts the request and a late answer changes nothing', async () => {
@@ -340,7 +394,7 @@ describe('ReceiptsPage invoice recognition', () => {
     await vi.waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Розпізнати накладну' })).not.toBeInTheDocument(),
     );
-    resolveRequest(makeResponse([memoryLine, notFoundLine], { warnings: ['Пізнє попередження'] }));
+    resolveRequest(makeResponse([memoryLine, notFoundLine], { warnings: [DELIVERY_WARNING] }));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
@@ -529,7 +583,7 @@ describe('ReceiptsPage invoice recognition', () => {
     expect(createReceipt).toHaveBeenCalledWith({
       supplierId: 1,
       invoiceNumber: 'INV-7',
-      note: 'Курс 41,5',
+      note: 'Recognised: rate 41.50, delivery $12.50',
       items: [
         { productId: 1, quantity: 3, unitCost: 40.82, retailPrice: null },
         { productId: 2, quantity: 2, unitCost: 10, retailPrice: null },

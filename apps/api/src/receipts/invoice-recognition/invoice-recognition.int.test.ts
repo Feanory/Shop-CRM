@@ -16,7 +16,6 @@ import { SAMPLE_HEADER, SAMPLE_LINES } from './sample-lines.fixture.js';
 // before init, with Nest's default body parser still on (as NestFactory.create in main.ts).
 
 const MCP_TOKEN = 'm'.repeat(40);
-const TOO_LARGE_TEXT = 'Можна до 10 зображень або один PDF, разом до 10 МБ';
 const SUPPLIER_REQUIRED_BODY = {
   statusCode: 400,
   error: 'Bad Request',
@@ -124,6 +123,45 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
     expect(await countRows()).toEqual(before);
   });
 
+  it('AC-24: the 200 body has rate and delivery as strings, no note, and coded warnings', async () => {
+    const response = await post('/api/receipts/recognize', request({ rate: '41,25', delivery: '12' }), {
+      Cookie: ownerCookie,
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body.rate).toBe('41.25');
+    expect(body.delivery).toBe('12.00');
+    expect(body).not.toHaveProperty('note');
+    expect(Object.keys(body).sort()).toEqual(
+      ['brand', 'delivery', 'expectedTotal', 'invoiceNumber', 'lines', 'linesSubtotal', 'rate', 'warnings'].sort(),
+    );
+    expect(body.warnings).toEqual([]);
+  });
+
+  it('AC-20: a subtotal mismatch comes as a coded warning with params', async () => {
+    createInteraction.mockResolvedValueOnce({
+      steps: [
+        { type: 'user_input', content: [] },
+        {
+          type: 'model_output',
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({ header: { ...SAMPLE_HEADER, subtotal: '100.00' }, lines: SAMPLE_LINES }),
+            },
+          ],
+        },
+      ],
+    });
+
+    const response = await post('/api/receipts/recognize', request(), { Cookie: ownerCookie });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { warnings: unknown[] };
+    expect(body.warnings).toEqual([{ code: 'SUBTOTAL_MISMATCH', params: { linesSum: '88.35', subtotal: '100.00' } }]);
+  });
+
   it('AC-2: a seller gets 403 and Gemini is not called', async () => {
     const response = await post('/api/receipts/recognize', request(), { Cookie: sellerCookie });
     expect(response.status).toBe(403);
@@ -156,17 +194,29 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
     expect(await response.json()).toEqual(SUPPLIER_REQUIRED_BODY);
   });
 
-  it('AC-4: a bad rate gives 400 with the rate text', async () => {
+  it('AC-15: a bad rate gives 400 RATE_INVALID with the coded item', async () => {
     const response = await post('/api/receipts/recognize', request({ rate: '0' }), { Cookie: ownerCookie });
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toContain('Курс має бути числом від 0,0001 до 1000');
+    const message = 'Rate must be a number from 0.0001 to 1000, at most 4 decimals';
+    expect(await response.json()).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'RATE_INVALID',
+      message: [message],
+      errors: [{ code: 'RATE_INVALID', message }],
+    });
   });
 
   it('AC-5: a body of about 15 MB gives 413 with the owner text', async () => {
     const big = request({ files: [{ mimeType: 'image/png', data: 'A'.repeat(15 * 1024 * 1024) }] });
     const response = await post('/api/receipts/recognize', big, { Cookie: ownerCookie });
     expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({ statusCode: 413, message: TOO_LARGE_TEXT });
+    expect(await response.json()).toEqual({
+      statusCode: 413,
+      error: 'Payload Too Large',
+      code: 'BODY_TOO_LARGE',
+      message: 'Up to 10 images or one PDF, 10 MB in total',
+    });
     expect(createInteraction).not.toHaveBeenCalled();
   });
 
@@ -176,10 +226,15 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
     expect(response.status).toBe(200);
   });
 
-  it('invalid JSON gives 400 "Не вдалося прочитати запит"', async () => {
+  it('invalid JSON gives 400 BODY_UNREADABLE', async () => {
     const response = await post('/api/receipts/recognize', '{"supplierId":', { Cookie: ownerCookie });
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ message: 'Не вдалося прочитати запит' });
+    expect(await response.json()).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'BODY_UNREADABLE',
+      message: 'Could not read the request',
+    });
   });
 
   it('another route with a 200 KB body still gives 413 (the global 100 KB limit is not widened)', async () => {

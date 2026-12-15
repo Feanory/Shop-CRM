@@ -280,14 +280,23 @@ export interface RecognizedLine {
   candidates: Product[];
 }
 
+/** A warning about the recognised invoice; the web turns it into text in the current language. */
+export type InvoiceWarning =
+  | { code: 'SUBTOTAL_MISMATCH'; params: { linesSum: string; subtotal: string } }
+  | { code: 'EXTRAS_NOT_INCLUDED'; params: { tax: string | null; orderDiscount: string | null } }
+  | { code: 'DELIVERY_NOT_DISTRIBUTED'; params: { delivery: string } };
+
 /** Answer of POST /api/receipts/recognize. */
 export interface RecognizeInvoiceResponse {
   invoiceNumber: string | null;
-  note: string;
+  /** Rate with 2 to 4 decimals, "." as the separator. */
+  rate: string;
+  /** Delivery with 2 decimals. */
+  delivery: string;
   brand: string | null;
   linesSubtotal: string;
   expectedTotal: string;
-  warnings: string[];
+  warnings: InvoiceWarning[];
   lines: RecognizedLine[];
 }
 

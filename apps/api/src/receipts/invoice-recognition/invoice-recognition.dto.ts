@@ -10,10 +10,11 @@ import {
   ValidateBy,
   ValidateNested,
 } from 'class-validator';
+import { API_ERRORS } from '../../common/api-errors.js';
 
-const RATE_MESSAGE = 'Курс має бути числом від 0,0001 до 1000, не більше 4 знаків після коми';
-const DELIVERY_MESSAGE = 'Доставка має бути числом від 0, не більше 2 знаків після коми';
-const FILES_MESSAGE = 'Можна до 10 зображень або один PDF, разом до 10 МБ';
+const RATE_OPTIONS = { message: API_ERRORS.RATE_INVALID.message({}), context: { code: 'RATE_INVALID' } };
+const DELIVERY_OPTIONS = { message: API_ERRORS.DELIVERY_INVALID.message({}), context: { code: 'DELIVERY_INVALID' } };
+const FILES_OPTIONS = { message: API_ERRORS.FILES_INVALID.message({}), context: { code: 'FILES_INVALID' } };
 
 export const MAX_FILES = 10;
 export const MAX_TOTAL_BYTES = 10_485_760;
@@ -60,24 +61,24 @@ const isAllowedFileSet = (files: unknown): boolean => {
 };
 
 export class RecognizeFileDto {
-  @IsIn(MIME_TYPES, { message: FILES_MESSAGE }) mimeType: string;
-  @ValidateBy({ name: 'isBase64Data', validator: { validate: isBase64 } }, { message: FILES_MESSAGE }) data: string;
+  @IsIn(MIME_TYPES, FILES_OPTIONS) mimeType: string;
+  @ValidateBy({ name: 'isBase64Data', validator: { validate: isBase64 } }, FILES_OPTIONS) data: string;
 }
 
 /** Body of POST /receipts/recognize: the invoice photos or one PDF, as base64. */
 export class RecognizeInvoiceDto {
   @IsInt() supplierId: number;
 
-  @Matches(/^\d{1,4}([.,]\d{1,4})?$/, { message: RATE_MESSAGE })
-  @ValidateBy({ name: 'isRateInRange', validator: { validate: isRateInRange } }, { message: RATE_MESSAGE })
+  @Matches(/^\d{1,4}([.,]\d{1,4})?$/, RATE_OPTIONS)
+  @ValidateBy({ name: 'isRateInRange', validator: { validate: isRateInRange } }, RATE_OPTIONS)
   rate: string;
 
-  @Matches(/^\d{1,6}([.,]\d{1,2})?$/, { message: DELIVERY_MESSAGE }) delivery: string = '0';
+  @Matches(/^\d{1,6}([.,]\d{1,2})?$/, DELIVERY_OPTIONS) delivery: string = '0';
 
-  @IsArray({ message: FILES_MESSAGE })
-  @ArrayMinSize(1, { message: FILES_MESSAGE })
-  @ArrayMaxSize(MAX_FILES, { message: FILES_MESSAGE })
-  @ValidateBy({ name: 'isAllowedFileSet', validator: { validate: isAllowedFileSet } }, { message: FILES_MESSAGE })
+  @IsArray(FILES_OPTIONS)
+  @ArrayMinSize(1, FILES_OPTIONS)
+  @ArrayMaxSize(MAX_FILES, FILES_OPTIONS)
+  @ValidateBy({ name: 'isAllowedFileSet', validator: { validate: isAllowedFileSet } }, FILES_OPTIONS)
   @ValidateNested({ each: true })
   @Type(() => RecognizeFileDto)
   files: RecognizeFileDto[];

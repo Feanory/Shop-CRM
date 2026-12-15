@@ -48,11 +48,12 @@ test('owner recognizes an invoice, confirms one line, creates a product for the 
 
   const recognition: RecognizeInvoiceResponse = {
     invoiceNumber: null,
-    note: '',
+    rate: '41.50',
+    delivery: '0.00',
     brand: 'Bath & Body Works',
     linesSubtotal: '84.17',
     expectedTotal: '88.35',
-    warnings: [WARNING_TEXT],
+    warnings: [{ code: 'SUBTOTAL_MISMATCH', params: { linesSum: '84.17', subtotal: '88.35' } }],
     lines: [
       {
         itemNo: CHECK_ITEM_NO,

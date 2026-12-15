@@ -107,7 +107,7 @@ describe('calculateInvoiceCosts: edge cases', () => {
     const lines = [mk(2, '0.00', 'A'), mk(1, '0.00', 'B')];
     const result = calc(lines, '20.00');
     expect(result.unitCosts).toEqual(['0.00', '0.00']);
-    expect(result.warnings).toEqual(['Доставку $20.00 не розподілено: немає рядків із сумою']);
+    expect(result.warnings).toEqual([{ code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: '20.00' } }]);
   });
 
   it('AC-14: S = 0 with delivery leaves delivery out of expectedTotal', () => {
@@ -118,7 +118,7 @@ describe('calculateInvoiceCosts: edge cases', () => {
 
   it('AC-14: all lines without sum and delivery > 0 also warns', () => {
     const result = calc([mk(1, null)], '20.00');
-    expect(result.warnings).toEqual(['Доставку $20.00 не розподілено: немає рядків із сумою']);
+    expect(result.warnings).toEqual([{ code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: '20.00' } }]);
   });
 
   it('AC-14: S = 0 without delivery gives no warning', () => {
@@ -161,9 +161,7 @@ describe('calculateInvoiceCosts: warnings', () => {
   it('AC-9: warns when subtotal differs from the sum of lines', () => {
     const lines = [mk(1, '50.00', 'A'), mk(1, '34.17', 'B')];
     const result = calc(lines, '0', { ...emptyHeader, subtotal: '88.35' });
-    expect(result.warnings).toEqual([
-      'Сума рядків $84.17 не збігається з підсумком накладної $88.35. Можливо, якийсь скріншот пропущено',
-    ]);
+    expect(result.warnings).toEqual([{ code: 'SUBTOTAL_MISMATCH', params: { linesSum: '84.17', subtotal: '88.35' } }]);
   });
 
   it('AC-9: lines still get costs when the subtotal does not match', () => {
@@ -174,19 +172,17 @@ describe('calculateInvoiceCosts: warnings', () => {
 
   it('AC-11: tax and order discount are both mentioned', () => {
     const result = calc([mk(1, '5.00')], '0', { ...emptyHeader, tax: '3.20', orderDiscount: '10.00' });
-    expect(result.warnings).toEqual([
-      'У накладній є податок $3.20 і знижка на замовлення $10.00. У ціну закупівлі вони не враховані',
-    ]);
+    expect(result.warnings).toEqual([{ code: 'EXTRAS_NOT_INCLUDED', params: { tax: '3.20', orderDiscount: '10.00' } }]);
   });
 
   it('AC-11: only tax is mentioned', () => {
     const result = calc([mk(1, '5.00')], '0', { ...emptyHeader, tax: '3.20', orderDiscount: '0.00' });
-    expect(result.warnings).toEqual(['У накладній є податок $3.20. У ціну закупівлі вони не враховані']);
+    expect(result.warnings).toEqual([{ code: 'EXTRAS_NOT_INCLUDED', params: { tax: '3.20', orderDiscount: null } }]);
   });
 
   it('AC-11: only order discount is mentioned', () => {
     const result = calc([mk(1, '5.00')], '0', { ...emptyHeader, orderDiscount: '10.00' });
-    expect(result.warnings).toEqual(['У накладній є знижка на замовлення $10.00. У ціну закупівлі вони не враховані']);
+    expect(result.warnings).toEqual([{ code: 'EXTRAS_NOT_INCLUDED', params: { tax: null, orderDiscount: '10.00' } }]);
   });
 
   it('AC-11: zero tax and zero discount give no warning', () => {
@@ -198,9 +194,9 @@ describe('calculateInvoiceCosts: warnings', () => {
     const lines = [mk(1, '0.00')];
     const result = calc(lines, '20.00', { ...emptyHeader, subtotal: '88.35', tax: '3.20' });
     expect(result.warnings).toEqual([
-      'Сума рядків $0.00 не збігається з підсумком накладної $88.35. Можливо, якийсь скріншот пропущено',
-      'У накладній є податок $3.20. У ціну закупівлі вони не враховані',
-      'Доставку $20.00 не розподілено: немає рядків із сумою',
+      { code: 'SUBTOTAL_MISMATCH', params: { linesSum: '0.00', subtotal: '88.35' } },
+      { code: 'EXTRAS_NOT_INCLUDED', params: { tax: '3.20', orderDiscount: null } },
+      { code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: '20.00' } },
     ]);
   });
 });

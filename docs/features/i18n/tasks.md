@@ -103,7 +103,7 @@ Context:
 Checklist: every stock change still in its transaction with its `StockMovement`; nothing else changes.
 Definition of done: tests per code; tests assert the stored notes equal today's strings; `npm run test:int -w api` green; the API image is built and `node` inside it loads `dist/stocktakes/stocktakes.service.js`.
 
-### [ ] T-10 Invoice recognition: coded errors, coded warnings, rate and delivery instead of note
+### [x] T-10 Invoice recognition: coded errors, coded warnings, rate and delivery instead of note
 Depends on: T-02, T-04 · Closes: AC-13, AC-20, AC-24
 Files: apps/api/src/receipts/invoice-recognition/{invoice-recognition.dto.ts,recognize-body.ts,invoice-recognition.service.ts,recognition-response.ts,invoice-costs.ts,recognition-note.ts (delete)}, apps/api/src/report-questions/gemini-errors.ts, packages/shared/src/index.ts, apps/web/src/pages/ReceiptsPage.tsx, apps/web/src/utils/invoiceLines.ts (or a new `utils/recognitionNote.ts`) (+ tests)
 Context:

@@ -104,12 +104,16 @@ describe('finishedAttempt', () => {
 
 describe('failedAttempt', () => {
   it('turns a GeminiError into an error response with the given list and its retry flag', () => {
-    expect(failedAttempt(new GeminiError('busy', { fallbackMayHelp: true }), LIST_A)).toEqual({
-      response: { answer: null, orderList: LIST_A, error: 'busy' },
+    expect(failedAttempt(new GeminiError('AI_UNAVAILABLE', { fallbackMayHelp: true }), LIST_A)).toEqual({
+      response: { answer: null, orderList: LIST_A, error: 'AI is not answering now. Try again' },
       retryOnNextModel: true,
     });
-    expect(failedAttempt(new GeminiError('bad'), null)).toEqual({
-      response: { answer: null, orderList: null, error: 'bad' },
+    expect(failedAttempt(new GeminiError('AI_REQUEST_REJECTED'), null)).toEqual({
+      response: {
+        answer: null,
+        orderList: null,
+        error: 'Gemini rejected the request. Check the model settings on the server',
+      },
       retryOnNextModel: false,
     });
   });

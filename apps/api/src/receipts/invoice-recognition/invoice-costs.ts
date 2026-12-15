@@ -1,3 +1,4 @@
+import type { InvoiceWarning } from '@crm/shared';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { ParsedHeader, ParsedLine } from './recognition-response.js';
 
@@ -12,7 +13,7 @@ export interface InvoiceCosts {
   unitCosts: (string | null)[];
   linesSum: string;
   expectedTotal: string;
-  warnings: string[];
+  warnings: InvoiceWarning[];
 }
 
 const ZERO = new Prisma.Decimal(0);
@@ -24,31 +25,33 @@ const buildWarnings = (
   linesSum: Prisma.Decimal,
   delivery: Prisma.Decimal,
   deliveryDistributed: boolean,
-): string[] => {
-  const warnings: string[] = [];
+): InvoiceWarning[] => {
+  const warnings: InvoiceWarning[] = [];
 
   if (header.subtotal !== null) {
     const subtotal = new Prisma.Decimal(header.subtotal);
     if (!subtotal.equals(linesSum)) {
-      warnings.push(
-        `Сума рядків $${linesSum.toFixed(2)} не збігається з підсумком накладної $${subtotal.toFixed(2)}. Можливо, якийсь скріншот пропущено`,
-      );
+      warnings.push({
+        code: 'SUBTOTAL_MISMATCH',
+        params: { linesSum: linesSum.toFixed(2), subtotal: subtotal.toFixed(2) },
+      });
     }
   }
 
-  const parts: string[] = [];
+  let tax: string | null = null;
+  let orderDiscount: string | null = null;
   if (header.tax !== null && isPositive(header.tax)) {
-    parts.push(`податок $${new Prisma.Decimal(header.tax).toFixed(2)}`);
+    tax = new Prisma.Decimal(header.tax).toFixed(2);
   }
   if (header.orderDiscount !== null && isPositive(header.orderDiscount)) {
-    parts.push(`знижка на замовлення $${new Prisma.Decimal(header.orderDiscount).toFixed(2)}`);
+    orderDiscount = new Prisma.Decimal(header.orderDiscount).toFixed(2);
   }
-  if (parts.length > 0) {
-    warnings.push(`У накладній є ${parts.join(' і ')}. У ціну закупівлі вони не враховані`);
+  if (tax !== null || orderDiscount !== null) {
+    warnings.push({ code: 'EXTRAS_NOT_INCLUDED', params: { tax, orderDiscount } });
   }
 
   if (delivery.gt(ZERO) && !deliveryDistributed) {
-    warnings.push(`Доставку $${delivery.toFixed(2)} не розподілено: немає рядків із сумою`);
+    warnings.push({ code: 'DELIVERY_NOT_DISTRIBUTED', params: { delivery: delivery.toFixed(2) } });
   }
 
   return warnings;

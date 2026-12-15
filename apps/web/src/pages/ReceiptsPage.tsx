@@ -1,4 +1,4 @@
-import type { Product, Receipt, ReceiptStatus, ReceiptSummary, RecognizeInvoiceRequest } from '@crm/shared';
+import type { Language, Product, Receipt, ReceiptStatus, ReceiptSummary, RecognizeInvoiceRequest } from '@crm/shared';
 import { Badge, Button, Group, LoadingOverlay, Modal, Paper, Select, Stack, Title } from '@mantine/core';
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft, IconPlus } from '@tabler/icons-react';
@@ -21,6 +21,7 @@ import type { RecognizeInvoiceValues } from '../components/RecognizeInvoiceModal
 import { ReceiptsTable } from '../components/ReceiptsTable';
 import { TablePager } from '../components/TablePager';
 import { useLoad } from '../hooks/useLoad';
+import { i18n } from '../i18n';
 import type { NewProduct } from '../types/product';
 import type { ReceiptDraft } from '../types/receipt';
 import { confirmAction } from '../utils/confirm';
@@ -28,6 +29,7 @@ import { formatMoney } from '../utils/money';
 import { fileToBase64 } from '../utils/fileToBase64';
 import { getInvoiceMimeType } from '../utils/invoiceFiles';
 import { applyRecognition, confirmPendingLine, hideDifference, removePendingLine } from '../utils/invoiceLines';
+import { invoiceWarningText } from '../utils/invoiceWarning';
 import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
 import { pendingLineToFormValues, toProductForPendingLine } from '../utils/pendingProduct';
 import { emptyProductForm } from '../utils/productForm';
@@ -183,10 +185,12 @@ export const ReceiptsPage = () => {
       if (controller.signal.aborted) {
         return;
       }
-      changeDraft((draft) => applyRecognition(draft, response, values.supplierId));
+      // The language is read now, not when the request started: the owner may have switched it while waiting.
+      const language = i18n.language as Language;
+      changeDraft((draft) => applyRecognition(draft, response, values.supplierId, language));
       setInvoiceBrand(response.brand ?? '');
       for (const warning of response.warnings) {
-        notifyWarning(warning);
+        notifyWarning(invoiceWarningText(warning, language));
       }
       notifySuccess(`Розпізнано рядків: ${response.lines.length}`);
       recognizeController.current = null;

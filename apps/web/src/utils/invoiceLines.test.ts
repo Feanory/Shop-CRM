@@ -32,7 +32,8 @@ const response = (
   overrides: Partial<RecognizeInvoiceResponse> = {},
 ): RecognizeInvoiceResponse => ({
   invoiceNumber: 'INV-1',
-  note: 'Нотатка',
+  rate: '41.25',
+  delivery: '12.00',
   brand: 'Bath & Body Works',
   linesSubtotal: '100.00',
   expectedTotal: '204.10',
@@ -68,23 +69,39 @@ const pending = (overrides: Partial<PendingInvoiceLine> = {}): PendingInvoiceLin
 const draftWith = (overrides: Partial<ReceiptDraft> = {}): ReceiptDraft => ({ ...emptyDraft, ...overrides });
 
 describe('applyRecognition', () => {
-  it('sets the supplier and fills empty invoiceNumber and note', () => {
-    const result = applyRecognition(emptyDraft, response([recognized()]), 7);
+  it('sets the supplier and fills the empty invoiceNumber', () => {
+    const result = applyRecognition(emptyDraft, response([recognized()]), 7, 'en');
 
     expect(result.supplierId).toBe(7);
     expect(result.invoiceNumber).toBe('INV-1');
-    expect(result.note).toBe('Нотатка');
+  });
+
+  it('AC-24: fills an empty note with the English text built from rate and delivery', () => {
+    const result = applyRecognition(emptyDraft, response([recognized()]), 7, 'en');
+
+    expect(result.note).toBe('Recognised: rate 41.25, delivery $12.00');
+  });
+
+  it('AC-24: fills an empty note with the Ukrainian text in the Ukrainian UI', () => {
+    const result = applyRecognition(emptyDraft, response([recognized()]), 7, 'uk');
+
+    expect(result.note).toBe('Розпізнано: курс 41,25, доставка $12.00');
   });
 
   it('does not overwrite a filled invoiceNumber or note', () => {
-    const result = applyRecognition(draftWith({ invoiceNumber: 'мій', note: 'моя' }), response([recognized()]), 7);
+    const result = applyRecognition(
+      draftWith({ invoiceNumber: 'мій', note: 'моя' }),
+      response([recognized()]),
+      7,
+      'uk',
+    );
 
     expect(result.invoiceNumber).toBe('мій');
     expect(result.note).toBe('моя');
   });
 
   it('keeps invoiceNumber empty when the response has none', () => {
-    const result = applyRecognition(emptyDraft, response([recognized()], { invoiceNumber: null }), 7);
+    const result = applyRecognition(emptyDraft, response([recognized()], { invoiceNumber: null }), 7, 'en');
 
     expect(result.invoiceNumber).toBe('');
   });
@@ -92,7 +109,7 @@ describe('applyRecognition', () => {
   it('AC-20: a memory line goes straight into lines marked fromMemory', () => {
     const memory = recognized({ status: 'memory', product: soap });
 
-    const result = applyRecognition(emptyDraft, response([memory]), 7);
+    const result = applyRecognition(emptyDraft, response([memory]), 7, 'en');
 
     expect(result.pendingLines).toEqual([]);
     expect(result.lines).toEqual([
@@ -101,7 +118,7 @@ describe('applyRecognition', () => {
   });
 
   it('AC-19: a memory line has an empty retail price', () => {
-    const result = applyRecognition(emptyDraft, response([recognized({ status: 'memory', product: soap })]), 7);
+    const result = applyRecognition(emptyDraft, response([recognized({ status: 'memory', product: soap })]), 7, 'en');
 
     expect(result.lines[0].retailPrice).toBe('');
   });
@@ -109,7 +126,7 @@ describe('applyRecognition', () => {
   it('a memory line with null quantity and price gets empty strings', () => {
     const memory = recognized({ status: 'memory', product: soap, quantity: null, unitCost: null });
 
-    const result = applyRecognition(emptyDraft, response([memory]), 7);
+    const result = applyRecognition(emptyDraft, response([memory]), 7, 'en');
 
     expect(result.lines[0].quantity).toBe('');
     expect(result.lines[0].unitCost).toBe('');
@@ -119,7 +136,7 @@ describe('applyRecognition', () => {
     const first = recognized({ status: 'memory', product: soap, itemNo: 'A', quantity: 5, unitCost: '40.82' });
     const second = recognized({ status: 'memory', product: soap, itemNo: 'B', quantity: 3, unitCost: '42.10' });
 
-    const result = applyRecognition(emptyDraft, response([first, second]), 7);
+    const result = applyRecognition(emptyDraft, response([first, second]), 7, 'en');
 
     expect(result.lines).toHaveLength(1);
     expect(result.lines[0].quantity).toBe(8);
@@ -131,7 +148,7 @@ describe('applyRecognition', () => {
     const check = recognized({ status: 'check', product: soap, itemNo: 'A' });
     const notFound = recognized({ status: 'notFound', itemNo: 'B' });
 
-    const result = applyRecognition(emptyDraft, response([check, notFound]), 7);
+    const result = applyRecognition(emptyDraft, response([check, notFound]), 7, 'en');
 
     expect(result.lines).toEqual([]);
     expect(result.pendingLines).toHaveLength(2);
@@ -142,7 +159,7 @@ describe('applyRecognition', () => {
   });
 
   it('sets recognition with the expected total and a visible difference', () => {
-    const result = applyRecognition(emptyDraft, response([recognized()], { expectedTotal: '204.10' }), 7);
+    const result = applyRecognition(emptyDraft, response([recognized()], { expectedTotal: '204.10' }), 7, 'en');
 
     expect(result.recognition).toEqual({ expectedTotal: '204.10', differenceVisible: true });
   });
@@ -150,7 +167,7 @@ describe('applyRecognition', () => {
   it('does not change the draft it was given', () => {
     const before = structuredClone(emptyDraft);
 
-    applyRecognition(emptyDraft, response([recognized({ status: 'memory', product: soap })]), 7);
+    applyRecognition(emptyDraft, response([recognized({ status: 'memory', product: soap })]), 7, 'en');
 
     expect(emptyDraft).toEqual(before);
   });

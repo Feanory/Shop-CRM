@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Server } from 'node:http';
 import express from 'express';
+import { codedBody } from '../../common/api-errors.js';
 import { recognizeBodyErrors, recognizeBodyParser } from './recognize-body.js';
 
 // Assumed exports: recognizeBodyParser = json({ limit: '14mb' }), recognizeBodyErrors = express error middleware.
 // main.ts mounts both: app.use('/api/receipts/recognize', recognizeBodyParser, recognizeBodyErrors).
 
-const TOO_LARGE = { statusCode: 413, message: 'Можна до 10 зображень або один PDF, разом до 10 МБ' };
-const UNREADABLE = { message: 'Не вдалося прочитати запит' };
+const TOO_LARGE = codedBody('BODY_TOO_LARGE');
+const UNREADABLE = codedBody('BODY_UNREADABLE');
 
 let server: Server | undefined;
 
@@ -51,18 +52,35 @@ describe('recognize body parser', () => {
     expect(response.status).toBe(200);
   });
 
-  it('AC-5: a body above 14 MB answers 413 with the owner text', async () => {
+  it('AC-5: a body above 14 MB answers 413 with the coded BODY_TOO_LARGE body', async () => {
     const url = await start();
     const response = await post(url, JSON.stringify({ data: 'a'.repeat(15 * 1024 * 1024) }));
     expect(response.status).toBe(413);
     expect(await response.json()).toEqual(TOO_LARGE);
   });
 
-  it('invalid JSON answers 400 with the unreadable-request text', async () => {
+  it('invalid JSON answers 400 with the coded BODY_UNREADABLE body', async () => {
     const url = await start();
     const response = await post(url, '{"supplierId": ');
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual(UNREADABLE);
+  });
+});
+
+describe('recognize body error bodies', () => {
+  it('BODY_TOO_LARGE and BODY_UNREADABLE are the catalog bodies', () => {
+    expect(TOO_LARGE).toEqual({
+      statusCode: 413,
+      error: 'Payload Too Large',
+      code: 'BODY_TOO_LARGE',
+      message: 'Up to 10 images or one PDF, 10 MB in total',
+    });
+    expect(UNREADABLE).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'BODY_UNREADABLE',
+      message: 'Could not read the request',
+    });
   });
 });
 
