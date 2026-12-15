@@ -15,8 +15,6 @@ const ALLOWED_FILES = [
   'error-tracking/scrub.ts', // scrub replacement
   'torgsoft-import/torgsoft-sales.ts', // parsing patterns
   'auth/users.bootstrap.ts', // seeded owner name
-  // Temporary: unused since T-10/T-11, waits for the owner's decision to delete it.
-  'receipts/invoice-recognition/recognition-note.ts',
 ];
 
 // Only these lines (matched by content) may contain Cyrillic in the file: the explain prompt.

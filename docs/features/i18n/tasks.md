@@ -209,7 +209,7 @@ Files: CLAUDE.md, docs/design-system.md, docs/architecture-map.md
 Context: CLAUDE.md "UI language: Ukrainian" → English by default, Ukrainian on demand; texts live in `apps/web/src/i18n/`; API errors via `CodedException`; formatters through `useFormat()`. Design system: `LanguageSwitch`. Architecture map: `i18n/`, `common/` in the API, `app-setup.ts`, header commit.
 Definition of done: docs updated; typecheck and tests green.
 
-### [ ] T-27 Delete the unused recognition note (review 1.1)
+### [x] T-27 Delete the unused recognition note (review 1.1)
 Depends on: T-26 · Closes: AC-21
 Files: apps/api/src/receipts/invoice-recognition/{recognition-note.ts,recognition-note.test.ts} (delete), apps/api/src/no-cyrillic.test.ts (drop the temporary allow-list entry)
 Context: [contracts.md] "`recognition-note.ts` is deleted"; the web builds the note since T-11.
