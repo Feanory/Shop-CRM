@@ -1,20 +1,24 @@
 import { Button, Group, Stack, Textarea } from '@mantine/core';
 import { IconRefresh, IconSend } from '@tabler/icons-react';
 import type { KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
-const READY_QUESTIONS = ['Що замовити?', 'Що погано продається?', 'Як пройшов тиждень?'];
+export type ReadyQuestionId = 'order' | 'slow' | 'week';
+
+const READY_IDS: ReadyQuestionId[] = ['order', 'slow', 'week'];
 
 interface QuestionFormProps {
   text: string;
   busy: boolean;
   onTextChange: (text: string) => void;
   onAsk: () => void;
-  onReady: (label: string) => void;
+  onReady: (id: ReadyQuestionId) => void;
   onReset: () => void;
 }
 
 /** Question box with ready-made questions; Enter asks, Shift+Enter adds a line. */
 export const QuestionForm = ({ text, busy, onTextChange, onAsk, onReady, onReset }: QuestionFormProps) => {
+  const { t } = useTranslation();
   const canAsk = text.trim() !== '' && !busy;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -30,15 +34,15 @@ export const QuestionForm = ({ text, busy, onTextChange, onAsk, onReady, onReset
   return (
     <Stack gap="sm">
       <Group gap="xs">
-        {READY_QUESTIONS.map((label) => (
-          <Button key={label} variant="light" size="xs" disabled={busy} onClick={() => onReady(label)}>
-            {label}
+        {READY_IDS.map((id) => (
+          <Button key={id} variant="light" size="xs" disabled={busy} onClick={() => onReady(id)}>
+            {t(`questions.ready.${id}`)}
           </Button>
         ))}
       </Group>
       <Textarea
-        aria-label="Питання"
-        placeholder="Запитайте про продажі, залишки або замовлення"
+        aria-label={t('questions.label')}
+        placeholder={t('questions.placeholder')}
         value={text}
         maxLength={500}
         rows={3}
@@ -48,10 +52,10 @@ export const QuestionForm = ({ text, busy, onTextChange, onAsk, onReady, onReset
       />
       <Group gap="xs">
         <Button leftSection={<IconSend size={16} />} disabled={!canAsk} onClick={onAsk}>
-          Запитати
+          {t('questions.ask')}
         </Button>
         <Button variant="default" leftSection={<IconRefresh size={16} />} disabled={busy} onClick={onReset}>
-          Почати спочатку
+          {t('questions.reset')}
         </Button>
       </Group>
     </Stack>

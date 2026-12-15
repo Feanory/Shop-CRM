@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AskQuestionRequest, AskQuestionResponse, OrderList } from '@crm/shared';
+import { API_ERRORS } from '../common/api-errors.js';
 import { AI_TOOL_DEFINITIONS, AiToolsService } from './ai-tools.js';
 import { GEMINI_CLIENT } from './gemini-client.js';
 import type { GeminiClient } from './gemini-client.js';
@@ -12,8 +13,8 @@ import { buildSystemInstruction } from './system-instruction.js';
 const MAX_TOOL_ROUNDS = 5;
 const QUESTION_TIMEOUT_MS = 60_000;
 const EXPLAIN_DAYS = 14;
-const FAILED = 'AI не зміг відповісти. Спробуйте сформулювати питання інакше';
-const FAILED_EXPLAIN = 'AI не зміг пояснити список';
+const FAILED = { code: 'AI_ANSWER_FAILED' as const, message: API_ERRORS.AI_ANSWER_FAILED.message({}) };
+const FAILED_EXPLAIN = { code: 'AI_EXPLAIN_FAILED' as const, message: API_ERRORS.AI_EXPLAIN_FAILED.message({}) };
 
 @Injectable()
 export class ReportQuestionsService {
@@ -39,7 +40,7 @@ export class ReportQuestionsService {
     let orderList: OrderList | null = null;
     try {
       const input: Step[] = [...historyInput(request), textStep('user_input', request.question)];
-      const systemInstruction = buildSystemInstruction(now);
+      const systemInstruction = buildSystemInstruction(now, request.language ?? 'en');
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
         const { steps } = await this.client.createInteraction({
           model,
@@ -92,7 +93,7 @@ export class ReportQuestionsService {
           model,
           input: [...historyInput(request), textStep('user_input', prompt)],
           tools: [],
-          systemInstruction: buildSystemInstruction(now),
+          systemInstruction: buildSystemInstruction(now, request.language ?? 'en'),
           signal,
         });
         const answer = answerText(steps as Step[]);

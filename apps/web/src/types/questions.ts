@@ -5,6 +5,6 @@ export interface ConversationItem {
   question: string;
   answer: string | null;
   orderList: OrderList | null;
-  error: string | null;
+  error: Error | null;
   loading: boolean;
 }

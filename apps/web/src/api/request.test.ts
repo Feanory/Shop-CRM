@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, request, setUnauthorizedHandler } from './request';
+import { ApiError, apiErrorFromInfo, request, setUnauthorizedHandler } from './request';
 
 const fetchMock = vi.fn();
 
@@ -322,5 +322,28 @@ describe('request: error codes', () => {
     expect(error.status).toBe(0);
     expect(error.message).toContain('The operation was aborted.');
     expect(error.code).not.toBe('NO_CONNECTION');
+  });
+});
+
+describe('apiErrorFromInfo', () => {
+  it('AC-25: turns an in-band error into an ApiError with its code, params, message and status 200', () => {
+    const error = apiErrorFromInfo({
+      code: 'STOCKTAKE_NOT_FOUND',
+      params: { id: 5 },
+      message: 'Stocktake #5 not found',
+    });
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('STOCKTAKE_NOT_FOUND');
+    expect(error.params).toEqual({ id: 5 });
+    expect(error.message).toBe('Stocktake #5 not found');
+    expect(error.status).toBe(200);
+  });
+
+  it('AC-25: an error without params has no params', () => {
+    const error = apiErrorFromInfo({ code: 'AI_UNAVAILABLE', message: 'AI is not answering now. Try again' });
+
+    expect(error.code).toBe('AI_UNAVAILABLE');
+    expect(error.params).toBeUndefined();
   });
 });

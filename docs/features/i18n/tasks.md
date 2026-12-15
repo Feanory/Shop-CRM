@@ -114,7 +114,7 @@ Context:
 Checklist: AI still never writes (draft only); Decimal math unchanged; response allow-list unchanged apart from note/rate/delivery.
 Definition of done: API unit tests for each warning and error code; int test on the recognize route asserts the new response shape and a coded 413; web test builds the note in both languages and shows each warning in both.
 
-### [ ] T-11 Report questions: language field, in-band error codes, translated Questions tab
+### [x] T-11 Report questions: language field, in-band error codes, translated Questions tab
 Depends on: T-02, T-04, T-10 · Closes: AC-25
 Files: apps/api/src/report-questions/{report-questions.dto.ts,system-instruction.ts,report-questions.service.ts,model-fallback.ts,gemini-client.ts}, packages/shared/src/index.ts, apps/web/src/pages/reports/QuestionsReport.tsx, apps/web/src/components/{QuestionForm.tsx,QuestionTurns.tsx}, apps/web/src/utils/questionHistory.ts, apps/web/src/api/reportQuestions.ts (+ tests)
 Context:

@@ -5,19 +5,23 @@ import type { AiToolsService, ToolOutcome } from './ai-tools.js';
 import type { CreateInteractionParams, GeminiClient } from './gemini-client.js';
 import { GeminiError } from './gemini-errors.js';
 
-// T-10: GeminiError takes a catalog code; the in-band `error` is still a string (the English text) until T-11.
+// T-11: the in-band `error` is an ApiErrorInfo { code, message } with the English catalog text.
 const AI_TEXT = {
-  notConfigured: 'AI is not set up: add a Gemini key to the server settings',
-  keyRejected: 'Gemini did not accept the key. Check it in the server settings',
-  rateLimited: 'The free Gemini limit is used up. Try later',
-  unavailable: 'AI is not answering now. Try again',
-  requestRejected: 'Gemini rejected the request. Check the model settings on the server',
+  notConfigured: { code: 'AI_NOT_CONFIGURED', message: 'AI is not set up: add a Gemini key to the server settings' },
+  keyRejected: { code: 'AI_KEY_REJECTED', message: 'Gemini did not accept the key. Check it in the server settings' },
+  rateLimited: { code: 'AI_RATE_LIMITED', message: 'The free Gemini limit is used up. Try later' },
+  unavailable: { code: 'AI_UNAVAILABLE', message: 'AI is not answering now. Try again' },
+  requestRejected: {
+    code: 'AI_REQUEST_REJECTED',
+    message: 'Gemini rejected the request. Check the model settings on the server',
+  },
 };
+import { buildSystemInstruction } from './system-instruction.js';
 import { ReportQuestionsService } from './report-questions.service.js';
 
 const NOW = new Date('2026-12-02T22:30:00.000Z');
-const FAILED = 'AI не зміг відповісти. Спробуйте сформулювати питання інакше';
-const FAILED_EXPLAIN = 'AI не зміг пояснити список';
+const FAILED = { code: 'AI_ANSWER_FAILED', message: 'AI could not answer. Try asking differently' };
+const FAILED_EXPLAIN = { code: 'AI_EXPLAIN_FAILED', message: 'AI could not explain the list' };
 
 const text = (value: string) => ({ type: 'model_output', content: [{ type: 'text', text: value }] });
 const call = (id: string, name: string, args: unknown = {}) => ({ type: 'function_call', id, name, arguments: args });
@@ -406,7 +410,7 @@ describe('ReportQuestionsService', () => {
       expect(sent).not.toContain('360.00');
     });
 
-    it('AC-16: an empty answer gives "AI не зміг пояснити список"', async () => {
+    it('AC-16: an empty answer gives the AI_EXPLAIN_FAILED error', async () => {
       const { service } = explain([{ steps: [text('  ')] }]);
 
       const response = await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
@@ -528,7 +532,7 @@ describe('ReportQuestionsService', () => {
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response.error).toBe(AI_TEXT.unavailable);
+      expect(response.error).toEqual(AI_TEXT.unavailable);
       expect(createInteraction).toHaveBeenCalledTimes(1);
     });
 
@@ -537,7 +541,7 @@ describe('ReportQuestionsService', () => {
 
       const response = await service.ask({ question: 'q' }, NOW);
 
-      expect(response.error).toBe(AI_TEXT.requestRejected);
+      expect(response.error).toEqual(AI_TEXT.requestRejected);
       expect(createInteraction).toHaveBeenCalledTimes(1);
     });
 
@@ -637,6 +641,76 @@ describe('ReportQuestionsService', () => {
       await service.ask({ question: 'Що замовити?', explainOrderList: true }, NOW);
 
       expect(createInteraction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('language (AC-25)', () => {
+    const LANG_QUESTION = 'q';
+
+    it('AC-25: uk reaches the instruction of a normal answer', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'uk' }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'uk'));
+    });
+
+    it('AC-25: en reaches the instruction of a normal answer', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'en' }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'en'));
+      expect(requests[0].systemInstruction).not.toBe(buildSystemInstruction(NOW, 'uk'));
+    });
+
+    it('AC-25: a missing language means English', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, 'en'));
+    });
+
+    it('AC-25: the language reaches the instruction of every tool round', async () => {
+      const { service, requests } = setup([{ steps: [call('c1', 'order_list')] }, { steps: [text('ok')] }]);
+
+      await service.ask({ question: LANG_QUESTION, language: 'uk' }, NOW);
+
+      expect(requests.map((request) => request.systemInstruction)).toEqual([
+        buildSystemInstruction(NOW, 'uk'),
+        buildSystemInstruction(NOW, 'uk'),
+      ]);
+    });
+
+    it.each([
+      ['uk', 'uk'],
+      ['en', 'en'],
+      [undefined, 'en'],
+    ] as const)('AC-25: explain mode with language %s uses the %s instruction', async (language, used) => {
+      const { service, requests } = setup([{ steps: [text('ok')] }], [okOutcome([{ name: 'Мус' }], LIST)]);
+
+      await service.ask({ question: 'Що замовити?', explainOrderList: true, language }, NOW);
+
+      expect(requests[0].systemInstruction).toBe(buildSystemInstruction(NOW, used));
+    });
+
+    it('AC-25: the explain prompt is unchanged in English mode', async () => {
+      const { service, requests } = setup([{ steps: [text('ok')] }], [okOutcome([{ name: 'Мус' }], LIST)]);
+
+      await service.ask({ question: 'What to order?', explainOrderList: true, language: 'en' }, NOW);
+
+      const sent = JSON.stringify(requests[0].input);
+      expect(sent).toContain('CRM уже порахувала замовлення із запасом на 14 днів');
+      expect(sent).toContain('sold — продано за останні 30 днів');
+    });
+
+    it('AC-25: a failed answer has the code AI_ANSWER_FAILED', async () => {
+      const { service } = setup([{ steps: [text('')] }]);
+
+      const response = await service.ask({ question: LANG_QUESTION, language: 'en' }, NOW);
+
+      expect(response.error).toEqual(FAILED);
     });
   });
 });

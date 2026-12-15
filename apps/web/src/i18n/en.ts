@@ -66,6 +66,26 @@ export const en = {
     title: 'Stock for {{days}}',
     unit: 'pcs',
   },
+  questions: {
+    hint: 'Questions and sales and stock data are processed by Google Gemini. Do not write customer names or phone numbers here. AI can make mistakes.',
+    ready: {
+      order: 'What to order?',
+      slow: 'What sells poorly?',
+      week: 'How did the week go?',
+    },
+    full: {
+      slow: 'Which products have not sold in the last 60 days and how many are in stock?',
+      week: 'How did the last 7 days go compared to the previous 7?',
+    },
+    placeholder: 'Ask about sales, stock or orders',
+    label: 'Question',
+    ask: 'Ask',
+    reset: 'Start over',
+    waiting: 'Waiting for the answer',
+    copied: 'List copied',
+    markerText: 'Shown order list: stock for {{days}}',
+    markerBrand: 'brand',
+  },
   recognition: {
     note: 'Recognised: rate {{rate}}, delivery ${{delivery}}',
   },

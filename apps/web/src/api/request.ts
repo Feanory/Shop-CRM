@@ -1,4 +1,4 @@
-import type { ApiErrorBody, ApiErrorCode, ApiErrorParams } from '@crm/shared';
+import type { ApiErrorBody, ApiErrorInfo, ApiErrorCode, ApiErrorParams } from '@crm/shared';
 
 type ApiErrorItem = NonNullable<ApiErrorBody['errors']>[number];
 
@@ -52,6 +52,14 @@ const errorFrom = (body: Partial<ApiErrorBody> | null, status: number): ApiError
   if (Array.isArray(body.errors)) {
     error.items = body.errors;
   }
+  return error;
+};
+
+/** An error the API returned inside a 200 response (for example the AI error of a question). */
+export const apiErrorFromInfo = (info: ApiErrorInfo): ApiError => {
+  const error = new ApiError(info.message, 200);
+  error.code = info.code;
+  error.params = info.params;
   return error;
 };
 

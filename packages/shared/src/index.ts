@@ -3,6 +3,8 @@
 // package.json `exports` (e.g. `@crm/shared/system-notes`).
 // Money values come over JSON as strings (Prisma Decimal) — convert with Number() only for display.
 
+import type { ApiErrorInfo } from './api-errors.js';
+
 export type * from './api-errors.js';
 export type { SystemNote, WriteOffReason } from './system-notes.js';
 
@@ -461,6 +463,8 @@ export interface AskQuestionRequest {
   question: string;
   history?: QuestionTurn[];
   explainOrderList?: boolean;
+  /** Language of the answer; the server uses 'en' when missing. */
+  language?: Language;
 }
 
 /** Answer of POST /api/report-questions: exactly one of answer and error is not null. */
@@ -468,5 +472,5 @@ export interface AskQuestionResponse {
   answer: string | null;
   /** The last order list the model asked for; null in explain mode. */
   orderList: OrderList | null;
-  error: string | null;
+  error: ApiErrorInfo | null;
 }
