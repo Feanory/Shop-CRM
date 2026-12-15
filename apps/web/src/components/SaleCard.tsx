@@ -1,9 +1,9 @@
 import type { SaleDetail } from '@crm/shared';
 import { Badge, Button, Card, Group, ScrollArea, Stack, Table, Text, Title } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import { useLanguage } from '../hooks/useLanguage';
-import { formatDateTime } from '../utils/date';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
-import { formatMoney } from '../utils/money';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnStatusColor, returnStatusLabel } from '../utils/returnStatus';
 import { saleSourceLabel } from '../utils/saleSource';
@@ -15,17 +15,19 @@ interface SaleCardProps {
 
 /** One sale with its items and the returns made against it. */
 export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
+  const { t } = useTranslation();
   const { language } = useLanguage();
+  const { formatDateTime, formatMoney } = useFormat();
 
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-start">
         <Stack gap={4}>
           <Group gap="sm">
-            <Title order={3}>Чек № {sale.id}</Title>
+            <Title order={3}>{t('sales.saleTitle', { id: sale.id })}</Title>
             {sale.returnStatus === 'FULL' && (
               <Badge color={returnStatusColor('FULL')} variant="light">
-                {returnStatusLabel('FULL')}
+                {returnStatusLabel('FULL', language)}
               </Badge>
             )}
           </Group>
@@ -34,23 +36,23 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
           </Text>
           <Group gap="md">
             <Text size="sm">{paymentMethodLabel(sale.paymentMethod, language)}</Text>
-            <Text size="sm">{fiscalStatusLabel(sale.fiscalStatus)}</Text>
-            <Text size="sm">{saleSourceLabel(sale.source)}</Text>
+            <Text size="sm">{fiscalStatusLabel(sale.fiscalStatus, language)}</Text>
+            <Text size="sm">{saleSourceLabel(sale.source, language)}</Text>
           </Group>
-          <Text size="sm">{`Продавець: ${sale.sellerName ? sale.sellerName : '—'}`}</Text>
+          <Text size="sm">{t('sales.sellerLine', { name: sale.sellerName ? sale.sellerName : '—' })}</Text>
         </Stack>
-        {sale.returnable && <Button onClick={onReturn}>Повернення</Button>}
+        {sale.returnable && <Button onClick={onReturn}>{t('sales.returnAction')}</Button>}
       </Group>
 
       <ScrollArea type="auto">
         <Table striped miw={640}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Товар</Table.Th>
-              <Table.Th ta="right">Продано / Повернено</Table.Th>
-              <Table.Th ta="right">Ціна</Table.Th>
-              <Table.Th ta="right">Знижка</Table.Th>
-              <Table.Th ta="right">Сума</Table.Th>
+              <Table.Th>{t('sales.product')}</Table.Th>
+              <Table.Th ta="right">{t('sales.soldReturned')}</Table.Th>
+              <Table.Th ta="right">{t('sales.price')}</Table.Th>
+              <Table.Th ta="right">{t('sales.discount')}</Table.Th>
+              <Table.Th ta="right">{t('sales.total')}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -75,7 +77,7 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
 
       {sale.returns.length > 0 && (
         <Stack gap="xs">
-          <Title order={4}>Повернення</Title>
+          <Title order={4}>{t('sales.returns')}</Title>
           {sale.returns.map((saleReturn) => (
             <Card key={saleReturn.id} withBorder padding="sm" data-testid="sale-return">
               <Group justify="space-between">
@@ -84,9 +86,9 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
               </Group>
               <Group gap="md">
                 <Text size="sm">{paymentMethodLabel(saleReturn.paymentMethod, language)}</Text>
-                <Text size="sm">{fiscalStatusLabel(saleReturn.fiscalStatus)}</Text>
+                <Text size="sm">{fiscalStatusLabel(saleReturn.fiscalStatus, language)}</Text>
               </Group>
-              <Text size="sm">{`Провів: ${saleReturn.userName ? saleReturn.userName : '—'}`}</Text>
+              <Text size="sm">{t('sales.processedBy', { name: saleReturn.userName ? saleReturn.userName : '—' })}</Text>
               {saleReturn.comment && (
                 <Text size="sm" c="dimmed">
                   {saleReturn.comment}

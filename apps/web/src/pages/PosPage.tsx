@@ -10,6 +10,7 @@ import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
 import { ProductPicker } from '../components/ProductPicker';
 import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
 import type { CartDiscount, CartLine } from '../types/cart';
 import {
@@ -32,6 +33,7 @@ const SEARCH_RESULTS = 8;
 export const PosPage = () => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
+  const { language } = useLanguage();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [phone, setPhone] = useState('');
   const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT);
@@ -98,7 +100,7 @@ export const PosPage = () => {
         t('pos.saleDone', {
           id: sale.id,
           total: formatMoney(sale.total),
-          status: fiscalStatusLabel(sale.fiscalStatus),
+          status: fiscalStatusLabel(sale.fiscalStatus, language),
         }),
       );
     } catch (error) {

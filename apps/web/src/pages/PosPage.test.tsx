@@ -87,7 +87,7 @@ describe('PosPage', () => {
       paymentMethod: 'CARD',
       customerPhone: '0501234567',
     });
-    expect(notifySuccess).toHaveBeenCalledWith('Sale #42 for 100.00 UAH, без фіскалізації');
+    expect(notifySuccess).toHaveBeenCalledWith('Sale #42 for 100.00 UAH, not fiscalized');
     expect(screen.queryByText('Мило')).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/barcode/i)).toHaveFocus();
   });

@@ -2,8 +2,9 @@ import type { CreateSaleReturnRequest, SaleDetail } from '@crm/shared';
 import { Button, Group, NumberInput, Stack, Text, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 import { useLanguage } from '../hooks/useLanguage';
-import { formatMoney } from '../utils/money';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnTotalPreview } from '../utils/returnAmount';
 
@@ -21,7 +22,9 @@ interface FormValues {
 const MAX_COMMENT_LENGTH = 500;
 
 export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
+  const { t } = useTranslation();
   const { language } = useLanguage();
+  const { formatMoney } = useFormat();
   const [pending, setPending] = useState(false);
 
   const initialQuantities: Record<string, number | string> = {};
@@ -80,7 +83,7 @@ export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
       <Stack gap="md">
         <Group justify="flex-end">
           <Button type="button" variant="default" onClick={handleReturnAll}>
-            Повернути все
+            {t('sales.returnAll')}
           </Button>
         </Group>
         {sale.items.map((item) => {
@@ -88,7 +91,7 @@ export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
           return (
             <NumberInput
               key={item.id}
-              label={`${item.productName} (макс. ${remaining})`}
+              label={t('sales.itemLabel', { name: item.productName, max: remaining })}
               min={0}
               max={remaining}
               allowDecimal={false}
@@ -105,11 +108,16 @@ export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
             />
           );
         })}
-        <Textarea label="Коментар" maxLength={MAX_COMMENT_LENGTH} rows={3} {...form.getInputProps('comment')} />
-        <Text>Спосіб повернення: {paymentMethodLabel(sale.paymentMethod, language)}</Text>
-        <Text fw={700}>Разом до повернення: {formatMoney(returnTotalPreview(sale.items, quantities))}</Text>
+        <Textarea
+          label={t('sales.comment')}
+          maxLength={MAX_COMMENT_LENGTH}
+          rows={3}
+          {...form.getInputProps('comment')}
+        />
+        <Text>{t('sales.refundMethod', { method: paymentMethodLabel(sale.paymentMethod, language) })}</Text>
+        <Text fw={700}>{t('sales.refundTotal', { sum: formatMoney(returnTotalPreview(sale.items, quantities)) })}</Text>
         <Button type="submit" disabled={!hasQuantity || pending} loading={pending}>
-          Підтвердити
+          {t('sales.confirm')}
         </Button>
       </Stack>
     </form>

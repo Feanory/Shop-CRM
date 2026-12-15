@@ -3,14 +3,13 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from '../test/render';
-import { formatDateTime } from '../utils/date';
 import { SaleCard } from './SaleCard';
 
-const returnedAt = '2026-11-14T12:30:00.000Z';
+const returnedAt = '2026-12-15T10:30:00.000Z';
 
 const makeSaleDetail = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   id: 101,
-  createdAt: '2026-11-13T10:05:00.000Z',
+  createdAt: '2026-12-15T07:05:00.000Z',
   source: 'POS',
   subtotal: '750.00',
   discount: '10.00',
@@ -75,22 +74,22 @@ describe('SaleCard', () => {
 
     const cream = findRow('Крем');
     expect(within(cream).getByText(/2\s*\/\s*0/)).toBeInTheDocument();
-    expect(within(cream).getByText(/300,00/)).toBeInTheDocument();
+    expect(within(cream).getByText(/300\.00/)).toBeInTheDocument();
 
     const shampoo = findRow('Шампунь');
     expect(within(shampoo).getByText(/3\s*\/\s*1/)).toBeInTheDocument();
-    expect(within(shampoo).getByText(/440,00/)).toBeInTheDocument();
-    expect(within(shampoo).getByText(/10,00/)).toBeInTheDocument();
+    expect(within(shampoo).getByText(/440\.00/)).toBeInTheDocument();
+    expect(within(shampoo).getByText(/10\.00/)).toBeInTheDocument();
   });
 
   it('AC-3: lists returns with date, total, method, fiscal status and comment', () => {
     render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
 
-    expect(screen.getByText(formatDateTime(returnedAt))).toBeInTheDocument();
-    expect(screen.getByText(/146,67/, { selector: '[data-testid="sale-return"] *' })).toBeInTheDocument();
+    expect(screen.getByText('15/12/2026, 12:30')).toBeInTheDocument();
+    expect(screen.getByText(/146\.67/, { selector: '[data-testid="sale-return"] *' })).toBeInTheDocument();
     const entry = screen.getByTestId('sale-return');
     expect(within(entry).getByText(/Card/)).toBeInTheDocument();
-    expect(within(entry).getByText(/помилка фіскалізації/)).toBeInTheDocument();
+    expect(within(entry).getByText(/fiscalization failed/)).toBeInTheDocument();
     expect(within(entry).getByText(/Не підійшов/)).toBeInTheDocument();
   });
 
@@ -100,11 +99,11 @@ describe('SaleCard', () => {
     expect(screen.queryByTestId('sale-return')).not.toBeInTheDocument();
   });
 
-  it('AC-1: calls onReturn from the «Повернення» button of a returnable POS sale', async () => {
+  it('AC-1: calls onReturn from the "Return" button of a returnable POS sale', async () => {
     const onReturn = vi.fn();
     render(<SaleCard sale={makeSaleDetail()} onReturn={onReturn} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Повернення' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Return' }));
 
     expect(onReturn).toHaveBeenCalledTimes(1);
   });
@@ -113,41 +112,111 @@ describe('SaleCard', () => {
     const sale = makeSaleDetail({ returnStatus: 'FULL', returnable: false });
     render(<SaleCard sale={sale} onReturn={vi.fn()} />);
 
-    expect(screen.getByText('Повернено повністю')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Повернення' })).not.toBeInTheDocument();
+    expect(screen.getByText('Fully returned')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Return' })).not.toBeInTheDocument();
   });
 
-  it('AC-15: imported sale has no «Повернення» button', () => {
+  it('AC-15: imported sale has no "Return" button', () => {
     const sale = makeSaleDetail({ source: 'IMPORT', returnable: false, returnStatus: 'NONE', returns: [] });
     render(<SaleCard sale={sale} onReturn={vi.fn()} />);
 
-    expect(screen.getByText('Імпорт')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Повернення' })).not.toBeInTheDocument();
+    expect(screen.getByText('Import')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Return' })).not.toBeInTheDocument();
   });
 
-  it('AC-17: shows «Продавець: Олена» in the header', () => {
+  it('AC-17: shows "Seller: Олена" in the header', () => {
     render(<SaleCard sale={makeSaleDetail({ sellerName: 'Олена' })} onReturn={vi.fn()} />);
 
-    expect(screen.getByText('Продавець: Олена')).toBeInTheDocument();
+    expect(screen.getByText('Seller: Олена')).toBeInTheDocument();
   });
 
-  it('AC-19: shows «Продавець: —» when the sale has no seller', () => {
+  it('AC-19: shows "Seller: —" when the sale has no seller', () => {
     render(<SaleCard sale={makeSaleDetail({ sellerName: null })} onReturn={vi.fn()} />);
 
-    expect(screen.getByText('Продавець: —')).toBeInTheDocument();
+    expect(screen.getByText('Seller: —')).toBeInTheDocument();
   });
 
-  it('AC-18: shows «Провів: Іван» in a return', () => {
+  it('AC-18: shows "Processed by: Іван" in a return', () => {
     const base = makeSaleDetail();
     const sale = makeSaleDetail({ returns: [{ ...base.returns[0], userName: 'Іван' }] });
     render(<SaleCard sale={sale} onReturn={vi.fn()} />);
 
-    expect(within(screen.getByTestId('sale-return')).getByText('Провів: Іван')).toBeInTheDocument();
+    expect(within(screen.getByTestId('sale-return')).getByText('Processed by: Іван')).toBeInTheDocument();
   });
 
-  it('AC-19: shows «Провів: —» when the return has no author', () => {
+  it('AC-19: shows "Processed by: —" when the return has no author', () => {
     render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
 
+    expect(within(screen.getByTestId('sale-return')).getByText('Processed by: —')).toBeInTheDocument();
+  });
+
+  it('shows the title, the date and the English texts of the header', () => {
+    render(<SaleCard sale={makeSaleDetail({ id: 12 })} onReturn={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Sale #12' })).toBeInTheDocument();
+    expect(screen.getByText('15/12/2026, 09:05')).toBeInTheDocument();
+    expect(screen.getByText('fiscalized')).toBeInTheDocument();
+    expect(screen.getByText('Till')).toBeInTheDocument();
+  });
+
+  it('shows the English table headers and the returns heading', () => {
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
+
+    for (const name of ['Product', 'Sold / Returned', 'Price', 'Discount', 'Total']) {
+      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('heading', { name: 'Returns' })).toBeInTheDocument();
+  });
+
+  it('shows the Ukrainian texts', () => {
+    const base = makeSaleDetail();
+    const sale = makeSaleDetail({
+      id: 12,
+      sellerName: 'Олена',
+      returns: [{ ...base.returns[0], userName: 'Іван' }],
+    });
+    render(<SaleCard sale={sale} onReturn={vi.fn()} />, { language: 'uk' });
+
+    expect(screen.getByRole('heading', { name: 'Чек № 12' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Повернення' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Повернення' })).toBeInTheDocument();
+    for (const name of ['Товар', 'Продано / Повернено', 'Ціна', 'Знижка', 'Сума']) {
+      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText('15.12.26, 09:05')).toBeInTheDocument();
+    expect(screen.getByText('15.12.26, 12:30')).toBeInTheDocument();
+    expect(screen.getByText('Продавець: Олена')).toBeInTheDocument();
+    expect(screen.getByText('Провів: Іван')).toBeInTheDocument();
+    expect(screen.getByText('Каса')).toBeInTheDocument();
+    expect(screen.getByText('фіскалізовано')).toBeInTheDocument();
+    expect(screen.getByText('помилка фіскалізації')).toBeInTheDocument();
+    expect(screen.getByText('146,67 грн')).toBeInTheDocument();
+  });
+
+  it('shows "—" for missing names in Ukrainian', () => {
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />, { language: 'uk' });
+
+    expect(screen.getByText('Продавець: —')).toBeInTheDocument();
     expect(within(screen.getByTestId('sale-return')).getByText('Провів: —')).toBeInTheDocument();
+  });
+
+  it('shows the Ukrainian badge of a fully returned sale', () => {
+    render(<SaleCard sale={makeSaleDetail({ returnStatus: 'FULL', returnable: false })} onReturn={vi.fn()} />, {
+      language: 'uk',
+    });
+
+    expect(screen.getByText('Повернено повністю')).toBeInTheDocument();
+  });
+
+  it('keeps names with placeholders literal', () => {
+    const base = makeSaleDetail();
+    const sale = makeSaleDetail({
+      sellerName: '{{x}} $t(a)',
+      returns: [{ ...base.returns[0], userName: '$t(a) {{x}}' }],
+    });
+    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+
+    expect(screen.getByText('Seller: {{x}} $t(a)')).toBeInTheDocument();
+    expect(screen.getByText('Processed by: $t(a) {{x}}')).toBeInTheDocument();
   });
 });

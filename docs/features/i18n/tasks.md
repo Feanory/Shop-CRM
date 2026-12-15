@@ -147,7 +147,7 @@ Files: apps/web/src/components/{StockOperationForm.tsx,MovementsTable.tsx}, util
 Context: [spec.md#AC-22] translations "Stock correction", "Stocktake #5", "Torgsoft stock import", "Damaged", "Expired", "Tester", "Lost / shortage", "Gift to a customer", "Other"; [AC-23] English write-off "Tester" + "for the shop window" stores "Тестер: for the shop window"; reason list translated; ADJUSTMENT label "Stock correction" / "Інвентаризація"; sale prefix "Sale #{id}" / "Чек №{id}".
 Definition of done: MovementsTable tests for every AC-22 example in both languages; StockOperationForm test for the stored note of AC-23.
 
-### [ ] T-16 Web: sales and returns
+### [x] T-16 Web: sales and returns
 Depends on: T-05, T-06 · Closes: AC-8 (return message)
 Files: apps/web/src/pages/SalesPage.tsx, components/{SalesTable.tsx,SaleCard.tsx,ReturnForm.tsx}, utils/{returnMessage.ts,returnStatus.ts,saleSource.ts,fiscalStatus.ts} (+ tests)
 Context: [spec.md#AC-8] the return message uses the money format ("₴" goes away).
