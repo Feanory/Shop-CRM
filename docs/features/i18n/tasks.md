@@ -191,7 +191,7 @@ Files: apps/web/src/pages/{SuppliersPage.tsx,UsersPage.tsx}, components/{Supplie
 Context: [spec.md#AC-15] login "a" → "Login: 3–32 characters, Latin letters, digits, . _ -" / "Логін: 3–32 символи, латиниця, цифри, . _ -" (client rule texts share the `errors` dictionary keys).
 Definition of done: UsersPage test for AC-15 in both languages (API mocked with the coded body).
 
-### [ ] T-24 Guards: no Cyrillic outside allow-lists, formatter language required
+### [x] T-24 Guards: no Cyrillic outside allow-lists, formatter language required
 Depends on: T-05..T-23 · Closes: AC-21, AC-26, AC-27
 Files: apps/web/src/no-cyrillic.test.ts, apps/api/src/no-cyrillic.test.ts, apps/web/src/utils/{money.ts,date.ts,markup.ts,discount.ts,orderList.ts} (remove the `'uk'` default), any file the guards flag (comments to English, e.g. `money.ts:7`, `sales/fiscal.service.ts:10`, `torgsoft-import/torgsoft-checks.ts:4`)
 Context: [contracts.md#Guards] exact allow-lists for web and API.

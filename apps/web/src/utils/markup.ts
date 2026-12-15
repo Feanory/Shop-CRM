@@ -6,7 +6,7 @@ const percentFormats: Record<Language, Intl.NumberFormat> = {
 };
 
 /** One decimal and the percent sign: "60,0 %" (uk, with a space) or "60.0%" (en). */
-export const formatPercent = (percent: number, language: Language = 'uk'): string => {
+export const formatPercent = (percent: number, language: Language): string => {
   if (language === 'en') {
     return `${percentFormats.en.format(percent)}%`;
   }
@@ -28,7 +28,7 @@ export const markupPercent = (price: Amount, cost: Amount): number | null => {
 };
 
 /** "60,0 %", or "—" when the cost is unknown. */
-export const formatMarkup = (price: Amount, cost: Amount, language: Language = 'uk'): string => {
+export const formatMarkup = (price: Amount, cost: Amount, language: Language): string => {
   const percent = markupPercent(price, cost);
   if (percent === null) {
     return '—';

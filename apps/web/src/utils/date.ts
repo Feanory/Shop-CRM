@@ -10,7 +10,7 @@ const dayFormats: Record<Language, Intl.DateTimeFormat> = {
 };
 
 /** "13.11.26, 10:05" (uk) or "13/11/2026, 10:05" (en) in the browser's time zone. */
-export const formatDateTime = (iso: string, language: Language = 'uk'): string =>
+export const formatDateTime = (iso: string, language: Language): string =>
   dateTimeFormats[language].format(new Date(iso));
 
 const twoDigits = (value: number): string => String(value).padStart(2, '0');
@@ -20,7 +20,7 @@ export const todayIso = (now: Date = new Date()): string =>
   `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`;
 
 /** "13.11" (uk) or "13/11" (en) for chart axes; takes a "YYYY-MM-DD" day. */
-export const formatDay = (day: string, language: Language = 'uk'): string => {
+export const formatDay = (day: string, language: Language): string => {
   const [year, month, date] = day.split('-').map(Number);
   return dayFormats[language].format(new Date(year, month - 1, date));
 };

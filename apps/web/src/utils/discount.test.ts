@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, expectTypeOf } from 'vitest';
 import { discountAmount, formatDiscount, formatDiscountShare, isDiscountValid, toSaleDiscount } from './discount';
 
 describe('discountAmount', () => {
@@ -50,19 +50,19 @@ describe('toSaleDiscount', () => {
 
 describe('formatDiscount', () => {
   it('shows a percent or an amount', () => {
-    expect(formatDiscount({ mode: 'percent', value: 15 })).toBe('15%');
-    expect(formatDiscount({ mode: 'amount', value: 5 })).toMatch(/^5,00 грн$/);
+    expect(formatDiscount({ mode: 'percent', value: 15 }, 'uk')).toBe('15%');
+    expect(formatDiscount({ mode: 'amount', value: 5 }, 'uk')).toMatch(/^5,00 грн$/);
   });
 });
 
 describe('formatDiscountShare', () => {
   it('shows the discount as a percent of the sum before it', () => {
-    expect(formatDiscountShare('90.00', 900)).toBe('10,0 %');
-    expect(formatDiscountShare(1, 3)).toBe('33,3 %');
+    expect(formatDiscountShare('90.00', 900, 'uk')).toBe('10,0 %');
+    expect(formatDiscountShare(1, 3, 'uk')).toBe('33,3 %');
   });
 
   it('shows a dash for an empty sum', () => {
-    expect(formatDiscountShare(0, 0)).toBe('—');
+    expect(formatDiscountShare(0, 0, 'uk')).toBe('—');
   });
 });
 
@@ -85,5 +85,12 @@ describe('discount formatting in English', () => {
     expect(formatDiscountShare('90.00', 900, 'uk')).toBe('10,0 %');
     expect(formatDiscountShare(0, 0, 'en')).toBe('—');
     expect(formatDiscountShare(0, 0, 'uk')).toBe('—');
+  });
+});
+
+describe('language', () => {
+  it('is a required argument', () => {
+    expectTypeOf<Parameters<typeof formatDiscount>['length']>().toEqualTypeOf<2>();
+    expectTypeOf<Parameters<typeof formatDiscountShare>['length']>().toEqualTypeOf<3>();
   });
 });

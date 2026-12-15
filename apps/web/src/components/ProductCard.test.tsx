@@ -102,7 +102,6 @@ describe('ProductCard', () => {
 
     expect(screen.queryByRole('tab', { name: 'Receive' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Stock count' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Виправити залишок/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Write off' }));
     await userEvent.type(screen.getByLabelText(/quantity/i), '2');

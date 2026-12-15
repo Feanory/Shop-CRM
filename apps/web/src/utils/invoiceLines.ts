@@ -126,7 +126,7 @@ export const removePendingLine = (draft: ReceiptDraft, key: string): ReceiptDraf
 });
 
 /**
- * Receipt total minus the invoice total in whole kopecks, e.g. "0.12 UAH" or "-0.12 UAH" (en), "0,12 грн" (uk).
+ * Receipt total minus the invoice total in whole kopecks, e.g. "0.12 UAH" or "-0.12 UAH".
  * Null when it is hidden, some line has no quantity or price, or the difference is zero.
  */
 export const invoiceDifference = (draft: ReceiptDraft, language: Language): string | null => {

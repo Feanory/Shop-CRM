@@ -1,7 +1,7 @@
 import { Prisma } from '../generated/prisma/client.js';
 import type { TorgsoftSaleLine } from './torgsoft-sales.js';
 
-/** One Torgsoft receipt ("Чек №350") with its lines and totals. */
+/** One Torgsoft receipt ("Check No. 350") with its lines and totals. */
 export interface TorgsoftCheck<Line extends TorgsoftSaleLine = TorgsoftSaleLine> {
   checkNumber: number;
   day: string;

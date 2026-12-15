@@ -1,5 +1,5 @@
 import type { OrderListItem } from '@crm/shared';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, expectTypeOf } from 'vitest';
 import { daysText, orderListText, orderListTitle } from './orderList';
 
 const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
@@ -16,26 +16,26 @@ const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
 
 describe('orderListText', () => {
   it('AC-13: writes "name (sku) — qty шт" without brand and prices', () => {
-    expect(orderListText([item({})])).toBe('Мус для волосся (KL-101) — 10 шт');
+    expect(orderListText([item({})], 'uk')).toBe('Мус для волосся (KL-101) — 10 шт');
   });
 
   it('AC-13: puts one product per line, in the given order', () => {
-    const text = orderListText([
-      item({}),
-      item({ productId: 2, sku: 'AB-1', name: 'Шампунь', brand: null, order: 3, sum: null }),
-    ]);
+    const text = orderListText(
+      [item({}), item({ productId: 2, sku: 'AB-1', name: 'Шампунь', brand: null, order: 3, sum: null })],
+      'uk',
+    );
 
     expect(text).toBe('Мус для волосся (KL-101) — 10 шт\nШампунь (AB-1) — 3 шт');
   });
 
   it('returns an empty string for an empty list', () => {
-    expect(orderListText([])).toBe('');
+    expect(orderListText([], 'uk')).toBe('');
   });
 });
 
 describe('orderListTitle', () => {
   it('AC-17: names the number of days', () => {
-    expect(orderListTitle({ days: 7, brand: null })).toBe('Запас на 7 днів');
+    expect(orderListTitle({ days: 7, brand: null }, 'uk')).toBe('Запас на 7 днів');
   });
 
   it.each([
@@ -44,11 +44,11 @@ describe('orderListTitle', () => {
     [21, 'Запас на 21 день'],
     [90, 'Запас на 90 днів'],
   ])('uses the right word form for %i', (days, title) => {
-    expect(orderListTitle({ days, brand: null })).toBe(title);
+    expect(orderListTitle({ days, brand: null }, 'uk')).toBe(title);
   });
 
   it('AC-19: adds the brand after a middle dot', () => {
-    expect(orderListTitle({ days: 14, brand: 'Kallos' })).toBe('Запас на 14 днів · Kallos');
+    expect(orderListTitle({ days: 14, brand: 'Kallos' }, 'uk')).toBe('Запас на 14 днів · Kallos');
   });
 });
 
@@ -91,5 +91,13 @@ describe('order list by language', () => {
 
   it('AC-11: Ukrainian text says шт', () => {
     expect(orderListText([item({ order: 10 })], 'uk')).toBe('Мус для волосся (KL-101) — 10 шт');
+  });
+});
+
+describe('language', () => {
+  it('is a required argument', () => {
+    expectTypeOf<Parameters<typeof orderListText>['length']>().toEqualTypeOf<2>();
+    expectTypeOf<Parameters<typeof daysText>['length']>().toEqualTypeOf<2>();
+    expectTypeOf<Parameters<typeof orderListTitle>['length']>().toEqualTypeOf<2>();
   });
 });

@@ -200,8 +200,8 @@ describe('PendingInvoiceLines', () => {
     renderLines([pending({ candidates: [gel, spray] })]);
 
     expect(screen.queryByRole('button', { name: 'Another product' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Кандидати')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Пошук товару')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Candidates')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Find a product')).not.toBeInTheDocument();
     expect(screen.getAllByRole('combobox')).toHaveLength(1);
   });
 
@@ -232,8 +232,8 @@ describe('PendingInvoiceLines', () => {
     renderLines([pending({ product: gel })]);
 
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Кількість/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Ціна закупівлі/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Quantity/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Purchase price/)).not.toBeInTheDocument();
   });
 
   it('AC-20: shows the column headers in English', () => {

@@ -8,6 +8,7 @@ export const en = {
   common: {
     save: 'Save',
     cancel: 'Cancel',
+    currency: 'UAH',
   },
   nav: {
     pos: 'Till',
@@ -51,6 +52,7 @@ export const en = {
   confirm: {
     confirm: 'Confirm',
     cancel: 'Cancel',
+    currency: 'UAH',
   },
   notify: {
     success: 'Done',

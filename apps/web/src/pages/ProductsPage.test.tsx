@@ -409,7 +409,6 @@ describe('ProductsPage', () => {
 
     expect(within(dialog).queryByRole('tab', { name: 'Receive' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('tab', { name: 'Stock count' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Виправити залишок/)).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Write off' }));
     expect(within(dialog).getByRole('button', { name: 'Write off' })).toBeInTheDocument();
   });

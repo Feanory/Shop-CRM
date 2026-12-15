@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, expectTypeOf } from 'vitest';
 import { formatDateTime, formatDay, todayIso } from './date';
 
 describe('date formatting', () => {
   it('formats a day as dd.mm', () => {
-    expect(formatDay('2026-11-03')).toBe('03.11');
+    expect(formatDay('2026-11-03', 'uk')).toBe('03.11');
   });
 
   it('formats date and time', () => {
-    const text = formatDateTime(new Date(2026, 10, 13, 10, 5).toISOString());
+    const text = formatDateTime(new Date(2026, 10, 13, 10, 5).toISOString(), 'uk');
 
     expect(text).toContain('13.11.26');
     expect(text).toContain('10:05');
@@ -47,5 +47,12 @@ describe('date formatting by language', () => {
 
   it('AC-9: Ukrainian day', () => {
     expect(formatDay('2026-12-15', 'uk')).toBe('15.12');
+  });
+});
+
+describe('language', () => {
+  it('is a required argument', () => {
+    expectTypeOf<Parameters<typeof formatDay>['length']>().toEqualTypeOf<2>();
+    expectTypeOf<Parameters<typeof formatDateTime>['length']>().toEqualTypeOf<2>();
   });
 });

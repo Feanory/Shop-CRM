@@ -21,8 +21,8 @@ export const discountAmount = (subtotal: number, discount: CartDiscount): number
   return Math.round((subtotalKopecks * discount.value) / 100) / 100;
 };
 
-/** Short label of a discount, e.g. "10%" or "15,00 грн". */
-export const formatDiscount = (discount: CartDiscount, language: Language = 'uk'): string => {
+/** Short label of a discount, e.g. "10%" or "15.00 UAH". */
+export const formatDiscount = (discount: CartDiscount, language: Language): string => {
   if (discount.mode === 'percent') {
     return `${discount.value}%`;
   }
@@ -33,7 +33,7 @@ export const formatDiscount = (discount: CartDiscount, language: Language = 'uk'
 export const formatDiscountShare = (
   discount: string | number,
   sumBefore: string | number,
-  language: Language = 'uk',
+  language: Language,
 ): string => {
   const before = Number(sumBefore);
   if (before <= 0) {

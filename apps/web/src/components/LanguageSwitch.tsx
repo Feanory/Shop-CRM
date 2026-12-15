@@ -8,7 +8,7 @@ type LanguageSwitchProps = {
   onChange: (language: Language) => void;
 };
 
-/** EN / УКР toggle. */
+/** Toggle between English and Ukrainian. */
 export const LanguageSwitch = ({ value, onChange }: LanguageSwitchProps) => {
   const { t } = useTranslation();
 

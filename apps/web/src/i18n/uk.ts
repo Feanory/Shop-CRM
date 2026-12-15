@@ -9,6 +9,7 @@ export const uk = {
   common: {
     save: 'Зберегти',
     cancel: 'Скасувати',
+    currency: 'грн',
   },
   nav: {
     pos: 'Каса',
@@ -52,6 +53,7 @@ export const uk = {
   confirm: {
     confirm: 'Підтвердити',
     cancel: 'Скасувати',
+    currency: 'грн',
   },
   notify: {
     success: 'Готово',
