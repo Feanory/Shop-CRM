@@ -30,7 +30,7 @@ npm run test:e2e         # Playwright end-to-end tests on their own Postgres, po
 
 Set `OWNER_LOGIN` and `OWNER_PASSWORD` in `.env` before the first start: the API creates the first owner from them when the database has no users. Then sign in at http://localhost:5173.
 
-Add test products with `npm run db:studio` or the form on the «Товари» (Products) tab. Real catalogs and sales history can be imported from Torgsoft exports with `npm run import:torgsoft -w api` and `npm run import:torgsoft-sales -w api`.
+Add test products with `npm run db:studio` or the form on the "Products" tab. Real catalogs and sales history can be imported from Torgsoft exports with `npm run import:torgsoft -w api` and `npm run import:torgsoft-sales -w api`.
 
 ## Deployment (Docker + Coolify)
 

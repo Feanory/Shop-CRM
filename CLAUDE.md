@@ -3,7 +3,7 @@
 Project context for Claude Code.
 
 ## What this is
-CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). Owner is a frontend dev (React/Angular); this is also a portfolio project. UI languages: English by default, Ukrainian by choice (the store's staff use Ukrainian). Code, comments, commits: English.
+CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). Owner is a frontend dev (React/Angular); this is also a portfolio project. UI languages: English by default, Ukrainian by choice (the store's staff use Ukrainian). Code, comments, commits, docs: English.
 
 ## Layout
 - `apps/api` — NestJS 12 + Prisma 7 (PostgreSQL). Global prefix `/api`. Schema: `apps/api/prisma/schema.prisma`, DB URL in `apps/api/prisma.config.ts`.

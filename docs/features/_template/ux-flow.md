@@ -1,19 +1,19 @@
-# UX-flow: <назва фічі>
+# UX flow: <feature name>
 
-## Екрани
-| Екран | Де (`src/pages/...`) | Компоненти (з design-system.md) |
+## Screens
+| Screen | Where (`src/pages/...`) | Components (from design-system.md) |
 |---|---|---|
 
-## Потік
+## Flow
 ```mermaid
 flowchart LR
-  start[Екран] -->|дія| next[Екран]
+  start[Screen] -->|action| next[Screen]
 ```
 
-## Стани
-- Завантаження: ...
-- Порожньо: ...
-- Помилка: `notifyError("...")`
-- Успіх: `notifySuccess("...")`
+## States
+- Loading: ...
+- Empty: ...
+- Error: `notifyError("...")`
+- Success: `notifySuccess("...")`
 
 ## Handoff

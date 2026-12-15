@@ -11,7 +11,7 @@ You review one feature document for the Store CRM (a Ukrainian cosmetics store P
 The path to `docs/features/<slug>/spec.md` or `contracts.md`. Also read `CLAUDE.md`, `docs/architecture-map.md`, and any ADR the document links.
 
 ## What to look for
-- Acceptance criteria that cannot be turned into a test: no concrete "дано / коли / тоді", vague words ("швидко", "зручно"), missing numbers.
+- Acceptance criteria that cannot be turned into a test: no concrete "Given / When / Then", vague words ("fast", "convenient"), missing numbers.
 - Criteria that contradict each other, the project rules in `CLAUDE.md` (money as `Decimal`, every stock change writes a `StockMovement`, fiscalization after commit, AI never writes without confirmation), or existing behaviour in the code.
 - Missing edge cases that matter for a shop: zero or negative quantities, discounts, partial operations, concurrent sales of the last unit, PRRO down, a seller vs owner doing the action.
 - Contracts that do not match the spec: a field the spec needs but no endpoint returns, an error the spec promises but no status code covers, money sent as a number instead of a string.

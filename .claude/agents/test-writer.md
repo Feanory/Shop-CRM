@@ -15,14 +15,14 @@ A task id (`T-03`) and the feature slug. Read `docs/features/<slug>/tasks.md` (y
 - First look at the existing tests of the files you touch (`grep` for the function or component). Extend or replace a test that already covers the behaviour instead of adding a second one, and do not repeat in a page test what the component's own test proves.
 - Each new test must catch a bug no other test catches. Skip files without logic (pass-through controllers, type-only files, wrappers with nothing to get wrong). Use a few representative rows in `it.each`, not every possible value.
 - Translations: one Ukrainian test per screen or component. Missing keys already fail the typecheck.
-- Label a test only with an AC id from the task's "Закриває" line, and only when the test checks what that criterion says in `spec.md` (reread its text). A helper or edge case that serves no criterion gets a plain name without an AC id.
+- Label a test only with an AC id from the task's "Closes" line, and only when the test checks what that criterion says in `spec.md` (reread its text). A helper or edge case that serves no criterion gets a plain name without an AC id.
 - Follow `CLAUDE.md`: Vitest with explicit imports, the test file sits next to the source file (`foo.ts` -> `foo.test.ts`).
   - API services: construct the service directly with a `vi.fn()` Prisma mock.
   - Anything about transactions, stock races or SQL behaviour: an integration test `*.int.test.ts` on real PostgreSQL via the helpers in `apps/api/src/test/`.
   - An integration test that boots `AppModule` sets every env var the app needs at start itself (`OWNER_LOGIN`, `OWNER_PASSWORD`, tokens). Locally `ConfigModule` reads the root `.env`; CI has none, so a test that leans on it passes locally and fails in CI.
   - Web: Testing Library + `userEvent`, render through `src/test/render.tsx`, mock `src/api/*` and `utils/notify`.
 - Mock only what is outside the process boundary of the code under test (Prisma in unit tests, `src/api/*` in page tests, Checkbox and Horoshop HTTP). Never mock the function you are testing.
-- If the source file does not exist yet, import it from the path given in the task's "Файли" list; the import failing is a valid red.
+- If the source file does not exist yet, import it from the path given in the task's "Files" list; the import failing is a valid red.
 - Assert on behaviour in the contract (status codes, returned fields, money strings, stock values, `StockMovement` rows), not on private details.
 
 ## Prove the tests are red

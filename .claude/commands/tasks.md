@@ -26,6 +26,6 @@ Every acceptance criterion is covered by a task and a planned test.
 ## Handoff
 ```
 ## Handoff
-Задач: N. Порядок: T-01 → T-02 → ...
-Далі: /implement $ARGUMENTS T-01
+Tasks: N. Order: T-01 → T-02 → ...
+Next: /implement $ARGUMENTS T-01
 ```

@@ -40,7 +40,7 @@ For every task: the new tests were red before the code and are green after; type
 ## Handoff
 ```
 ## Handoff
-Зроблено: T-xx (<short sha>), T-yy (<short sha>) ... Тести: N нових. Лишилось задач: N.
-Пропущено / зупинено: <task and reason, or "—">
-Далі: /implement <slug> T-zz.. | /crm-review <slug> (коли задачі скінчились)
+Done: T-xx (<short sha>), T-yy (<short sha>) ... Tests: N new. Tasks left: N.
+Skipped / stopped: <task and reason, or "—">
+Next: /implement <slug> T-zz.. | /crm-review <slug> (when no tasks are left)
 ```

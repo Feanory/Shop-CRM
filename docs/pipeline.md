@@ -51,7 +51,7 @@ flowchart LR
 | Agent | Model | Role | Main rule |
 |---|---|---|---|
 | `critic` | Opus | finds contradictions and untestable criteria in spec and contracts | read-only |
-| `test-writer` | Sonnet | writes tests from "Дано / Коли / Тоді" criteria | tests must fail before the code exists; mocks only at process boundaries |
+| `test-writer` | Sonnet | writes tests from "Given / When / Then" criteria | tests must fail before the code exists; mocks only at process boundaries |
 | `implementer` | Sonnet | writes code until the tests pass | cannot edit tests: blocked by `.claude/hooks/block-test-edits.mjs` |
 | `refactorer` | Sonnet | brings code in line with `CLAUDE.md` and the architecture map | behaviour and tests unchanged |
 | `reviewer` | Opus | checks the diff against spec and contracts, cites `file:line` | reads the previous `review.md` first; no invented remarks |
@@ -64,11 +64,14 @@ tests run with `npm run test:hooks` (also in CI).
 
 ## Feature folder
 
+All documents here are written in English, like the code. The owner interview and the approvals happen in
+Ukrainian. Ukrainian stays in a document only as data (product names, search queries, invoice lines) and for
+texts that exist only in Ukrainian.
+
 Templates are in [`docs/features/_template/`](features/_template/). After a feature ships,
 `spec.md`, `contracts.md` and the ADR stay as documentation; `tasks.md`, `test-plan.md` and
 `review.md` stay too, as the record of how it was built.
 
 After a hard feature ships, write `retro.md` in its folder: what worked, what got in the way, and
-the change to `.claude/` that each problem led to. Retros are written in English, like the code and
-the pipeline; feature documents (`spec.md` and the rest) stay in Ukrainian, like the UI. The first one is
+the change to `.claude/` that each problem led to. The first one is
 [`owner-seller-auth/retro.md`](features/owner-seller-auth/retro.md).

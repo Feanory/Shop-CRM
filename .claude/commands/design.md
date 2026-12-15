@@ -31,6 +31,6 @@ The owner approved the contracts; every AC is served by at least one contract it
 ## Handoff
 ```
 ## Handoff
-Контракти: N ендпоінтів, міграція: так/ні, ADR: <id or "немає">.
-Далі: /tasks $ARGUMENTS
+Contracts: N endpoints, migration: yes/no, ADR: <id or "none">.
+Next: /tasks $ARGUMENTS
 ```

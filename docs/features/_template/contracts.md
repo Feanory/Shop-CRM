@@ -1,21 +1,21 @@
-# Контракти: <назва фічі>
+# Contracts: <feature name>
 
-## Схема БД (Prisma)
-- Модель / поле / enum — навіщо (AC-n). Що міграція робить з наявними рядками.
+## DB schema (Prisma)
+- Model / field / enum — why (AC-n). What the migration does to existing rows.
 
 ## API
 ### `POST /api/<path>` (AC-1, AC-2)
-Запит:
+Request:
 ```json
 { "quantity": 1 }
 ```
-Відповідь `201`:
+Response `201`:
 ```json
 { "id": 1, "total": "450.00" }
 ```
-Помилки: `400` — <коли, текст>; `404` — ...; `409` — ...
+Errors: `400` — <when, text>; `404` — ...; `409` — ...
 
-## Спільні типи (`packages/shared`)
+## Shared types (`packages/shared`)
 - ...
 
 ## Handoff

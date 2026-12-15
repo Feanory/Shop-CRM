@@ -1,15 +1,15 @@
-# Triage: <назва задачі>
+# Triage: <task name>
 
-Дата: YYYY-MM-DD · Гілка: `feature/<slug>`
+Date: YYYY-MM-DD · Branch: `feature/<slug>`
 
-## Задача
-<опис своїми словами, 2–3 речення>
+## Task
+<description in your own words, 2–3 sentences>
 
-## Що зачіпає (від scout)
-- <файл:рядок — що там>
+## What it touches (from scout)
+- <file:line — what is there>
 
-## Шлях: fast | easy | hard
-Причина: <яке правило з /triage спрацювало>
+## Path: fast | easy | hard
+Reason: <which /triage rule matched>
 
 ## Handoff
-Далі: /spec <slug> | /implement <slug> T-01
+Next: /spec <slug> | /implement <slug> T-01
