@@ -14,15 +14,6 @@ describe('PeriodPicker', () => {
     expect(onChange).toHaveBeenCalledWith('month');
   });
 
-  it('has the English labels and group name', () => {
-    render(<PeriodPicker value="week" onChange={vi.fn()} />);
-
-    expect(screen.getByRole('radiogroup', { name: 'Period' })).toBeInTheDocument();
-    for (const label of ['Today', '7 days', '30 days', 'This month', '90 days']) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
-  });
-
   it('renders in Ukrainian', () => {
     render(<PeriodPicker value="week" onChange={vi.fn()} />, { language: 'uk' });
 

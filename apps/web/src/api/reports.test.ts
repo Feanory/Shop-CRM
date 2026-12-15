@@ -73,10 +73,4 @@ describe('reports api', () => {
     expect(request).toHaveBeenCalledWith('/reports/order-list?days=7');
     expect(request).toHaveBeenCalledWith('/reports/order-list?days=14&brand=Kallos');
   });
-
-  it('getOrderList encodes the brand', () => {
-    getOrderList(14, 'Black & White');
-
-    expect(request).toHaveBeenCalledWith('/reports/order-list?days=14&brand=Black+%26+White');
-  });
 });

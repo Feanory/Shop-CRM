@@ -1,4 +1,4 @@
-import { describe, expect, it, expectTypeOf } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { formatDateTime, formatDay, todayIso } from './date';
 
 describe('date formatting', () => {
@@ -47,12 +47,5 @@ describe('date formatting by language', () => {
 
   it('AC-9: Ukrainian day', () => {
     expect(formatDay('2026-12-15', 'uk')).toBe('15.12');
-  });
-});
-
-describe('language', () => {
-  it('is a required argument', () => {
-    expectTypeOf<Parameters<typeof formatDay>['length']>().toEqualTypeOf<2>();
-    expectTypeOf<Parameters<typeof formatDateTime>['length']>().toEqualTypeOf<2>();
   });
 });

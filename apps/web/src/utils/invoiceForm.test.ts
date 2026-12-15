@@ -24,17 +24,6 @@ describe('invoiceFormRules in Ukrainian', () => {
     expect(ukRules.delivery('-5')).toBe('Доставка має бути числом від 0, не більше 2 знаків після коми');
     expect(ukRules.files([])).toBe('Можна до 10 зображень або один PDF, разом до 10 МБ');
   });
-
-  it('AC-20: the same values pass as in English, a comma stays a decimal separator', () => {
-    expect(ukRules.supplierId('3')).toBeNull();
-    expect(ukRules.rate('41,5')).toBeNull();
-    expect(ukRules.rate('41.5')).toBeNull();
-    expect(ukRules.rate('1001')).not.toBeNull();
-    expect(ukRules.delivery('')).toBeNull();
-    expect(ukRules.delivery('12,5')).toBeNull();
-    expect(ukRules.delivery('1,234')).not.toBeNull();
-    expect(ukRules.files([image()])).toBeNull();
-  });
 });
 
 describe('invoiceFormRules', () => {

@@ -87,14 +87,6 @@ describe('ReceiptLinesTable', () => {
     expect(screen.queryByText('From memory')).not.toBeInTheDocument();
   });
 
-  it('shows the column headers in English', () => {
-    render(<Editable />);
-
-    for (const header of ['Product', 'Stock', 'Qty', 'Purchase price, UAH', 'Total', 'Retail price, UAH', 'Markup']) {
-      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
-    }
-  });
-
   it('shows no markup for a zero cost', () => {
     const free: ReceiptLine = { ...soapLine, unitCost: 0 };
     render(<ReceiptLinesTable lines={[free]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />);
@@ -118,21 +110,5 @@ describe('ReceiptLinesTable', () => {
     expect(screen.getByText("З пам'яті")).toBeInTheDocument();
     expect(screen.getByText(/60,00 грн/)).toBeInTheDocument();
     expect(screen.getByText('66,7 %')).toBeInTheDocument();
-  });
-
-  it('shows the hint and a posted receipt in Ukrainian', () => {
-    const { unmount } = render(<ReceiptLinesTable lines={[]} onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />, {
-      language: 'uk',
-    });
-    expect(
-      screen.getByText('Товарів ще немає. Відскануйте штрихкод або знайдіть товар за назвою.'),
-    ).toBeInTheDocument();
-    unmount();
-
-    render(<ReceiptLinesTable lines={[soapLine]} readOnly onChangeLine={vi.fn()} onRemoveLine={vi.fn()} />, {
-      language: 'uk',
-    });
-    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
-    expect(screen.getByText(/50,00 грн/)).toBeInTheDocument();
   });
 });

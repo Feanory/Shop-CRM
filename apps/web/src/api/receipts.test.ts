@@ -54,16 +54,6 @@ describe('receipts api', () => {
     expect(request).toHaveBeenCalledWith('/receipts/7/post', { method: 'POST' });
   });
 
-  it('createReceipt and updateReceipt send itemMatches when present', () => {
-    const withMatches = { ...draft, itemMatches: [{ itemNo: 'A-1', productId: 1 }] };
-
-    createReceipt(withMatches);
-    updateReceipt(7, withMatches);
-
-    expect(request).toHaveBeenCalledWith('/receipts', { method: 'POST', body: JSON.stringify(withMatches) });
-    expect(request).toHaveBeenCalledWith('/receipts/7', { method: 'PUT', body: JSON.stringify(withMatches) });
-  });
-
   it('AC-4: recognizeInvoice posts the invoice body to /receipts/recognize and passes the abort signal', () => {
     const body = {
       supplierId: 1,

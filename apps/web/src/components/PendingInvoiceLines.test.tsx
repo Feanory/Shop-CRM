@@ -1,10 +1,9 @@
 import type { Product } from '@crm/shared';
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProduct } from '../test/fixtures';
-import { i18n } from '../i18n';
 import { render } from '../test/render';
 import type { PendingInvoiceLine } from '../types/receipt';
 import { PendingInvoiceLines } from './PendingInvoiceLines';
@@ -196,15 +195,6 @@ describe('PendingInvoiceLines', () => {
     expect(onConfirm).toHaveBeenCalledWith('p1', other);
   });
 
-  it('has no "Another product" button, no candidates select and no ProductPicker', () => {
-    renderLines([pending({ candidates: [gel, spray] })]);
-
-    expect(screen.queryByRole('button', { name: 'Another product' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Candidates')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Find a product')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('combobox')).toHaveLength(1);
-  });
-
   it('AC-23: "Create product" is only on notFound lines and reports the line key', async () => {
     const onCreateProduct = vi.fn();
     renderLines([pending({ key: 'a', status: 'check' }), pending({ key: 'b', status: 'notFound' })], {
@@ -236,15 +226,6 @@ describe('PendingInvoiceLines', () => {
     expect(screen.queryByLabelText(/Purchase price/)).not.toBeInTheDocument();
   });
 
-  it('AC-20: shows the column headers in English', () => {
-    renderLines([pending()]);
-
-    for (const name of ['From the invoice', 'Qty', 'Price, UAH', 'Status', 'Product']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-    expect(screen.getByRole('combobox', { name: 'Another product' })).toBeInTheDocument();
-  });
-
   it('AC-20: shows every text in Ukrainian, data stays as it is', () => {
     renderLines([pending({ status: 'notFound', product: gel })], {}, 'uk');
 
@@ -260,36 +241,11 @@ describe('PendingInvoiceLines', () => {
     expect(screen.getByText('Mahogany Teakwood · PocketBac Hand Sanitizer · Item No 028004921')).toBeInTheDocument();
   });
 
-  it('AC-20: shows the check badge in Ukrainian', () => {
-    renderLines([pending({ status: 'check' })], {}, 'uk');
-
-    expect(screen.getByText('Перевірте')).toBeInTheDocument();
-  });
-
   it('AC-20: the empty-search message is "Nothing found" in English', async () => {
     renderLines([pending()], { searchKey: 'p1', search: 'zzz' });
     await userEvent.click(screen.getByRole('combobox'));
 
     expect(await screen.findByText('Nothing found')).toBeInTheDocument();
-  });
-
-  it('AC-20: the empty-search message is "Нічого не знайдено" in Ukrainian', async () => {
-    renderLines([pending()], { searchKey: 'p1', search: 'zzz' }, 'uk');
-    await userEvent.click(screen.getByRole('combobox'));
-
-    expect(await screen.findByText('Нічого не знайдено')).toBeInTheDocument();
-  });
-
-  it('AC-20: switching the language re-renders the texts', async () => {
-    renderLines([pending({ status: 'notFound' })]);
-    expect(screen.getByText('Not found')).toBeInTheDocument();
-
-    await act(async () => {
-      await i18n.changeLanguage('uk');
-    });
-
-    expect(screen.getByText('Не знайдено')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Видалити' })).toBeInTheDocument();
   });
 
   it.each([

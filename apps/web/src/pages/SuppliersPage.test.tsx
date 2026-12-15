@@ -169,16 +169,6 @@ describe('SuppliersPage', () => {
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Changes saved'));
   });
 
-  it('titles the create modal "New supplier"', async () => {
-    renderPage();
-    await screen.findByText('Аромат ТОВ');
-
-    await userEvent.click(screen.getByRole('button', { name: 'New supplier' }));
-
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('New supplier', { selector: 'h2' })).toBeInTheDocument();
-  });
-
   it('renders in Ukrainian and creates a supplier with a Ukrainian toast', async () => {
     renderPage(owner, 'uk');
 
@@ -191,53 +181,6 @@ describe('SuppliersPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Додати постачальника' }));
 
     expect(notifySuccess).toHaveBeenCalledWith('Постачальника «Косметик Опт» додано');
-  });
-
-  it('archives a supplier with Ukrainian texts', async () => {
-    renderPage(owner, 'uk');
-
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Зберегти зміни' })).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'В архів' }));
-
-    expect(await screen.findByText('Перенести в архів?')).toBeInTheDocument();
-    const question = screen.getByText('«Аромат ТОВ» зникне зі списку вибору в накладних. Старі накладні збережуться.');
-    const confirmDialog = question.closest('[role="dialog"]') as HTMLElement;
-    await userEvent.click(within(confirmDialog).getByRole('button', { name: 'В архів' }));
-
-    await vi.waitFor(() => expect(updateSupplier).toHaveBeenCalledWith(1, { isActive: false }));
-    expect(notifySuccess).toHaveBeenCalledWith('Постачальника перенесено в архів');
-  });
-
-  it('restores and saves with Ukrainian texts', async () => {
-    vi.mocked(getSuppliers).mockResolvedValue([archived]);
-    renderPage(owner, 'uk');
-
-    await userEvent.click(await screen.findByText('Старий склад'));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Повернути з архіву' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Постачальника повернуто з архіву'));
-  });
-
-  it('saves changes with a Ukrainian toast', async () => {
-    renderPage(owner, 'uk');
-
-    await userEvent.click(await screen.findByText('Аромат ТОВ'));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Зберегти зміни' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Зміни збережено'));
-  });
-
-  it('shows the English texts after a language switch', async () => {
-    renderPage(owner, 'uk');
-    await screen.findByRole('heading', { name: 'Постачальники' });
-
-    await act(() => i18n.changeLanguage('en'));
-
-    expect(screen.getByRole('heading', { name: 'Suppliers' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New supplier' })).toBeInTheDocument();
   });
 
   it('keeps a typed supplier name in the create form when the language is switched', async () => {

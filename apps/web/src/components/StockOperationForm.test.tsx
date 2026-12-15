@@ -21,15 +21,6 @@ describe('StockOperationForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ quantity: 5, unitCost: 30, note: 'invoice 12' });
   });
 
-  it('receipt: English labels and description', () => {
-    render(<StockOperationForm operation="receipt" product={product} onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText(/Quantity, pcs/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Purchase price per item, UAH')).toBeInTheDocument();
-    expect(screen.getByText("The product's purchase price becomes the weighted average")).toBeInTheDocument();
-    expect(screen.getByLabelText('Comment (supplier, invoice no.)')).toBeInTheDocument();
-  });
-
   it('keeps the numbers of the hint bold', async () => {
     render(<StockOperationForm operation="receipt" product={product} onSubmit={vi.fn()} />);
     await userEvent.type(screen.getByLabelText(/Quantity, pcs/), '5');
@@ -77,16 +68,6 @@ describe('StockOperationForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Write off' }));
 
     expect(onSubmit).toHaveBeenCalledWith({ quantity: 2, note: 'Тестер' });
-  });
-
-  it('AC-23: the reason list is in English', async () => {
-    render(<StockOperationForm operation="writeOff" product={product} onSubmit={vi.fn()} />);
-
-    await userEvent.click(screen.getByRole('combobox', { name: /Reason/ }));
-
-    for (const name of ['Damaged', 'Expired', 'Tester', 'Lost / shortage', 'Gift to a customer', 'Other']) {
-      expect(await screen.findByRole('option', { name })).toBeInTheDocument();
-    }
   });
 
   it('AC-23: the reason list is in Ukrainian and stores the same text', async () => {
@@ -141,33 +122,12 @@ describe('StockOperationForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('write-off: shows the Ukrainian stock error', async () => {
-    render(<StockOperationForm operation="writeOff" product={makeProduct({ stock: 5 })} onSubmit={vi.fn()} />, {
-      language: 'uk',
-    });
-
-    await userEvent.type(screen.getByLabelText(/Кількість, шт\./), '6');
-    await userEvent.click(screen.getByRole('button', { name: 'Списати' }));
-
-    expect(screen.getByText('На складі лише 5')).toBeInTheDocument();
-  });
-
   it('write-off: shows the hint with the stock going down', async () => {
     render(<StockOperationForm operation="writeOff" product={makeProduct({ stock: 5 })} onSubmit={vi.fn()} />);
 
     await userEvent.type(screen.getByLabelText(/Quantity, pcs/), '2');
 
     expect(screen.getByText(/will be:/)).toHaveTextContent('Now: 5 pcs → will be: 3 pcs');
-  });
-
-  it('shows the Ukrainian hint', async () => {
-    render(<StockOperationForm operation="writeOff" product={makeProduct({ stock: 5 })} onSubmit={vi.fn()} />, {
-      language: 'uk',
-    });
-
-    await userEvent.type(screen.getByLabelText(/Кількість, шт\./), '2');
-
-    expect(screen.getByText(/буде:/)).toHaveTextContent('Зараз: 5 шт. → буде: 3 шт.');
   });
 
   it('inventory: starts from the current stock and accepts zero', async () => {

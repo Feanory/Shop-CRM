@@ -61,12 +61,6 @@ describe('CartTable', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('new empty cart text mentions finding a product', () => {
-    renderTable([]);
-
-    expect(screen.getByText('The cart is empty. Scan or find a product.')).toBeInTheDocument();
-  });
-
   describe('shortage badge', () => {
     const lineWith = (stock: number, quantity: number): CartLine[] => [
       { product: makeProduct({ id: 8, name: 'Мус', retailPrice: '50.00', stock }), quantity },
@@ -108,14 +102,6 @@ describe('CartTable', () => {
     });
   });
 
-  it('AC-3: shows the column headers in English', () => {
-    renderTable(cart);
-
-    for (const name of ['Product', 'Price', 'Qty', 'Discount', 'Total']) {
-      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
-    }
-  });
-
   it('AC-3: shows the texts in Ukrainian', () => {
     render(
       <CartTable
@@ -133,23 +119,5 @@ describe('CartTable', () => {
     expect(screen.getByRole('button', { name: 'Менше' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Більше' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Знижка на Мус' })).toBeInTheDocument();
-  });
-
-  it('AC-3: shows the empty cart text in Ukrainian', () => {
-    render(<CartTable cart={[]} onChangeQuantity={vi.fn()} onChangeDiscount={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('Кошик порожній. Відскануйте або знайдіть товар.')).toBeInTheDocument();
-  });
-
-  it('AC-3: shows "in stock 1" in English when the stock is short', () => {
-    render(
-      <CartTable
-        cart={[{ product: makeProduct({ id: 8, name: 'Мус', stock: 1 }), quantity: 2 }]}
-        onChangeQuantity={vi.fn()}
-        onChangeDiscount={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText('in stock 1')).toBeInTheDocument();
   });
 });

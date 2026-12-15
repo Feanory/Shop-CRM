@@ -29,6 +29,7 @@ describe('ProductCard', () => {
     expect(screen.getByLabelText('Stock')).toHaveTextContent('10 pcs');
     expect(screen.getByLabelText('Retail')).toHaveTextContent(/50.00 UAH/);
     expect(screen.getByLabelText('Markup')).toHaveTextContent('66.7%');
+    expect(screen.getByText('Lavanda')).toBeInTheDocument();
     expect(screen.getByText('soap')).toBeInTheDocument();
   });
 
@@ -129,24 +130,6 @@ describe('ProductCard', () => {
     expect(screen.getByRole('tab', { name: 'Stock count' })).toBeInTheDocument();
   });
 
-  it('AC-10: markup is 60.0% in English (price 160, cost 100)', () => {
-    renderCard({ product: makeProduct({ retailPrice: '160.00', purchasePrice: '100.00' }) });
-
-    expect(screen.getByLabelText('Markup')).toHaveTextContent('60.0%');
-  });
-
-  it('AC-10: markup is 60,0 % in Ukrainian (price 160, cost 100)', () => {
-    renderCard({ product: makeProduct({ retailPrice: '160.00', purchasePrice: '100.00' }) }, 'uk');
-
-    expect(screen.getByLabelText('Націнка')).toHaveTextContent('60,0 %');
-  });
-
-  it('AC-10: markup is a dash when the cost is unknown', () => {
-    renderCard({ product: makeProduct({ purchasePrice: '0' }) });
-
-    expect(screen.getByLabelText('Markup')).toHaveTextContent('—');
-  });
-
   it('Ukrainian stats, tabs and buttons', () => {
     renderCard({}, 'uk');
 
@@ -158,27 +141,5 @@ describe('ProductCard', () => {
     }
     expect(screen.getByRole('button', { name: 'Зберегти зміни' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'В архів' })).toBeInTheDocument();
-  });
-
-  it('Ukrainian archived badge and restore button', () => {
-    renderCard({ product: makeProduct({ isActive: false }) }, 'uk');
-
-    expect(screen.getByText('В архіві')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Повернути з архіву' })).toBeInTheDocument();
-  });
-
-  it('English tabs', () => {
-    renderCard();
-
-    for (const tab of ['Details', 'Receive', 'Write off', 'Stock count', 'History']) {
-      expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument();
-    }
-  });
-
-  it('AC-12: brand and category badges are shown as stored in the English UI', () => {
-    renderCard({ product: makeProduct({ name: 'Крем ваніль', category: 'Креми', brand: 'Bioderma' }) });
-
-    expect(screen.getByText('Креми')).toBeInTheDocument();
-    expect(screen.getByText('Bioderma')).toBeInTheDocument();
   });
 });

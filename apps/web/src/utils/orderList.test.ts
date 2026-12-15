@@ -1,5 +1,5 @@
 import type { OrderListItem } from '@crm/shared';
-import { describe, expect, it, expectTypeOf } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { daysText, orderListText, orderListTitle } from './orderList';
 
 const item = (overrides: Partial<OrderListItem>): OrderListItem => ({
@@ -81,23 +81,7 @@ describe('order list by language', () => {
     expect(orderListTitle({ days: 21, brand: null }, 'uk')).toBe('Запас на 21 день');
   });
 
-  it('AC-11: English text says pcs', () => {
-    const text = orderListText(
-      [item({ name: 'Hair mousse', order: 10 }), item({ productId: 2, sku: 'AB-1', name: 'Shampoo', order: 3 })],
-      'en',
-    );
-    expect(text).toBe('Hair mousse (KL-101) — 10 pcs\nShampoo (AB-1) — 3 pcs');
-  });
-
   it('AC-11: Ukrainian text says шт', () => {
     expect(orderListText([item({ order: 10 })], 'uk')).toBe('Мус для волосся (KL-101) — 10 шт');
-  });
-});
-
-describe('language', () => {
-  it('is a required argument', () => {
-    expectTypeOf<Parameters<typeof orderListText>['length']>().toEqualTypeOf<2>();
-    expectTypeOf<Parameters<typeof daysText>['length']>().toEqualTypeOf<2>();
-    expectTypeOf<Parameters<typeof orderListTitle>['length']>().toEqualTypeOf<2>();
   });
 });

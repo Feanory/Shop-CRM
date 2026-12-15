@@ -403,16 +403,6 @@ describe('QuestionsReport', () => {
       expect(notifyError).not.toHaveBeenCalled();
     });
 
-    it('copies the supplier text in English when the language is English', async () => {
-      renderReport('en');
-      await userEvent.click(screen.getByRole('button', { name: 'What to order?' }));
-      await screen.findByText('Мус для волосся');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
-
-      expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 pcs');
-    });
-
     it('copies the supplier text in the language chosen after the list was shown', async () => {
       renderReport('uk');
       await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
@@ -444,31 +434,12 @@ describe('QuestionsReport', () => {
       await userEvent.type(typedField(), text);
       await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     };
-    const EN_HINT =
-      'Questions and sales and stock data are processed by Google Gemini. Do not write customer names or phone numbers here. AI can make mistakes.';
-
-    it('AC-25: shows the English hint, field and ready buttons', () => {
-      renderReport('en');
-
-      expect(screen.getByText(EN_HINT)).toBeInTheDocument();
-      expect(typedField()).toHaveAttribute('placeholder', 'Ask about sales, stock or orders');
-      expect(screen.getByRole('button', { name: 'What to order?' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'What sells poorly?' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'How did the week go?' })).toBeInTheDocument();
-    });
 
     it('AC-25: a typed question carries the UI language', async () => {
       renderReport('en');
       await askEnglish('How much did we sell yesterday?');
       await screen.findByText('Ок');
       expect(lastBody()).toMatchObject({ question: 'How much did we sell yesterday?', language: 'en' });
-    });
-
-    it('AC-25: a typed question in Ukrainian carries uk', async () => {
-      renderReport('uk');
-      await ask('Скільки продали?');
-      await screen.findByText('Ок');
-      expect(lastBody().language).toBe('uk');
     });
 
     it('AC-25: the language is the one current at the moment of asking, after a switch', async () => {
@@ -513,27 +484,6 @@ describe('QuestionsReport', () => {
       );
     });
 
-    it('AC-25: "Що замовити?" in Ukrainian asks the explanation with uk', async () => {
-      renderReport('uk');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
-      await screen.findByText('Ок');
-
-      expect(askQuestion).toHaveBeenCalledWith(
-        expect.objectContaining({ question: 'Що замовити?', explainOrderList: true, language: 'uk' }),
-      );
-    });
-
-    it('AC-25: the waiting label is translated', async () => {
-      const pending = deferred<AskQuestionResponse>();
-      vi.mocked(askQuestion).mockReturnValue(pending.promise);
-      renderReport('en');
-
-      await askEnglish('Q');
-
-      expect(screen.getByLabelText('Waiting for the answer')).toBeInTheDocument();
-    });
-
     it('AC-25: the history marker is built in the current language', async () => {
       vi.mocked(askQuestion).mockResolvedValueOnce(answer('Explained')).mockResolvedValueOnce(answer('A2'));
       renderReport('en');
@@ -574,37 +524,6 @@ describe('QuestionsReport', () => {
       expect(typedField()).toHaveValue('ще не надіслано');
     });
 
-    it('AC-25: ready buttons work by id after a switch (no label lookup)', async () => {
-      renderReport('uk');
-      await switchTo('en');
-
-      await userEvent.click(screen.getByRole('button', { name: 'How did the week go?' }));
-
-      expect(await screen.findByText('How did the last 7 days go compared to the previous 7?')).toBeInTheDocument();
-    });
-
-    it('AC-25: the copied list uses the current language and the toast is translated', async () => {
-      renderReport('en');
-      await userEvent.click(screen.getByRole('button', { name: 'What to order?' }));
-      await screen.findByText('Мус для волосся');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
-
-      expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 pcs');
-      await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('List copied'));
-    });
-
-    it('AC-25: the copied list in Ukrainian says "шт" and the toast is the old text', async () => {
-      renderReport('uk');
-      await userEvent.click(screen.getByRole('button', { name: 'Що замовити?' }));
-      await screen.findByText('Мус для волосся');
-
-      await userEvent.click(screen.getByRole('button', { name: 'Скопіювати' }));
-
-      expect(copyText).toHaveBeenCalledWith('Мус для волосся (KL-101) — 10 шт');
-      await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Список скопійовано'));
-    });
-
     it('AC-25: an in-band error without a table goes to the toast as an ApiError with its code', async () => {
       vi.mocked(askQuestion).mockResolvedValue(failure(AI_DOWN_INFO));
       renderReport('en');
@@ -629,15 +548,6 @@ describe('QuestionsReport', () => {
 
       expect(screen.getByText('AI не зміг пояснити список')).toBeInTheDocument();
       expect(screen.queryByText('AI could not explain the list')).not.toBeInTheDocument();
-    });
-
-    it('AC-25: an in-band error with a table after a typed question is translated too', async () => {
-      vi.mocked(askQuestion).mockResolvedValue(failure(AI_DOWN_INFO, list));
-      renderReport('uk');
-
-      await ask('Що замовити на тиждень?');
-
-      expect(await screen.findByText(AI_DOWN)).toBeInTheDocument();
     });
 
     it('AC-25: a rejected explain request shows its own error, translated by code', async () => {

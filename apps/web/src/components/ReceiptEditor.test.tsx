@@ -294,15 +294,6 @@ describe('ReceiptEditor', () => {
     expect(screen.queryByText(/Difference from the invoice/)).not.toBeInTheDocument();
   });
 
-  it('shows the header in English: supplier placeholder, comment and the lock for a posted receipt', () => {
-    render(<Harness />);
-
-    expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveAttribute('placeholder', 'Not specified');
-    expect(screen.getByLabelText('Comment')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New product' })).toBeInTheDocument();
-    expect(screen.getByText('No products yet. Scan a barcode or find a product by name.')).toBeInTheDocument();
-  });
-
   it('shows the whole editor in Ukrainian', async () => {
     render(<Harness initial={withSoap} />, { language: 'uk' });
 
@@ -315,21 +306,5 @@ describe('ReceiptEditor', () => {
     expect(screen.getByText('Разом: 60,00 грн')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Прибрати: Мило' }));
     expect(screen.getByText('Позицій: 0')).toBeInTheDocument();
-  });
-
-  it('shows "Розпізнати накладну" in Ukrainian on an empty receipt', () => {
-    render(<Harness onRecognize={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByRole('button', { name: 'Розпізнати накладну' })).toBeInTheDocument();
-  });
-
-  it('shows the rounding difference in Ukrainian with the money format', () => {
-    const recognized: ReceiptDraft = {
-      ...withSoap,
-      recognition: { expectedTotal: '59.88', differenceVisible: true },
-    };
-    render(<Harness initial={recognized} />, { language: 'uk' });
-
-    expect(screen.getByText('Різниця з накладною через округлення: 0,12 грн')).toBeInTheDocument();
   });
 });

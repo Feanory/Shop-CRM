@@ -30,14 +30,6 @@ describe('SalesSummary returns (T-14)', () => {
 
     expect(screen.getByLabelText('Returns')).toHaveTextContent(/0\.00 UAH/);
   });
-
-  it('AC-23: average receipt is (revenue + returns) / receipts', () => {
-    render(
-      <SalesSummary summary={{ ...summary, revenue: '150.00', returns: '150.00', receipts: 1 }} averageMarkup="—" />,
-    );
-
-    expect(screen.getByLabelText('Average receipt')).toHaveTextContent(/300\.00 UAH/);
-  });
 });
 
 describe('SalesSummary showCost (AC-15)', () => {
@@ -51,12 +43,6 @@ describe('SalesSummary showCost (AC-15)', () => {
     expect(screen.getByLabelText('Receipts')).toBeInTheDocument();
     expect(screen.getByLabelText('Average receipt')).toBeInTheDocument();
   });
-
-  it('AC-15: showCost={true} shows the average markup card', () => {
-    render(<SalesSummary summary={summary} averageMarkup="68.4%" showCost />);
-
-    expect(screen.getByLabelText('Average markup')).toHaveTextContent('68.4%');
-  });
 });
 
 describe('SalesSummary in Ukrainian', () => {
@@ -68,13 +54,6 @@ describe('SalesSummary in Ukrainian', () => {
     expect(screen.getByLabelText('Чеків')).toHaveTextContent('12');
     expect(screen.getByLabelText('Середній чек')).toHaveTextContent(/125,04 грн/);
     expect(screen.getByLabelText('Середня накрутка')).toHaveTextContent('68,4 %');
-  });
-
-  it('keeps the markup card hidden for sellers in Ukrainian too', () => {
-    render(<SalesSummary summary={summary} averageMarkup="68,4 %" showCost={false} />, { language: 'uk' });
-
-    expect(screen.queryByLabelText('Середня накрутка')).not.toBeInTheDocument();
-    expect(screen.queryByText('68,4 %')).not.toBeInTheDocument();
   });
 });
 

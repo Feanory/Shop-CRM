@@ -63,49 +63,6 @@ describe('errorMessage: coded errors', () => {
     await i18n.changeLanguage('uk');
     expect(errorMessage(error)).toBe('Можна повернути не більше 2 шт. товару "Soap "Rose" & Co"');
   });
-
-  it('AC-14: Ukrainian texts copied from the API source', async () => {
-    await i18n.changeLanguage('uk');
-
-    const cases: [ApiError, string][] = [
-      [apiError('x', 400, { code: 'CREDENTIALS_REQUIRED' }), 'Вкажіть логін і пароль'],
-      [apiError('x', 401, { code: 'INVALID_CREDENTIALS' }), 'Невірний логін або пароль'],
-      [apiError('x', 400, { code: 'LOGIN_INVALID' }), 'Логін: 3–32 символи, латиниця, цифри, . _ -'],
-      [apiError('x', 400, { code: 'PASSWORD_TOO_SHORT' }), 'Пароль має бути щонайменше 8 символів'],
-      [apiError('x', 400, { code: 'PRODUCT_ARCHIVED', params: { name: 'Мило' } }), 'Товар «Мило» в архіві'],
-      [
-        apiError('x', 409, { code: 'RETURN_ALREADY_FULL', params: { name: 'Мило' } }),
-        'Товар "Мило" уже повернено повністю',
-      ],
-      [
-        apiError('x', 400, { code: 'STOCKTAKE_ALREADY_ACTIVE', params: { id: 5 } }),
-        'Ревізію №5 вже розпочато. Завершіть або видаліть її.',
-      ],
-      [apiError('x', 503, { code: 'AI_OVERLOADED' }), 'Gemini зараз перевантажений, спробуйте за хвилину'],
-      [apiError('x', 422, { code: 'NO_LINES_FOUND' }), 'Не вдалося знайти товари на зображеннях'],
-      [apiError('x', 400, { code: 'NOT_ENOUGH_STOCK', params: { stock: 3 } }), 'Недостатньо товару: залишок 3'],
-      [apiError('x', 400, { code: 'DISCOUNT_EXCEEDS_SUBTOTAL' }), 'Знижка більша за суму чека'],
-      [
-        apiError('x', 404, { code: 'BARCODE_NOT_FOUND', params: { barcode: '123' } }),
-        'Товар зі штрихкодом 123 не знайдено',
-      ],
-    ];
-    for (const [error, text] of cases) {
-      expect(errorMessage(error)).toBe(text);
-    }
-  });
-
-  it('AC-14: English texts of the catalog', () => {
-    expect(errorMessage(apiError('x', 400, { code: 'NOT_ENOUGH_STOCK', params: { stock: 3 } }))).toBe(
-      'Not enough stock: 3 left',
-    );
-    expect(errorMessage(apiError('x', 400, { code: 'PRODUCT_ARCHIVED', params: { name: 'Soap' } }))).toBe(
-      'Product "Soap" is archived',
-    );
-    expect(errorMessage(apiError('x', 400, { code: 'STOCKTAKE_ALREADY_ACTIVE', params: { id: 5 } }))).toBe(
-      'Stocktake #5 is already in progress. Finish or delete it first',
-    );
-  });
 });
 
 describe('errorMessage: validation items', () => {

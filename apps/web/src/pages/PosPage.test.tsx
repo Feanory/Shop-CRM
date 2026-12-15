@@ -162,13 +162,6 @@ describe('PosPage', () => {
 });
 
 describe('PosPage language', () => {
-  it('AC-3: shows the heading and the scanner placeholder in English', () => {
-    render(<PosPage />);
-
-    expect(screen.getByRole('heading', { name: 'Till' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Scan a barcode or type it in')).toBeInTheDocument();
-  });
-
   it('AC-3: shows the page in Ukrainian', () => {
     render(<PosPage />, { language: 'uk' });
 
@@ -177,28 +170,6 @@ describe('PosPage language', () => {
     expect(screen.getByPlaceholderText('Або знайдіть за назвою чи артикулом')).toBeInTheDocument();
     expect(screen.getByText('Кошик порожній. Відскануйте або знайдіть товар.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Готівка/ })).toBeInTheDocument();
-  });
-
-  it('AC-8: the checkout total of 1234.50 reads "1 234,50 грн" in Ukrainian', async () => {
-    vi.mocked(getProductByBarcode).mockResolvedValue(
-      makeProduct({ id: 5, name: 'Набір', barcode: '555', retailPrice: '1234.50' }),
-    );
-    render(<PosPage />, { language: 'uk' });
-
-    await scan('555');
-
-    expect(screen.getByText(/Разом:/).textContent).toMatch(/^Разом: 1[\s\u00a0\u202f]234,50 грн$/);
-  });
-
-  it('AC-8: the checkout total of 1234.50 reads "1,234.50 UAH" in English', async () => {
-    vi.mocked(getProductByBarcode).mockResolvedValue(
-      makeProduct({ id: 5, name: 'Набір', barcode: '555', retailPrice: '1234.50' }),
-    );
-    render(<PosPage />);
-
-    await scan('555');
-
-    expect(screen.getByText(/Total:/).textContent).toBe('Total: 1,234.50 UAH');
   });
 
   it('AC-3: the cart, the phone and the discount survive a language switch', async () => {
@@ -227,16 +198,6 @@ describe('PosPage language', () => {
     await userEvent.click(screen.getByRole('button', { name: /Картка/ }));
 
     expect(notifySuccess).toHaveBeenCalledWith('Чек №42 на 100,00 грн, без фіскалізації');
-  });
-
-  it('AC-3: the archived product error is in Ukrainian too', async () => {
-    const archived = makeProduct({ id: 8, name: 'Мус Old', barcode: '4820000000011', isActive: false });
-    vi.mocked(getProductByBarcode).mockResolvedValue(archived);
-    render(<PosPage />, { language: 'uk' });
-
-    await scan('4820000000011');
-
-    expect(notifyError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Товар «Мус Old» в архіві' }));
   });
 });
 

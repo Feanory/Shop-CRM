@@ -10,9 +10,12 @@ const byName: ProductSort = { field: 'name', order: 'asc' };
 
 describe('ProductsTable', () => {
   it('shows product rows', () => {
-    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
+    const product = makeProduct({ brand: 'Lavanda', category: 'soap' });
+    render(<ProductsTable products={[product]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
 
     expect(screen.getByText('Мило лавандове')).toBeInTheDocument();
+    expect(screen.getByText('Lavanda')).toBeInTheDocument();
+    expect(screen.getByText('soap')).toBeInTheDocument();
     expect(screen.getByText('SKU-1')).toBeInTheDocument();
     expect(screen.getByText(/50.00 UAH/)).toBeInTheDocument();
   });
@@ -97,13 +100,6 @@ describe('ProductsTable', () => {
 });
 
 describe('ProductsTable texts', () => {
-  it('column headers in English', () => {
-    render(<ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
-
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
-    expect(headers).toEqual(['SKU', 'Name', 'Brand', 'Category', 'Cost', 'Price', 'Stock']);
-  });
-
   it('Ukrainian headers, empty text and money format', () => {
     const { unmount } = render(
       <ProductsTable products={[makeProduct()]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />,
@@ -119,14 +115,5 @@ describe('ProductsTable texts', () => {
       language: 'uk',
     });
     expect(screen.getByText('Товарів не знайдено')).toBeInTheDocument();
-  });
-
-  it('AC-12: name, brand and category are shown as stored in the English UI', () => {
-    const product = makeProduct({ name: 'Крем ваніль', category: 'Креми', brand: 'Bioderma' });
-    render(<ProductsTable products={[product]} sort={byName} onSortChange={vi.fn()} onOpen={vi.fn()} />);
-
-    expect(screen.getByText('Крем ваніль')).toBeInTheDocument();
-    expect(screen.getByText('Креми')).toBeInTheDocument();
-    expect(screen.getByText('Bioderma')).toBeInTheDocument();
   });
 });

@@ -47,11 +47,4 @@ describe('LanguageSwitch', () => {
 
     expect(onChange).not.toHaveBeenCalled();
   });
-
-  it('shows the same labels in both UI languages', () => {
-    render(<LanguageSwitch value="en" onChange={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('EN')).toBeInTheDocument();
-    expect(screen.getByText('УКР')).toBeInTheDocument();
-  });
 });

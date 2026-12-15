@@ -97,32 +97,6 @@ describe('ProductForm', () => {
     expect(body).toMatchObject({ sku: 'A1', name: 'Мило', retailPrice: 49.9 });
   });
 
-  it('AC-12: showCost defaults to true (field shown)', () => {
-    render(<ProductForm onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText(/Purchase price/)).toBeInTheDocument();
-  });
-
-  it('field labels and hints in English', () => {
-    render(<ProductForm onSubmit={vi.fn()} />);
-
-    for (const label of [
-      'SKU',
-      'Name',
-      'Barcode',
-      'Brand',
-      'Category',
-      'Min. stock',
-      'Purchase price, UAH',
-      'Retail price, UAH',
-      'Scent notes',
-    ]) {
-      expect(screen.getAllByLabelText(new RegExp(`^${label}`)).length).toBeGreaterThan(0);
-    }
-    expect(screen.getByText('Below this the product is in the “Running out” report')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add product' })).toBeInTheDocument();
-  });
-
   it('Ukrainian labels, hints and validation errors', async () => {
     const onSubmit = vi.fn();
     render(<ProductForm onSubmit={onSubmit} />, { language: 'uk' });

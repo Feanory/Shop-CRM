@@ -48,20 +48,6 @@ describe('StocktakesTable', () => {
     expect(onOpen).toHaveBeenCalledWith(stocktake);
   });
 
-  it('shows the column headers in English', () => {
-    render(<StocktakesTable stocktakes={[makeStocktakeSummary()]} onOpen={vi.fn()} />);
-
-    for (const header of ['№', 'Date', 'What was counted', 'Counted', 'Shortage', 'Surplus', 'Status']) {
-      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
-    }
-  });
-
-  it('shows the date in the English format', () => {
-    render(<StocktakesTable stocktakes={[makeStocktakeSummary()]} onOpen={vi.fn()} />);
-
-    expect(screen.getByText(formatDateTime('2026-11-19T09:00:00.000Z', 'en'))).toBeInTheDocument();
-  });
-
   it('renders the list in Ukrainian', () => {
     const stocktakes = [
       makeStocktakeSummary({ id: 2 }),
@@ -87,11 +73,5 @@ describe('StocktakesTable', () => {
     expect(screen.getByText('проведено')).toBeInTheDocument();
     expect(screen.getByText(/1\s234,50 грн/)).toBeInTheDocument();
     expect(screen.getByText(formatDateTime('2026-11-19T12:00:00.000Z', 'uk'))).toBeInTheDocument();
-  });
-
-  it('shows the empty hint in Ukrainian', () => {
-    render(<StocktakesTable stocktakes={[]} onOpen={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('Ревізій ще не було')).toBeInTheDocument();
   });
 });

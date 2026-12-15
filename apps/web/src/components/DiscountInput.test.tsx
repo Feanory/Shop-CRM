@@ -48,14 +48,6 @@ describe('DiscountInput', () => {
     expect(screen.getByText('The discount is larger than the sum')).toBeInTheDocument();
   });
 
-  it('AC-3: has an accessible type switch and mode labels in English', () => {
-    renderInput({ mode: 'percent', value: 0 });
-
-    expect(screen.getByLabelText('Discount type')).toBeInTheDocument();
-    expect(screen.getByText('%')).toBeInTheDocument();
-    expect(screen.getByText('UAH')).toBeInTheDocument();
-  });
-
   it('AC-3: shows the type switch, the modes and the label in Ukrainian', () => {
     render(<DiscountInput discount={{ mode: 'percent', value: 0 }} onChange={vi.fn()} />, { language: 'uk' });
 

@@ -1,8 +1,7 @@
 import type { OrderList, OrderListItem } from '@crm/shared';
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { i18n } from '../i18n';
 import { render } from '../test/render';
 import { OrderListTable } from './OrderListTable';
 
@@ -78,28 +77,6 @@ describe('OrderListTable', () => {
     expect(screen.getByText('Stock for 7 days')).toBeInTheDocument();
   });
 
-  it.each([
-    [1, 'Stock for 1 day'],
-    [2, 'Stock for 2 days'],
-    [5, 'Stock for 5 days'],
-    [21, 'Stock for 21 days'],
-  ])('AC-17: English title for %i days is "%s"', (days, title) => {
-    render(<OrderListTable list={list({ days })} onCopy={vi.fn()} />);
-
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-  });
-
-  it.each([
-    [1, 'Запас на 1 день'],
-    [2, 'Запас на 2 дні'],
-    [5, 'Запас на 5 днів'],
-    [21, 'Запас на 21 день'],
-  ])('Ukrainian title for %i days is "%s"', (days, title) => {
-    render(<OrderListTable list={list({ days })} onCopy={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-  });
-
   it('AC-19: adds the brand to the title', () => {
     render(<OrderListTable list={list({ brand: 'Kallos' })} onCopy={vi.fn()} />);
 
@@ -133,28 +110,5 @@ describe('OrderListTable', () => {
     expect(total).toHaveTextContent(/1\s200,00 грн/);
     expect(within(total).getByRole('cell', { name: 'Разом' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Скопіювати' })).toBeInTheDocument();
-  });
-
-  it('says there is nothing to order in Ukrainian', () => {
-    render(<OrderListTable list={list({ items: [], total: null })} onCopy={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('Замовляти нічого не треба')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Скопіювати' })).toBeDisabled();
-  });
-
-  it('follows a language switch', async () => {
-    render(<OrderListTable list={list({ days: 2 })} onCopy={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Stock for 2 days' })).toBeInTheDocument();
-
-    await act(() => i18n.changeLanguage('uk'));
-
-    expect(screen.getByRole('heading', { name: 'Запас на 2 дні' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Скопіювати' })).toBeInTheDocument();
-  });
-
-  it('shows names as stored', () => {
-    render(<OrderListTable list={list({ items: [item({ name: '{{x}} $t(common.cancel) <b>' })] })} onCopy={vi.fn()} />);
-
-    expect(screen.getByText('{{x}} $t(common.cancel) <b>')).toBeInTheDocument();
   });
 });

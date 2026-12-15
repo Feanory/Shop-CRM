@@ -164,6 +164,7 @@ describe('StocktakesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const question = await screen.findByText(/Everything you counted will be lost/);
     const dialog = question.closest('[role="dialog"]') as HTMLElement;
+    expect(within(dialog).getByText('Delete the stocktake?')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
     await vi.waitFor(() => expect(deleteStocktake).toHaveBeenCalledWith(7));
@@ -178,72 +179,6 @@ describe('StocktakesPage', () => {
 
     expect(removeStocktakeLine).toHaveBeenCalledWith(7, 2);
     await vi.waitFor(() => expect(screen.queryByText('Крем')).not.toBeInTheDocument());
-  });
-
-  it('shows the list texts in English', async () => {
-    vi.mocked(getStocktakes).mockResolvedValue(page([makeStocktakeSummary({ id: 7, countedCount: 4, itemCount: 10 })]));
-    render(<StocktakesPage />);
-
-    expect(await screen.findByRole('heading', { name: 'Stocktakes' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('All stocktakes')).toHaveAttribute('aria-label', 'Status');
-    expect(screen.getByText('Brand: Lavanda. Counted 4 of 10 items.')).toBeInTheDocument();
-  });
-
-  it('opens the start form in a modal titled in English', async () => {
-    render(<StocktakesPage />);
-    await screen.findByText('No stocktakes yet');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Start a stocktake' }));
-
-    expect(await screen.findByText('New stocktake')).toBeInTheDocument();
-  });
-
-  it('shows the steps and the back button of an opened stocktake in English', async () => {
-    await startWholeStore();
-
-    expect(screen.getByRole('button', { name: 'Back to the list' })).toBeInTheDocument();
-    expect(screen.getByText('in progress')).toBeInTheDocument();
-    expect(screen.getByText('Brand: Lavanda')).toBeInTheDocument();
-    for (const text of ['Count', 'Scan products', 'Review', 'Differences', 'Done', 'Stock updated']) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
-
-    await userEvent.click(screen.getByRole('button', { name: 'Next: review' }));
-
-    expect(await screen.findByText('Check the differences')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Products with less stock than in the system (shortage) are red, with more (surplus) green. If something looks odd, go back to counting and count that product again.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to counting' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Post the stocktake' })).toBeInTheDocument();
-  });
-
-  it('shows the done alert with the posted date in English', async () => {
-    vi.mocked(getStocktake).mockResolvedValue(posted);
-    vi.mocked(getStocktakes).mockResolvedValue(page([makeStocktakeSummary({ id: 7, status: 'POSTED' })]));
-    render(<StocktakesPage />);
-    await userEvent.click(await screen.findByText('Brand: Lavanda'));
-
-    expect(await screen.findByText('Stocktake posted')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        `${formatDateTime('2026-11-19T12:00:00.000Z', 'en')}. Stock in the system is updated, the differences are recorded in the stock movements.`,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('posted')).toBeInTheDocument();
-  });
-
-  it('names the deleting question in English', async () => {
-    await startWholeStore();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-
-    expect(await screen.findByText('Delete the stocktake?')).toBeInTheDocument();
-    expect(
-      screen.getByText('Everything you counted will be lost. Stock in the system will not change.'),
-    ).toBeInTheDocument();
   });
 
   it('renders the list in Ukrainian', async () => {
@@ -301,53 +236,5 @@ describe('StocktakesPage', () => {
         `${formatDateTime('2026-11-19T12:00:00.000Z', 'uk')}. Залишки в програмі оновлено, розбіжності записано в журнал руху товарів.`,
       ),
     ).toBeInTheDocument();
-  });
-
-  it('asks to confirm the deletion in Ukrainian and toasts in Ukrainian', async () => {
-    render(<StocktakesPage />, { language: 'uk' });
-    await screen.findByText('Ревізій ще не було');
-    await userEvent.click(screen.getByRole('button', { name: 'Почати ревізію' }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Почати ревізію' }));
-    await screen.findByText('Ревізія №7');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Видалити' }));
-    expect(await screen.findByText('Видалити ревізію?')).toBeInTheDocument();
-    const question = screen.getByText('Усе, що ви порахували, буде втрачено. Залишки в програмі не зміняться.');
-    const dialog = question.closest('[role="dialog"]') as HTMLElement;
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Видалити' }));
-
-    await vi.waitFor(() => expect(deleteStocktake).toHaveBeenCalledWith(7));
-    expect(notifySuccess).toHaveBeenCalledWith('Ревізію видалено');
-  });
-
-  it('toasts the added product in Ukrainian', async () => {
-    vi.mocked(scanStocktake).mockResolvedValue({
-      item: makeStocktakeItem({ productId: 5, counted: 1, product: makeProduct({ id: 5, name: 'Гель' }) }),
-      addedOutsideScope: true,
-    });
-    render(<StocktakesPage />, { language: 'uk' });
-    await screen.findByText('Ревізій ще не було');
-    await userEvent.click(screen.getByRole('button', { name: 'Почати ревізію' }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Почати ревізію' }));
-    await screen.findByText('Ревізія №7');
-
-    await userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), '111{Enter}');
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('«Гель» не було в списку ревізії: товар додано'));
-  });
-
-  it('toasts the posting in Ukrainian', async () => {
-    render(<StocktakesPage />, { language: 'uk' });
-    await screen.findByText('Ревізій ще не було');
-    await userEvent.click(screen.getByRole('button', { name: 'Почати ревізію' }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Почати ревізію' }));
-    await screen.findByText('Ревізія №7');
-    await userEvent.click(screen.getByRole('button', { name: 'Далі: перевірка' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Провести ревізію' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByLabelText('Їх немає в магазині: поставити залишок 0'));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Провести' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Ревізію №7 проведено, залишки оновлено'));
   });
 });

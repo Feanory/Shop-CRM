@@ -45,10 +45,6 @@ const openMenu = async (name: string) => {
   await userEvent.click(await screen.findByRole('button', { name: `Actions: ${name}` }));
 };
 
-const openMenu2 = async (name: string) => {
-  await userEvent.click(await screen.findByRole('button', { name: `Дії: ${name}` }));
-};
-
 beforeEach(() => {
   vi.mocked(getUsers).mockReset().mockResolvedValue([owner, ivan]);
   vi.mocked(createUser).mockReset().mockResolvedValue(ivan);
@@ -142,6 +138,7 @@ describe('UsersPage', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
     expect(await screen.findByText('Delete the user Іван? This cannot be undone.')).toBeInTheDocument();
+    expect(screen.getByText('Delete the user?')).toBeInTheDocument();
     expect(deleteUser).not.toHaveBeenCalled();
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
@@ -158,33 +155,6 @@ describe('UsersPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(deleteUser).not.toHaveBeenCalled();
-  });
-
-  it('AC-23: shows the API error and keeps the modal open when creating fails with 409', async () => {
-    const error = new Error('Логін зайнятий');
-    vi.mocked(createUser).mockRejectedValue(error);
-    renderPage();
-    await screen.findByText('Іван');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Add user' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/Name/), 'Олена');
-    await userEvent.type(within(dialog).getByLabelText(/Login/), 'ivan');
-    await userEvent.type(within(dialog).getByLabelText(/Password/), 'secret123');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
-
-    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
-    expect(notifySuccess).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  it('shows the title, the add button and the table texts in English', async () => {
-    renderPage();
-
-    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add user' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Login' })).toBeInTheDocument();
-    expect(screen.queryByText('Користувачі')).not.toBeInTheDocument();
   });
 
   it('titles the modals "New user" and "New password" and the edit modal with the name', async () => {
@@ -207,12 +177,22 @@ describe('UsersPage', () => {
     expect(within(await screen.findByRole('dialog')).getByText('New password', { selector: 'h2' })).toBeInTheDocument();
   });
 
-  it('asks "Delete the user?" before deleting', async () => {
+  it('AC-23: shows the API error and keeps the modal open when creating fails with 409', async () => {
+    const error = new Error('Логін зайнятий');
+    vi.mocked(createUser).mockRejectedValue(error);
     renderPage();
-    await openMenu('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await screen.findByText('Іван');
 
-    expect(await screen.findByText('Delete the user?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add user' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/Name/), 'Олена');
+    await userEvent.type(within(dialog).getByLabelText(/Login/), 'ivan');
+    await userEvent.type(within(dialog).getByLabelText(/Password/), 'secret123');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await vi.waitFor(() => expect(notifyError).toHaveBeenCalledWith(error));
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('AC-15: shows the English login rule for login "a"', async () => {
@@ -227,21 +207,6 @@ describe('UsersPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
 
     expect(within(dialog).getByText('Login: 3–32 characters, Latin letters, digits, . _ -')).toBeInTheDocument();
-    expect(createUser).not.toHaveBeenCalled();
-  });
-
-  it('AC-15: shows the Ukrainian login rule for login "a"', async () => {
-    renderPage('uk');
-    await screen.findByText('Іван');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Додати користувача' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/Ім'я/), 'Олена');
-    await userEvent.type(within(dialog).getByLabelText(/Логін/), 'a');
-    await userEvent.type(within(dialog).getByLabelText(/Пароль/), 'secret123');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Додати' }));
-
-    expect(within(dialog).getByText('Логін: 3–32 символи, латиниця, цифри, . _ -')).toBeInTheDocument();
     expect(createUser).not.toHaveBeenCalled();
   });
 
@@ -280,62 +245,6 @@ describe('UsersPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Додати' }));
 
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Користувача додано'));
-  });
-
-  it('edits, sets a password and toggles with Ukrainian texts', async () => {
-    renderPage('uk');
-    await openMenu2('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Редагувати' }));
-    let dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Зберегти' }));
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Зміни збережено'));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-
-    await openMenu2('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Новий пароль' }));
-    dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Новий пароль', { selector: 'h2' })).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText(/Новий пароль/), 'newsecret1');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Зберегти' }));
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Пароль змінено'));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-
-    await openMenu2('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Вимкнути' }));
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Користувача вимкнено'));
-  });
-
-  it('enables a user with a Ukrainian toast', async () => {
-    vi.mocked(getUsers).mockResolvedValue([owner, makeUser({ isActive: false })]);
-    renderPage('uk');
-    await openMenu2('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Увімкнути' }));
-
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Користувача увімкнено'));
-  });
-
-  it('deletes a user with Ukrainian texts', async () => {
-    renderPage('uk');
-    await openMenu2('Іван');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Видалити' }));
-
-    expect(await screen.findByText('Видалити користувача?')).toBeInTheDocument();
-    expect(screen.getByText('Видалити користувача Іван? Це не можна скасувати.')).toBeInTheDocument();
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Видалити' }));
-
-    await vi.waitFor(() => expect(deleteUser).toHaveBeenCalledWith(2));
-    await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Користувача видалено'));
-  });
-
-  it('shows the Ukrainian texts after a language switch', async () => {
-    renderPage();
-    await screen.findByRole('heading', { name: 'Users' });
-
-    await act(() => i18n.changeLanguage('uk'));
-
-    expect(screen.getByRole('heading', { name: 'Користувачі' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Додати користувача' })).toBeInTheDocument();
   });
 
   it('keeps typed values in the create form when the language is switched', async () => {

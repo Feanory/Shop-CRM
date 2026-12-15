@@ -35,10 +35,4 @@ describe('TopProductsList', () => {
     render(<TopProductsList products={[]} />, { language: 'uk' });
     expect(screen.getByText('За цей період продажів не було')).toBeInTheDocument();
   });
-
-  it('shows a product name as stored', () => {
-    render(<TopProductsList products={[{ productId: 3, name: '{{x}} $t(common.cancel) <b>Gel</b>', quantity: 1 }]} />);
-
-    expect(screen.getByText('{{x}} $t(common.cancel) <b>Gel</b>')).toBeInTheDocument();
-  });
 });

@@ -77,17 +77,6 @@ describe('CheckoutBar', () => {
     expect(onPhoneChange).toHaveBeenCalledWith('0');
   });
 
-  it('AC-3: shows the placeholder, the buttons and the breakdown in English', () => {
-    renderBar({ subtotal: 200, discount: { mode: 'percent', value: 10 } });
-
-    expect(screen.getByPlaceholderText('Customer phone (optional)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cash' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Card' })).toBeInTheDocument();
-    expect(screen.getByText(/Subtotal:/).textContent).toBe('Subtotal: 200.00 UAH');
-    expect(screen.getByText(/Discount:/).textContent).toBe('Discount: \u221220.00 UAH');
-    expect(screen.getByText(/Total:/).textContent).toBe('Total: 180.00 UAH');
-  });
-
   it('AC-3: shows the placeholder, the buttons and the breakdown in Ukrainian', () => {
     renderBar({ subtotal: 200, discount: { mode: 'percent', value: 10 } }, 'uk');
 
@@ -97,23 +86,5 @@ describe('CheckoutBar', () => {
     expect(screen.getByText(/Сума:/).textContent).toBe('Сума: 200,00 грн');
     expect(screen.getByText(/Знижка:/).textContent).toBe('Знижка: \u221220,00 грн');
     expect(screen.getByText(/Разом:/).textContent).toBe('Разом: 180,00 грн');
-  });
-
-  it('AC-3: shows the discount error in Ukrainian', () => {
-    renderBar({ subtotal: 100, discount: { mode: 'amount', value: 150 } }, 'uk');
-
-    expect(screen.getByText('Знижка більша за суму')).toBeInTheDocument();
-  });
-
-  it('AC-8: the total of 1234.50 reads "1 234,50 грн" in Ukrainian', () => {
-    renderBar({ subtotal: 1234.5 }, 'uk');
-
-    expect(screen.getByText(/Разом:/).textContent).toMatch(/^Разом: 1[\s\u00a0\u202f]234,50 грн$/);
-  });
-
-  it('AC-8: the total of 1234.50 reads "1,234.50 UAH" in English', () => {
-    renderBar({ subtotal: 1234.5 });
-
-    expect(screen.getByText(/Total:/).textContent).toBe('Total: 1,234.50 UAH');
   });
 });

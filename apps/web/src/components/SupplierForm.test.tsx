@@ -19,16 +19,6 @@ describe('SupplierForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ name: 'Аромат ТОВ', phone: '0501234567', email: null, note: null });
   });
 
-  it('has the fields Name, Phone, E-mail, Note with a note placeholder', () => {
-    render(<SupplierForm onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Phone')).toBeInTheDocument();
-    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
-    expect(screen.getByLabelText('Note')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Delivery terms, contact person…')).toBeInTheDocument();
-  });
-
   it('shows validation errors instead of submitting', async () => {
     const onSubmit = vi.fn();
     render(<SupplierForm onSubmit={onSubmit} />);
@@ -64,16 +54,6 @@ describe('SupplierForm', () => {
     expect(screen.getByLabelText('Нотатка')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Умови доставки, контактна особа…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Додати постачальника' })).toBeInTheDocument();
-  });
-
-  it('shows the validation errors in Ukrainian', async () => {
-    render(<SupplierForm onSubmit={vi.fn()} />, { language: 'uk' });
-
-    await userEvent.type(screen.getByLabelText('E-mail'), 'office');
-    await userEvent.click(screen.getByRole('button', { name: 'Додати постачальника' }));
-
-    expect(screen.getByText('Вкажіть назву')).toBeInTheDocument();
-    expect(screen.getByText('Перевірте e-mail')).toBeInTheDocument();
   });
 
   it('keeps typed values when the language is switched', async () => {

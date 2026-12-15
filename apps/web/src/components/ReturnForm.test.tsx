@@ -239,19 +239,6 @@ describe('ReturnForm', () => {
     finish(true);
   });
 
-  it('AC-9: shows the English labels, the remaining quantity and the total', () => {
-    const sale = makeSale({
-      items: [makeItem({ id: 1, productName: 'Помада', quantity: 3, returnedQuantity: 1 })],
-    });
-    render(<ReturnForm sale={sale} onSubmit={vi.fn()} />);
-
-    expect(screen.getByLabelText('Помада (max. 2)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Comment')).toBeInTheDocument();
-    expect(screen.getByText('Total to refund: 0.00 UAH')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Return all' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
-  });
-
   it('shows the Ukrainian texts', async () => {
     render(<ReturnForm sale={makeSale()} onSubmit={vi.fn()} />, { language: 'uk' });
 

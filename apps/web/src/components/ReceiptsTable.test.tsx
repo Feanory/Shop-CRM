@@ -38,14 +38,6 @@ describe('ReceiptsTable', () => {
     expect(onOpen).toHaveBeenCalledWith(receipt);
   });
 
-  it('shows the column headers in English', () => {
-    render(<ReceiptsTable receipts={[makeReceiptSummary()]} onOpen={vi.fn()} />);
-
-    for (const header of ['Date', 'Supplier', 'Supplier invoice', 'Items', 'Total', 'Status']) {
-      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
-    }
-  });
-
   it('renders the list in Ukrainian', () => {
     const receipts = [makeReceiptSummary(), makeReceiptSummary({ id: 2, status: 'POSTED', total: '1234.50' })];
     render(<ReceiptsTable receipts={receipts} onOpen={vi.fn()} />, { language: 'uk' });
@@ -56,11 +48,5 @@ describe('ReceiptsTable', () => {
     expect(screen.getByText('чернетка')).toBeInTheDocument();
     expect(screen.getByText('проведено')).toBeInTheDocument();
     expect(screen.getByText(/1\s234,50 грн/)).toBeInTheDocument();
-  });
-
-  it('shows the empty hint in Ukrainian', () => {
-    render(<ReceiptsTable receipts={[]} onOpen={vi.fn()} />, { language: 'uk' });
-
-    expect(screen.getByText('Накладних немає')).toBeInTheDocument();
   });
 });
