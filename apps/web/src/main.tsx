@@ -8,6 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startErrorTracking } from './errors/errorTracking';
+import './i18n';
 import { theme } from './theme';
 
 startErrorTracking();

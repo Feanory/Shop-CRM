@@ -32,7 +32,7 @@ Context:
 Checklist: no behaviour change for existing throws in this task (they move in T-07..T-11); `ReportExceptionsFilter` unchanged.
 Definition of done: unit tests for catalog messages with params, `CodedException` body, factory (one item → top-level code, two items → none, duplicates removed, uncoded built-in item); int test boots `AppModule` via `configureApp` and gets one coded and one validation body; `npm run test:int -w api` green.
 
-### [ ] T-03 Web: i18n infrastructure
+### [x] T-03 Web: i18n infrastructure
 Depends on: T-01 · Closes: AC-6, AC-7, AC-26
 Files: apps/web/package.json (i18next, react-i18next), apps/web/src/i18n/{en.ts,uk.ts,index.ts,language.ts,i18next.d.ts,dictionaries.test.ts,language.test.ts}, apps/web/src/hooks/useLanguage.ts (+test), apps/web/src/test/render.tsx, apps/web/vite.config.ts, apps/web/src/main.tsx
 Context:
