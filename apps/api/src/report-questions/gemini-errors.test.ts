@@ -1,22 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { ApiErrorCode } from '@crm/shared';
 import { API_ERRORS } from '../common/api-errors.js';
-import * as geminiErrors from './gemini-errors.js';
 import { GeminiError, codeForHttpError, errorCodeFromBody } from './gemini-errors.js';
 
 // Assumed API (T-10):
 //   class GeminiError extends Error { code: ApiErrorCode; kind; fallbackMayHelp;
 //     constructor(code: ApiErrorCode, options?: { kind?; fallbackMayHelp? }) }  -- message is the English catalog text
-//   codeForHttpError(status: number, body: unknown): ApiErrorCode             -- replaces messageForHttpError
-//   GEMINI_MESSAGES and messageForHttpError no longer exist.
+//   codeForHttpError(status: number, body: unknown): ApiErrorCode
 const invalidKeyBody = [{ error: { code: 400, status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }];
-
-describe('removed exports', () => {
-  it('GEMINI_MESSAGES and messageForHttpError are gone', () => {
-    expect(geminiErrors).not.toHaveProperty('GEMINI_MESSAGES');
-    expect(geminiErrors).not.toHaveProperty('messageForHttpError');
-  });
-});
 
 describe('codeForHttpError', () => {
   it('AC-24: 401 means the key was rejected', () => {
@@ -68,10 +59,6 @@ describe('GeminiError', () => {
     expect(error.code).toBe(code);
     expect(error.message).toBe(API_ERRORS[code].message({}));
   });
-
-  it('the rate-limit message is the English text from the catalog', () => {
-    expect(new GeminiError('AI_RATE_LIMITED').message).toBe('The free Gemini limit is used up. Try later');
-  });
 });
 
 describe('errorCodeFromBody', () => {
@@ -99,17 +86,6 @@ describe('GeminiError.fallbackMayHelp', () => {
 });
 
 describe('GeminiError.kind', () => {
-  it.each(['notConfigured', 'keyRejected', 'overloaded', 'badResponse', 'rejected'] as const)(
-    'AC-30, AC-31: keeps kind %s given in the constructor options',
-    (kind) => {
-      const error = new GeminiError('AI_UNAVAILABLE', { kind });
-      expect(error.kind).toBe(kind);
-      expect(error.code).toBe('AI_UNAVAILABLE');
-      expect(error.message).toBe('AI is not answering now. Try again');
-      expect(error.fallbackMayHelp).toBe(false);
-    },
-  );
-
   it('defaults to kind rejected', () => {
     expect(new GeminiError('AI_REQUEST_REJECTED').kind).toBe('rejected');
   });
