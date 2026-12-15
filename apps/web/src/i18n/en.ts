@@ -9,6 +9,7 @@ export const en = {
     save: 'Save',
     cancel: 'Cancel',
     currency: 'UAH',
+    number: '№',
   },
   nav: {
     pos: 'Till',
@@ -343,7 +344,6 @@ export const en = {
     enterQuantity: 'Enter the quantity for “{{name}}”',
     enterPurchasePrice: 'Enter the purchase price for “{{name}}”',
     empty: 'No receipts',
-    number: '№',
     date: 'Date',
     supplier: 'Supplier',
     supplierInvoice: 'Supplier invoice',

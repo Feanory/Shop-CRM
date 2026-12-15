@@ -10,6 +10,7 @@ export const uk = {
     save: 'Зберегти',
     cancel: 'Скасувати',
     currency: 'грн',
+    number: '№',
   },
   nav: {
     pos: 'Каса',
@@ -345,7 +346,6 @@ export const uk = {
     enterQuantity: 'Вкажіть кількість для «{{name}}»',
     enterPurchasePrice: 'Вкажіть ціну закупівлі для «{{name}}»',
     empty: 'Накладних немає',
-    number: '№',
     date: 'Дата',
     supplier: 'Постачальник',
     supplierInvoice: 'Накладна постачальника',

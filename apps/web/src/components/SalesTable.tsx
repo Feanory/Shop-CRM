@@ -31,7 +31,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
       <Table striped highlightOnHover miw={640}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>№</Table.Th>
+            <Table.Th>{t('common.number')}</Table.Th>
             <Table.Th>{t('sales.time')}</Table.Th>
             <Table.Th ta="right">{t('sales.total')}</Table.Th>
             <Table.Th>{t('sales.payment')}</Table.Th>

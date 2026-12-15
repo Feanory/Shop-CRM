@@ -29,7 +29,7 @@ export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
       <Table striped highlightOnHover miw={760}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>{t('receipts.number')}</Table.Th>
+            <Table.Th>{t('common.number')}</Table.Th>
             <Table.Th>{t('receipts.date')}</Table.Th>
             <Table.Th>{t('receipts.supplier')}</Table.Th>
             <Table.Th>{t('receipts.supplierInvoice')}</Table.Th>

@@ -227,6 +227,12 @@ Files: apps/web/src/components/UserMenu.tsx, apps/web/src/App.tsx if needed (+ t
 Context: at 375 px a 29-character name ends at 435 px; names can have 50 characters. The name is truncated with an ellipsis; the language switch stays visible.
 Definition of done: UserMenu test with a 50-character name; checked in the browser at 375 px.
 
+### [x] T-30 Number column header comes from the dictionary (review 2.1)
+Depends on: T-29 · Closes: —
+Files: apps/web/src/i18n/{en.ts,uk.ts}, apps/web/src/components/{SalesTable,StocktakesTable,ReceiptsTable}.tsx
+Context: “№” was hardcoded in two tables; all three tables now use `common.number` (moved from `receipts.number`).
+Definition of done: the existing header tests of the tables stay green in both languages.
+
 ## Handoff
-29 tasks. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 (live check) → T-13 … T-23 → T-24 → T-25 → T-26 → T-27 … T-29 (review 1).
-Next: /crm-review i18n
+30 tasks. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 (live check) → T-13 … T-23 → T-24 → T-25 → T-26 → T-27 … T-29 (review 1) → T-30 (review 2).
+Next: /crm-ship i18n

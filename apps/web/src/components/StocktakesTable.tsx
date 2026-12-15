@@ -37,7 +37,7 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
       <Table striped highlightOnHover miw={760}>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>№</Table.Th>
+            <Table.Th>{t('common.number')}</Table.Th>
             <Table.Th>{t('stocktakes.columnDate')}</Table.Th>
             <Table.Th>{t('stocktakes.columnScope')}</Table.Th>
             <Table.Th ta="right">{t('stocktakes.columnCounted')}</Table.Th>
