@@ -1,6 +1,21 @@
+import { errorsEn } from './errors.en';
+
 export const en = {
   app: {
     title: 'Cosmetics store',
+  },
+  errors: errorsEn,
+  confirm: {
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+  },
+  notify: {
+    success: 'Done',
+    error: 'Error',
+    warning: 'Warning',
+  },
+  clipboard: {
+    copyFailed: 'Could not copy the list',
   },
 };
 

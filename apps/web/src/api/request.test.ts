@@ -137,3 +137,190 @@ describe('request: ApiError', () => {
     expect(error.message).toBe('Failed to fetch');
   });
 });
+
+const htmlResponse = (status: number) =>
+  new Response('<html><body>Bad Gateway</body></html>', { status, headers: { 'Content-Type': 'text/html' } });
+
+describe('request: error codes', () => {
+  it('AC-13: keeps code, status and the English message of a coded body', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { statusCode: 400, error: 'Bad Request', code: 'SUPPLIER_REQUIRED', message: 'Choose a supplier' },
+        { status: 400 },
+      ),
+    );
+
+    const error = (await request('/receipts/recognize').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(400);
+    expect(error.code).toBe('SUPPLIER_REQUIRED');
+    expect(error.message).toBe('Choose a supplier');
+    expect(error.params).toBeUndefined();
+  });
+
+  it('AC-14: keeps params of a coded body', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          statusCode: 404,
+          error: 'Not Found',
+          code: 'SALE_NOT_FOUND',
+          params: { id: 999 },
+          message: 'Sale #999 not found',
+        },
+        { status: 404 },
+      ),
+    );
+
+    const error = (await request('/sales/999/return').catch((e) => e)) as ApiError;
+
+    expect(error.code).toBe('SALE_NOT_FOUND');
+    expect(error.params).toEqual({ id: 999 });
+    expect(error.message).toBe('Sale #999 not found');
+  });
+
+  it('AC-15: keeps the items of a validation error with two coded items', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          statusCode: 400,
+          error: 'Bad Request',
+          message: ['Login: 3–32 characters, Latin letters, digits, . _ -', 'Password must be at least 8 characters'],
+          errors: [
+            { code: 'LOGIN_INVALID', message: 'Login: 3–32 characters, Latin letters, digits, . _ -' },
+            { code: 'PASSWORD_TOO_SHORT', message: 'Password must be at least 8 characters' },
+          ],
+        },
+        { status: 400 },
+      ),
+    );
+
+    const error = (await request('/users').catch((e) => e)) as ApiError;
+
+    expect(error.status).toBe(400);
+    expect(error.code).toBeUndefined();
+    expect(error.items).toEqual([
+      { code: 'LOGIN_INVALID', message: 'Login: 3–32 characters, Latin letters, digits, . _ -' },
+      { code: 'PASSWORD_TOO_SHORT', message: 'Password must be at least 8 characters' },
+    ]);
+  });
+
+  it('AC-15: a validation error with one coded item also exposes the top-level code', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          statusCode: 400,
+          error: 'Bad Request',
+          code: 'LOGIN_INVALID',
+          message: ['Login: 3–32 characters, Latin letters, digits, . _ -'],
+          errors: [{ code: 'LOGIN_INVALID', message: 'Login: 3–32 characters, Latin letters, digits, . _ -' }],
+        },
+        { status: 400 },
+      ),
+    );
+
+    const error = (await request('/users').catch((e) => e)) as ApiError;
+
+    expect(error.code).toBe('LOGIN_INVALID');
+  });
+
+  it('AC-16: an array message without codes has no code and no items', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        {
+          statusCode: 400,
+          error: 'Bad Request',
+          message: ['price must not be less than 0', 'sku should not be empty'],
+        },
+        { status: 400 },
+      ),
+    );
+
+    const error = (await request('/products').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(400);
+    expect(error.code).toBeUndefined();
+    expect(error.items).toBeUndefined();
+    expect(error.message).toContain('price must not be less than 0');
+    expect(error.message).toContain('sku should not be empty');
+  });
+
+  it('AC-17: keeps a code the web does not know, with the English message', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ statusCode: 409, code: 'SOMETHING_NEW', message: 'Something new happened' }, { status: 409 }),
+    );
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error.code).toBe('SOMETHING_NEW');
+    expect(error.message).toBe('Something new happened');
+  });
+
+  it('AC-18: a rejected fetch gets code NO_CONNECTION with status 0', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.code).toBe('NO_CONNECTION');
+  });
+
+  it.each([502, 503, 504])(
+    'AC-18: a %i with an HTML body gets code NO_CONNECTION and keeps the status',
+    async (status) => {
+      fetchMock.mockResolvedValue(htmlResponse(status));
+
+      const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.status).toBe(status);
+      expect(error.code).toBe('NO_CONNECTION');
+    },
+  );
+
+  it('AC-18: a 502 with a JSON coded body keeps its own code', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { statusCode: 502, code: 'RECOGNITION_FAILED', message: 'Could not recognise the invoice, please try again' },
+        { status: 502 },
+      ),
+    );
+
+    const error = (await request('/receipts/recognize').catch((e) => e)) as ApiError;
+
+    expect(error.status).toBe(502);
+    expect(error.code).toBe('RECOGNITION_FAILED');
+  });
+
+  it('AC-18: a 502 with a JSON body without a code is not a lost connection', async () => {
+    fetchMock.mockResolvedValue(Response.json({ statusCode: 502, message: 'Bad gateway' }, { status: 502 }));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error.code).toBeUndefined();
+    expect(error.message).toBe('Bad gateway');
+  });
+
+  it('a 500 with a non-JSON body is not a lost connection', async () => {
+    fetchMock.mockResolvedValue(new Response('oops', { status: 500 }));
+
+    const error = (await request('/sales').catch((e) => e)) as ApiError;
+
+    expect(error.code).toBeUndefined();
+    expect(error.message).toBe('HTTP 500');
+  });
+
+  it('an aborted request still throws an ApiError with status 0 and the abort text, not NO_CONNECTION', async () => {
+    fetchMock.mockRejectedValue(new DOMException('The operation was aborted.', 'AbortError'));
+
+    const error = (await request('/receipts/recognize').catch((e) => e)) as ApiError;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.message).toContain('The operation was aborted.');
+    expect(error.code).not.toBe('NO_CONNECTION');
+  });
+});

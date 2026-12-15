@@ -1,5 +1,6 @@
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
+import { i18n } from '../i18n';
 
 interface ConfirmOptions {
   title: string;
@@ -15,7 +16,7 @@ export const confirmAction = ({ title, message, confirmLabel, danger = false }: 
     modals.openConfirmModal({
       title,
       children: <Text>{message}</Text>,
-      labels: { confirm: confirmLabel, cancel: 'Скасувати' },
+      labels: { confirm: confirmLabel, cancel: i18n.t('confirm.cancel') },
       confirmProps: { color: danger ? 'red' : undefined },
       onConfirm: () => resolve(true),
       onCancel: () => resolve(false),

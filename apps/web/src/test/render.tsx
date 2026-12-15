@@ -1,8 +1,8 @@
 import { MantineProvider } from '@mantine/core';
-import { ModalsProvider } from '@mantine/modals';
 import { render as testingLibraryRender } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { Language } from '@crm/shared';
+import { LocalizedModalsProvider } from '../components/LocalizedModalsProvider';
 import { i18n } from '../i18n';
 import { theme } from '../theme';
 
@@ -20,7 +20,7 @@ export const render = (ui: ReactNode, { language = 'en' }: RenderOptions = {}) =
   return testingLibraryRender(ui, {
     wrapper: ({ children }) => (
       <MantineProvider theme={theme} env="test">
-        <ModalsProvider labels={{ confirm: 'Підтвердити', cancel: 'Скасувати' }}>{children}</ModalsProvider>
+        <LocalizedModalsProvider>{children}</LocalizedModalsProvider>
       </MantineProvider>
     ),
   });

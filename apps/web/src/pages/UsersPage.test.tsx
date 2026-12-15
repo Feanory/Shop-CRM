@@ -147,7 +147,7 @@ describe('UsersPage', () => {
     await openMenu('Іван');
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Видалити' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Скасувати' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(deleteUser).not.toHaveBeenCalled();
   });

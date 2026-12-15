@@ -1,3 +1,7 @@
+import type { ApiErrorBody, ApiErrorCode, ApiErrorParams } from '@crm/shared';
+
+type ApiErrorItem = NonNullable<ApiErrorBody['errors']>[number];
+
 const AUTH_PATHS = ['/auth/login', '/auth/me', '/auth/logout'];
 
 let onUnauthorized: () => void = () => {};
@@ -10,6 +14,11 @@ export const setUnauthorizedHandler = (handler: () => void) => {
 /** Error from a failed API call. `status` is 0 when the server could not be reached. */
 export class ApiError extends Error {
   status: number;
+  /** Machine-readable error code from the API, or NO_CONNECTION. */
+  code?: ApiErrorCode | 'NO_CONNECTION';
+  params?: ApiErrorParams;
+  /** One entry per failed validation rule. */
+  items?: ApiErrorItem[];
 
   constructor(message: string, status: number) {
     super(message);
@@ -17,6 +26,34 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+const LOST_CONNECTION_STATUSES = [502, 503, 504];
+
+const isAbort = (error: unknown) => (error as { name?: string } | null)?.name === 'AbortError';
+
+const messageOf = (body: Partial<ApiErrorBody> | null, status: number): string => {
+  const message = body?.message;
+  if (Array.isArray(message)) {
+    return message.join('; ');
+  }
+  return message ?? `HTTP ${status}`;
+};
+
+const errorFrom = (body: Partial<ApiErrorBody> | null, status: number): ApiError => {
+  const error = new ApiError(messageOf(body, status), status);
+  if (body === null) {
+    if (LOST_CONNECTION_STATUSES.includes(status)) {
+      error.code = 'NO_CONNECTION';
+    }
+    return error;
+  }
+  error.code = body.code;
+  error.params = body.params;
+  if (Array.isArray(body.errors)) {
+    error.items = body.errors;
+  }
+  return error;
+};
 
 /**
  * Calls the CRM API and returns the parsed JSON.
@@ -30,7 +67,11 @@ export const request = async <T>(path: string, init?: RequestInit): Promise<T> =
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'crm', ...init?.headers },
     });
   } catch (error) {
-    throw new ApiError(error instanceof Error ? error.message : String(error), 0);
+    const failure = new ApiError(error instanceof Error ? error.message : String(error), 0);
+    if (!isAbort(error)) {
+      failure.code = 'NO_CONNECTION';
+    }
+    throw failure;
   }
 
   if (response.status === 401 && !AUTH_PATHS.includes(path)) {
@@ -40,8 +81,8 @@ export const request = async <T>(path: string, init?: RequestInit): Promise<T> =
   }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new ApiError(body.message ?? `HTTP ${response.status}`, response.status);
+    const body = await response.json().catch(() => null);
+    throw errorFrom(body, response.status);
   }
 
   return response.json() as Promise<T>;

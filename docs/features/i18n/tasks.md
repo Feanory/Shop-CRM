@@ -42,7 +42,7 @@ Context:
 Checklist: `npm install` adds only i18next + react-i18next (commit package-lock); no component changes yet beyond the provider/init in `main.tsx`.
 Definition of done: `dictionaries.test.ts` (equal flattened keys, non-empty strings); `language.test.ts` (AC-6, AC-7 cases with a throwing storage); `useLanguage` test (change → stored, `html lang`, title); typecheck fails on a wrong key (checked once by hand, noted in the commit body).
 
-### [ ] T-04 Web: translated API errors and common feedback
+### [x] T-04 Web: translated API errors and common feedback
 Depends on: T-02, T-03 · Closes: AC-15, AC-16, AC-17, AC-18 (web side)
 Files: apps/web/src/api/request.ts, apps/web/src/utils/errorMessage.ts, apps/web/src/utils/notify.ts, apps/web/src/utils/confirm.tsx, apps/web/src/utils/clipboard.ts, i18n dictionaries (`errors` = every `ApiErrorCode` + `NO_CONNECTION`, `notify`, `confirm`, `clipboard`) (+ tests)
 Context:
