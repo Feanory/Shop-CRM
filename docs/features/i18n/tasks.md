@@ -11,7 +11,7 @@ Ground rules for every task:
 
 ---
 
-### [ ] T-01 Shared types: error codes, language, system notes
+### [x] T-01 Shared types: error codes, language, system notes
 Depends on: — · Closes: AC-22 (parsing), AC-23 (note building)
 Files: packages/shared/src/api-errors.ts, packages/shared/src/system-notes.ts, packages/shared/src/system-notes.test.ts, packages/shared/src/index.ts
 Context:
@@ -19,7 +19,7 @@ Context:
 - [contracts.md#system-notes.ts] `STOCK_CORRECTION_NOTE = 'Інвентаризація'`, `TORGSOFT_IMPORT_NOTE = 'Імпорт залишків з Торгсофт'`, `stocktakeNote(id)` → `Ревізія №{id}`, `WRITE_OFF_REASONS` (damaged/expired/tester/lost/gift/other → current Ukrainian texts from `apps/web/src/components/StockOperationForm.tsx:8-13`), `writeOffNote(reason, typed)`, `parseSystemNote(note, type)`.
 - [spec.md#AC-22] exact match for any type; reason prefix `"<reason>: "` only for WRITE_OFF; "Тестерний набір" and receipt "Інше: акція" → null.
 - Do **not** change `RecognizeInvoiceResponse` / `AskQuestion*` yet (T-10, T-11 change them with their consumers).
-Checklist: type-only `api-errors.ts` (no test needed); `system-notes.ts` pure functions with tests; `packages/shared` exports both.
+Checklist: type-only `api-errors.ts` (no test needed); `system-notes.ts` pure functions with tests; `packages/shared` exports both (index is types only; runtime code through the `@crm/shared/system-notes` entry in `exports`, because Node runs these .ts files directly).
 Definition of done: `system-notes.test.ts` covers every AC-22 example (exact texts, `Ревізія №5`, "Тестер: для вітрини", "Тестер" alone, "Тестерний набір", receipt "Інше: акція", typed "розбитий флакон", `null` note) and `writeOffNote`; typecheck green.
 
 ### [ ] T-02 API: coded exceptions, validation factory, shared app setup
@@ -95,12 +95,13 @@ Definition of done: tests per code; `sale-returns` int test asserts the 404 body
 
 ### [ ] T-09 API: products, suppliers, receipts, stocktakes, envelope; system notes from shared
 Depends on: T-02 · Closes: AC-22 (storage unchanged), AC-13 (SUPPLIER_REQUIRED)
-Files: apps/api/src/products/products.service.ts, apps/api/src/suppliers/suppliers.service.ts, apps/api/src/receipts/receipts.service.ts, apps/api/src/stocktakes/stocktakes.service.ts, apps/api/src/error-tracking/envelope.controller.ts, apps/api/src/torgsoft-import/import-products.ts (+ tests)
+Files: apps/api/src/products/products.service.ts, apps/api/src/suppliers/suppliers.service.ts, apps/api/src/receipts/receipts.service.ts, apps/api/src/stocktakes/stocktakes.service.ts, apps/api/src/error-tracking/envelope.controller.ts, apps/api/src/torgsoft-import/import-products.ts, apps/api/Dockerfile (+ tests)
 Context:
 - [contracts.md#catalog] PRODUCT_NOT_FOUND, NOT_ENOUGH_STOCK{stock}, STOCK_CHANGED_RETRY, BARCODE_NOT_FOUND{barcode}, SUPPLIER_NOT_FOUND{id}, SUPPLIER_REQUIRED, RECEIPT_*, MATCH_NOT_IN_RECEIPT, STOCKTAKE_*{id}, ENVELOPE_INVALID, TOO_MANY_REQUESTS.
-- [contracts.md#system-notes.ts] notes are written through `STOCK_CORRECTION_NOTE`, `stocktakeNote(id)`, `TORGSOFT_IMPORT_NOTE`; stored text byte-for-byte as today.
+- [contracts.md#system-notes.ts] notes are written through `STOCK_CORRECTION_NOTE`, `stocktakeNote(id)`, `TORGSOFT_IMPORT_NOTE`; stored text byte-for-byte as today. Import them from `@crm/shared/system-notes`.
+- This is the API's first **runtime** import from `packages/shared`. The final Docker stage does not contain that folder today, so `node_modules/@crm/shared` is a dangling link there: copy `packages/shared` into the final stage and fix the "erased at build time" comment.
 Checklist: every stock change still in its transaction with its `StockMovement`; nothing else changes.
-Definition of done: tests per code; tests assert the stored notes equal today's strings; `npm run test:int -w api` green.
+Definition of done: tests per code; tests assert the stored notes equal today's strings; `npm run test:int -w api` green; the API image is built and `node` inside it loads `dist/stocktakes/stocktakes.service.js`.
 
 ### [ ] T-10 Invoice recognition: coded errors, coded warnings, rate and delivery instead of note
 Depends on: T-02, T-04 · Closes: AC-13, AC-20, AC-24

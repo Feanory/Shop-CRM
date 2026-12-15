@@ -1,5 +1,12 @@
-// Types shared between API, web and MCP server.
+// Types shared between API, web and MCP server. Types only: the API runs this package's .ts files
+// directly in Node, where `./x.js` imports do not resolve. Runtime code gets its own entry in
+// package.json `exports` (e.g. `@crm/shared/system-notes`).
 // Money values come over JSON as strings (Prisma Decimal) — convert with Number() only for display.
+
+export type * from './api-errors.js';
+export type { SystemNote, WriteOffReason } from './system-notes.js';
+
+export type Language = 'en' | 'uk';
 
 export type PaymentMethod = 'CASH' | 'CARD';
 export type FiscalStatus = 'PENDING' | 'FISCALIZED' | 'FAILED' | 'SKIPPED';
