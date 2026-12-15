@@ -1,28 +1,56 @@
 import { describe, expect, it } from 'vitest';
 import {
   stocktakeScopeLabel,
-  stocktakeScopeOptions,
   stocktakeStatusColor,
   stocktakeStatusLabel,
   stocktakeStatusOptions,
 } from './stocktakeStatus';
 
 describe('stocktakeStatus', () => {
-  it('has a label and a color for every status', () => {
-    expect(stocktakeStatusLabel('IN_PROGRESS')).toBe('триває');
-    expect(stocktakeStatusLabel('POSTED')).toBe('проведено');
+  it('labels every status in English', () => {
+    expect(stocktakeStatusLabel('IN_PROGRESS', 'en')).toBe('in progress');
+    expect(stocktakeStatusLabel('POSTED', 'en')).toBe('posted');
+  });
+
+  it('labels every status in Ukrainian', () => {
+    expect(stocktakeStatusLabel('IN_PROGRESS', 'uk')).toBe('триває');
+    expect(stocktakeStatusLabel('POSTED', 'uk')).toBe('проведено');
+  });
+
+  it('keeps the colors', () => {
     expect(stocktakeStatusColor('IN_PROGRESS')).toBe('orange');
     expect(stocktakeStatusColor('POSTED')).toBe('green');
   });
 
-  it('names the scope with its brand or category', () => {
-    expect(stocktakeScopeLabel({ scope: 'ALL', scopeValue: null })).toBe('Весь магазин');
-    expect(stocktakeScopeLabel({ scope: 'BRAND', scopeValue: 'Lavanda' })).toBe('Бренд: Lavanda');
-    expect(stocktakeScopeLabel({ scope: 'CUSTOM', scopeValue: null })).toBe('Довільні товари');
+  it('names the scope with its brand or category in English', () => {
+    expect(stocktakeScopeLabel({ scope: 'ALL', scopeValue: null }, 'en')).toBe('Whole store');
+    expect(stocktakeScopeLabel({ scope: 'BRAND', scopeValue: 'Lavanda' }, 'en')).toBe('Brand: Lavanda');
+    expect(stocktakeScopeLabel({ scope: 'CATEGORY', scopeValue: 'Мило' }, 'en')).toBe('Category: Мило');
+    expect(stocktakeScopeLabel({ scope: 'CUSTOM', scopeValue: null }, 'en')).toBe('Chosen products');
   });
 
-  it('offers every scope and status', () => {
-    expect(stocktakeScopeOptions.map((option) => option.value)).toEqual(['ALL', 'BRAND', 'CATEGORY', 'CUSTOM']);
-    expect(stocktakeStatusOptions.map((option) => option.value)).toEqual(['IN_PROGRESS', 'POSTED']);
+  it('names the scope with its brand or category in Ukrainian', () => {
+    expect(stocktakeScopeLabel({ scope: 'ALL', scopeValue: null }, 'uk')).toBe('Весь магазин');
+    expect(stocktakeScopeLabel({ scope: 'BRAND', scopeValue: 'Lavanda' }, 'uk')).toBe('Бренд: Lavanda');
+    expect(stocktakeScopeLabel({ scope: 'CATEGORY', scopeValue: 'Мило' }, 'uk')).toBe('Категорія: Мило');
+    expect(stocktakeScopeLabel({ scope: 'CUSTOM', scopeValue: null }, 'uk')).toBe('Довільні товари');
+  });
+
+  it('keeps a scope value literal, even when it looks like a placeholder', () => {
+    const scope = { scope: 'BRAND' as const, scopeValue: '{{count}} $t(common.save) & <b>' };
+
+    expect(stocktakeScopeLabel(scope, 'en')).toBe('Brand: {{count}} $t(common.save) & <b>');
+    expect(stocktakeScopeLabel(scope, 'uk')).toBe('Бренд: {{count}} $t(common.save) & <b>');
+  });
+
+  it('offers both statuses in the filter, labelled per language', () => {
+    expect(stocktakeStatusOptions('en')).toEqual([
+      { value: 'IN_PROGRESS', label: 'In progress' },
+      { value: 'POSTED', label: 'Posted' },
+    ]);
+    expect(stocktakeStatusOptions('uk')).toEqual([
+      { value: 'IN_PROGRESS', label: 'Тривають' },
+      { value: 'POSTED', label: 'Проведені' },
+    ]);
   });
 });

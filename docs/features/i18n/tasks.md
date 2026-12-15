@@ -164,7 +164,7 @@ Files: apps/web/src/components/{RecognizeInvoiceModal.tsx,PendingInvoiceLines.ts
 Context: `invoiceForm.ts` messages mirror RATE_INVALID / DELIVERY_INVALID / FILES_INVALID texts (take them from the `errors` dictionary).
 Definition of done: modal and pending-lines tests in English; warnings rendered in both languages.
 
-### [ ] T-19 Web: stocktakes (list and start)
+### [x] T-19 Web: stocktakes (list and start)
 Depends on: T-05, T-06 · Closes: — (texts)
 Files: apps/web/src/pages/StocktakesPage.tsx, components/{StocktakeStartForm.tsx,StocktakesTable.tsx}, utils/{stocktakeStatus.ts,stocktake.ts} (+ tests)
 Definition of done: tests in English; status labels in both languages.

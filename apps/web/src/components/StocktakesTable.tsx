@@ -1,7 +1,8 @@
 import type { StocktakeSummary } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
-import { formatDateTime } from '../utils/date';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
+import { useLanguage } from '../hooks/useLanguage';
 import { stocktakeScopeLabel, stocktakeStatusColor, stocktakeStatusLabel } from '../utils/stocktakeStatus';
 
 interface StocktakesTableProps {
@@ -9,20 +10,24 @@ interface StocktakesTableProps {
   onOpen: (stocktake: StocktakeSummary) => void;
 }
 
-/** Money of a posted stocktake; nothing while it is still being counted. */
-const postedMoney = (stocktake: StocktakeSummary, value: string): string => {
-  if (stocktake.status !== 'POSTED') {
-    return '';
-  }
-  return formatMoney(value);
-};
-
 /** List of stocktakes, newest first. Click a row to open one. */
 export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const { formatDateTime, formatMoney } = useFormat();
+
+  /** Money of a posted stocktake; nothing while it is still being counted. */
+  const postedMoney = (stocktake: StocktakeSummary, value: string): string => {
+    if (stocktake.status !== 'POSTED') {
+      return '';
+    }
+    return formatMoney(value);
+  };
+
   if (stocktakes.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
-        Ревізій ще не було
+        {t('stocktakes.none')}
       </Text>
     );
   }
@@ -33,12 +38,12 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>№</Table.Th>
-            <Table.Th>Дата</Table.Th>
-            <Table.Th>Що рахували</Table.Th>
-            <Table.Th ta="right">Пораховано</Table.Th>
-            <Table.Th ta="right">Недостача</Table.Th>
-            <Table.Th ta="right">Надлишок</Table.Th>
-            <Table.Th>Статус</Table.Th>
+            <Table.Th>{t('stocktakes.columnDate')}</Table.Th>
+            <Table.Th>{t('stocktakes.columnScope')}</Table.Th>
+            <Table.Th ta="right">{t('stocktakes.columnCounted')}</Table.Th>
+            <Table.Th ta="right">{t('stocktakes.columnShortage')}</Table.Th>
+            <Table.Th ta="right">{t('stocktakes.columnSurplus')}</Table.Th>
+            <Table.Th>{t('stocktakes.columnStatus')}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -49,7 +54,7 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
                 {formatDateTime(stocktake.postedAt ?? stocktake.createdAt)}
               </Table.Td>
               <Table.Td>
-                <Text>{stocktakeScopeLabel(stocktake)}</Text>
+                <Text>{stocktakeScopeLabel(stocktake, language)}</Text>
                 {stocktake.note && (
                   <Text size="xs" c="dimmed">
                     {stocktake.note}
@@ -57,7 +62,7 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
                 )}
               </Table.Td>
               <Table.Td ta="right">
-                {stocktake.countedCount} з {stocktake.itemCount}
+                {t('stocktakes.countedOf', { counted: stocktake.countedCount, total: stocktake.itemCount })}
               </Table.Td>
               <Table.Td ta="right" c="red" style={{ whiteSpace: 'nowrap' }}>
                 {postedMoney(stocktake, stocktake.shortageCost)}
@@ -67,7 +72,7 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
               </Table.Td>
               <Table.Td>
                 <Badge color={stocktakeStatusColor(stocktake.status)} variant="light">
-                  {stocktakeStatusLabel(stocktake.status)}
+                  {stocktakeStatusLabel(stocktake.status, language)}
                 </Badge>
               </Table.Td>
             </Table.Tr>
