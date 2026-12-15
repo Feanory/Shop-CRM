@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CodedException } from '../common/coded-exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { averageCost, receiptTotal } from './receipt-costs.js';
@@ -55,7 +56,7 @@ export class ReceiptsService {
   async get(id: number) {
     const receipt = await this.prisma.receipt.findUnique({ where: { id }, include: WITH_DETAILS });
     if (!receipt) {
-      throw new NotFoundException(`Receipt ${id} not found`);
+      throw new CodedException('RECEIPT_NOT_FOUND', { id });
     }
     return receipt;
   }
@@ -64,7 +65,7 @@ export class ReceiptsService {
   async assertActiveSupplier(supplierId: number) {
     const supplier = await this.prisma.supplier.findUnique({ where: { id: supplierId } });
     if (!supplier || !supplier.isActive) {
-      throw new BadRequestException('Виберіть постачальника');
+      throw new CodedException('SUPPLIER_REQUIRED');
     }
   }
 
@@ -140,7 +141,7 @@ export class ReceiptsService {
       const lines = input.items.map((item) => {
         const product = productsById.get(item.productId);
         if (!product) {
-          throw new NotFoundException(`Product ${item.productId} not found`);
+          throw new CodedException('PRODUCT_NOT_FOUND', { id: item.productId });
         }
         return {
           productId: item.productId,
@@ -160,10 +161,10 @@ export class ReceiptsService {
   private async postWithin(tx: Prisma.TransactionClient, id: number) {
     const receipt = await tx.receipt.findUnique({ where: { id }, include: { items: { orderBy: { id: 'asc' } } } });
     if (!receipt) {
-      throw new NotFoundException(`Receipt ${id} not found`);
+      throw new CodedException('RECEIPT_NOT_FOUND', { id });
     }
     if (receipt.items.length === 0) {
-      throw new BadRequestException('Receipt has no items');
+      throw new CodedException('RECEIPT_EMPTY');
     }
 
     // Only a draft can be posted; the condition also stops two people posting it at once.
@@ -172,13 +173,13 @@ export class ReceiptsService {
       data: { status: 'POSTED', postedAt: new Date(), total: receiptTotal(receipt.items) },
     });
     if (claimed.count === 0) {
-      throw new BadRequestException('Receipt is already posted');
+      throw new CodedException('RECEIPT_ALREADY_POSTED');
     }
 
     for (const item of receipt.items) {
       const product = await tx.product.findUnique({ where: { id: item.productId } });
       if (!product) {
-        throw new NotFoundException(`Product ${item.productId} not found`);
+        throw new CodedException('PRODUCT_NOT_FOUND', { id: item.productId });
       }
 
       // The average uses the stock we just read. A sale in the same instant can make it
@@ -211,7 +212,7 @@ export class ReceiptsService {
     if (dto.supplierId) {
       const supplier = await this.prisma.supplier.findUnique({ where: { id: dto.supplierId } });
       if (!supplier) {
-        throw new NotFoundException(`Supplier ${dto.supplierId} not found`);
+        throw new CodedException('SUPPLIER_NOT_FOUND', { id: dto.supplierId });
       }
     }
 
@@ -223,7 +224,7 @@ export class ReceiptsService {
     const foundIds = new Set(found.map((product) => product.id));
     for (const productId of productIds) {
       if (!foundIds.has(productId)) {
-        throw new NotFoundException(`Product ${productId} not found`);
+        throw new CodedException('PRODUCT_NOT_FOUND', { id: productId });
       }
     }
   }
@@ -233,7 +234,7 @@ export class ReceiptsService {
     const lineProductIds = new Set(dto.items.map((item) => item.productId));
     for (const match of dto.itemMatches ?? []) {
       if (!lineProductIds.has(match.productId)) {
-        throw new BadRequestException("Товар з пам'яті зіставлень не входить у прихід");
+        throw new CodedException('MATCH_NOT_IN_RECEIPT');
       }
     }
   }
@@ -257,9 +258,9 @@ export class ReceiptsService {
   private async failNotDraft(db: Prisma.TransactionClient, id: number): Promise<never> {
     const receipt = await db.receipt.findUnique({ where: { id }, select: { id: true } });
     if (!receipt) {
-      throw new NotFoundException(`Receipt ${id} not found`);
+      throw new CodedException('RECEIPT_NOT_FOUND', { id });
     }
-    throw new BadRequestException('Posted receipt cannot be changed');
+    throw new CodedException('RECEIPT_POSTED_READONLY');
   }
 }
 

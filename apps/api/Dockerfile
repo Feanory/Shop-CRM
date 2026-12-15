@@ -11,7 +11,7 @@ COPY apps/api/prisma apps/api/prisma
 COPY apps/api/prisma.config.ts apps/api/
 RUN npm ci
 COPY tsconfig.base.json ./
-# The API imports types from @crm/shared; they are erased at build time, so only this stage needs them.
+# The API imports @crm/shared at runtime too (system-notes), so the final stage also copies packages/shared.
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w api && npm prune --omit=dev
@@ -23,6 +23,8 @@ COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/package.json ./
 COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/apps/api/node_modules apps/api/node_modules
+# node_modules/@crm/shared is a link to this folder; without it the runtime import cannot resolve.
+COPY --from=build /app/packages/shared packages/shared
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/api/prisma apps/api/prisma
 COPY --from=build /app/apps/api/prisma.config.ts apps/api/

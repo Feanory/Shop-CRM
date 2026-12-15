@@ -17,7 +17,12 @@ import { SAMPLE_HEADER, SAMPLE_LINES } from './sample-lines.fixture.js';
 
 const MCP_TOKEN = 'm'.repeat(40);
 const TOO_LARGE_TEXT = 'Можна до 10 зображень або один PDF, разом до 10 МБ';
-const SUPPLIER_TEXT = 'Виберіть постачальника';
+const SUPPLIER_REQUIRED_BODY = {
+  statusCode: 400,
+  error: 'Bad Request',
+  code: 'SUPPLIER_REQUIRED',
+  message: 'Choose a supplier',
+};
 
 const createInteraction = vi.fn(async () => ({
   steps: [
@@ -136,19 +141,19 @@ describe('POST /api/receipts/recognize (PostgreSQL, real app)', () => {
     expect(response.status).toBe(401);
   });
 
-  it('AC-4: an archived supplier gives 400 "Виберіть постачальника"', async () => {
+  it('AC-4: an archived supplier gives 400 SUPPLIER_REQUIRED', async () => {
     const response = await post('/api/receipts/recognize', request({ supplierId: archivedSupplierId }), {
       Cookie: ownerCookie,
     });
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toContain(SUPPLIER_TEXT);
+    expect(await response.json()).toEqual(SUPPLIER_REQUIRED_BODY);
     expect(createInteraction).not.toHaveBeenCalled();
   });
 
-  it('AC-4: a supplier that does not exist gives 400 "Виберіть постачальника"', async () => {
+  it('AC-4: a supplier that does not exist gives 400 SUPPLIER_REQUIRED', async () => {
     const response = await post('/api/receipts/recognize', request({ supplierId: 99999 }), { Cookie: ownerCookie });
     expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toContain(SUPPLIER_TEXT);
+    expect(await response.json()).toEqual(SUPPLIER_REQUIRED_BODY);
   });
 
   it('AC-4: a bad rate gives 400 with the rate text', async () => {

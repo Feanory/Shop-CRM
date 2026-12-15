@@ -199,6 +199,12 @@ describe('EnvelopeController (HTTP)', () => {
 
     expect(response.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'ENVELOPE_INVALID',
+      message: 'Invalid format',
+    });
   });
 
   it('AC-15: answers 400 for an envelope addressed to another host or project', async () => {
@@ -230,6 +236,11 @@ describe('EnvelopeController (HTTP)', () => {
 
     expect(response.status).toBe(429);
     expect(fetchMock).toHaveBeenCalledTimes(60);
+    expect(await response.json()).toMatchObject({
+      statusCode: 429,
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests',
+    });
   });
 
   it('AC-14: a new calendar minute accepts events again', async () => {

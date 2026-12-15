@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { STOCK_CORRECTION_NOTE } from '@crm/shared/system-notes';
+import { CodedException } from '../common/coded-exception.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
 import { buildProductFilter, buildProductOrder, normalizeScentNotes } from './product-search.js';
@@ -78,7 +80,7 @@ export class ProductsService {
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.findUnique({ where: { id } });
       if (!product) {
-        throw new NotFoundException(`Product ${id} not found`);
+        throw new CodedException('PRODUCT_NOT_FOUND', { id });
       }
       // Decrease only if there is still enough stock: protects against a parallel sale.
       const result = await tx.product.updateMany({
@@ -86,7 +88,7 @@ export class ProductsService {
         data: { stock: { decrement: dto.quantity } },
       });
       if (result.count === 0) {
-        throw new BadRequestException(`Not enough stock: ${product.stock} left`);
+        throw new CodedException('NOT_ENOUGH_STOCK', { stock: product.stock });
       }
       await tx.stockMovement.create({
         data: {
@@ -106,7 +108,7 @@ export class ProductsService {
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.findUnique({ where: { id } });
       if (!product) {
-        throw new NotFoundException(`Product ${id} not found`);
+        throw new CodedException('PRODUCT_NOT_FOUND', { id });
       }
       const difference = dto.actualStock - product.stock;
       if (difference === 0) {
@@ -118,7 +120,7 @@ export class ProductsService {
         data: { stock: dto.actualStock },
       });
       if (result.count === 0) {
-        throw new BadRequestException('Stock changed while counting, retry');
+        throw new CodedException('STOCK_CHANGED_RETRY');
       }
       await tx.stockMovement.create({
         data: {
@@ -126,7 +128,7 @@ export class ProductsService {
           type: 'ADJUSTMENT',
           quantity: difference,
           unitCost: product.purchasePrice,
-          note: dto.note ?? 'Інвентаризація',
+          note: dto.note ?? STOCK_CORRECTION_NOTE,
         },
       });
       return tx.product.findUniqueOrThrow({ where: { id } });
@@ -136,7 +138,7 @@ export class ProductsService {
   async get(id: number) {
     const product = await this.prisma.product.findUnique({ where: { id } });
     if (!product) {
-      throw new NotFoundException(`Product ${id} not found`);
+      throw new CodedException('PRODUCT_NOT_FOUND', { id });
     }
     return product;
   }
@@ -144,7 +146,7 @@ export class ProductsService {
   async findByBarcode(barcode: string) {
     const product = await this.prisma.product.findUnique({ where: { barcode } });
     if (!product) {
-      throw new NotFoundException(`No product with barcode ${barcode}`);
+      throw new CodedException('BARCODE_NOT_FOUND', { barcode });
     }
     return product;
   }

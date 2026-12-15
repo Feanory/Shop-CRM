@@ -1,5 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectCoded } from '../test/expect-coded.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { SuppliersService } from './suppliers.service.js';
 
@@ -41,7 +41,7 @@ describe('SuppliersService', () => {
   it('get: throws 404 when the supplier does not exist', async () => {
     prisma.supplier.findUnique.mockResolvedValue(null);
 
-    await expect(service.get(5)).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.get(5), 'SUPPLIER_NOT_FOUND', { id: 5 });
   });
 
   it('create: stores the supplier', async () => {
@@ -61,7 +61,7 @@ describe('SuppliersService', () => {
   it('update: 404 for an unknown supplier', async () => {
     prisma.supplier.findUnique.mockResolvedValue(null);
 
-    await expect(service.update(1, { name: 'x' })).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.update(1, { name: 'x' }), 'SUPPLIER_NOT_FOUND', { id: 1 });
     expect(prisma.supplier.update).not.toHaveBeenCalled();
   });
 });

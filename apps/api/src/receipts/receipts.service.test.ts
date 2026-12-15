@@ -1,6 +1,6 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
+import { expectCoded } from '../test/expect-coded.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ReceiptsService } from './receipts.service.js';
 
@@ -71,7 +71,7 @@ describe('ReceiptsService', () => {
   it('get: throws 404 when the receipt does not exist', async () => {
     prisma.receipt.findUnique.mockResolvedValue(null);
 
-    await expect(service.get(9)).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.get(9), 'RECEIPT_NOT_FOUND', { id: 9 });
   });
 
   it('create: saves a draft with its total and does not touch stock', async () => {
@@ -106,10 +106,10 @@ describe('ReceiptsService', () => {
       { productId: 99, quantity: 1, unitCost: 1 },
     ];
 
-    await expect(service.create({ items })).rejects.toThrow('Product 99 not found');
+    await expectCoded(() => service.create({ items }), 'PRODUCT_NOT_FOUND', { id: 99 });
 
     prisma.supplier.findUnique.mockResolvedValue(null);
-    await expect(service.create({ supplierId: 3, items: [] })).rejects.toThrow('Supplier 3 not found');
+    await expectCoded(() => service.create({ supplierId: 3, items: [] }), 'SUPPLIER_NOT_FOUND', { id: 3 });
     expect(prisma.receipt.create).not.toHaveBeenCalled();
   });
 
@@ -134,7 +134,7 @@ describe('ReceiptsService', () => {
     prisma.receipt.updateMany.mockResolvedValue({ count: 0 });
     prisma.receipt.findUnique.mockResolvedValue({ id: 5 });
 
-    await expect(service.update(5, { items: [] })).rejects.toThrow('Posted receipt cannot be changed');
+    await expectCoded(() => service.update(5, { items: [] }), 'RECEIPT_POSTED_READONLY');
     expect(prisma.receiptItem.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -145,10 +145,10 @@ describe('ReceiptsService', () => {
 
     prisma.receipt.deleteMany.mockResolvedValue({ count: 0 });
     prisma.receipt.findUnique.mockResolvedValue({ id: 5 });
-    await expect(service.remove(5)).rejects.toThrow(BadRequestException);
+    await expectCoded(() => service.remove(5), 'RECEIPT_POSTED_READONLY');
 
     prisma.receipt.findUnique.mockResolvedValue(null);
-    await expect(service.remove(6)).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.remove(6), 'RECEIPT_NOT_FOUND', { id: 6 });
   });
 
   it('post: adds stock, averages the purchase price and logs a RECEIPT movement per line', async () => {
@@ -198,14 +198,14 @@ describe('ReceiptsService', () => {
 
   it('post: refuses an empty or an already posted receipt', async () => {
     prisma.receipt.findUnique.mockResolvedValue({ id: 5, items: [] });
-    await expect(service.post(5)).rejects.toThrow('Receipt has no items');
+    await expectCoded(() => service.post(5), 'RECEIPT_EMPTY');
 
     prisma.receipt.findUnique.mockResolvedValue({
       id: 5,
       items: [{ productId: 1, quantity: 1, unitCost: money('1.00'), retailPrice: null }],
     });
     prisma.receipt.updateMany.mockResolvedValue({ count: 0 });
-    await expect(service.post(5)).rejects.toThrow('Receipt is already posted');
+    await expectCoded(() => service.post(5), 'RECEIPT_ALREADY_POSTED');
 
     expect(prisma.product.update).not.toHaveBeenCalled();
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
@@ -237,7 +237,9 @@ describe('ReceiptsService', () => {
   it('quickReceive: 404 for an unknown product', async () => {
     prisma.product.findMany.mockResolvedValue([]);
 
-    await expect(service.quickReceive({ items: [{ productId: 1, quantity: 2 }] })).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.quickReceive({ items: [{ productId: 1, quantity: 2 }] }), 'PRODUCT_NOT_FOUND', {
+      id: 1,
+    });
     expect(prisma.receipt.create).not.toHaveBeenCalled();
   });
 
@@ -317,10 +319,8 @@ describe('ReceiptsService', () => {
     it('AC-28: rejects a pair whose product is not among the items, and saves nothing', async () => {
       const itemMatches = [{ itemNo: 'A-1', productId: 3 }];
 
-      await expect(service.create({ supplierId: 7, items, itemMatches })).rejects.toThrow(
-        new BadRequestException("Товар з пам'яті зіставлень не входить у прихід"),
-      );
-      await expect(service.update(5, { supplierId: 7, items, itemMatches })).rejects.toThrow(BadRequestException);
+      await expectCoded(() => service.create({ supplierId: 7, items, itemMatches }), 'MATCH_NOT_IN_RECEIPT');
+      await expectCoded(() => service.update(5, { supplierId: 7, items, itemMatches }), 'MATCH_NOT_IN_RECEIPT');
 
       expect(prisma.receipt.create).not.toHaveBeenCalled();
       expect(prisma.receipt.updateMany).not.toHaveBeenCalled();
@@ -350,18 +350,14 @@ describe('ReceiptsService', () => {
       expect(prisma.supplier.findUnique).toHaveBeenCalledWith({ where: { id: 3 } });
     });
 
-    it('rejects an archived supplier with 400', async () => {
+    it('AC-13: rejects an archived supplier with 400 SUPPLIER_REQUIRED', async () => {
       prisma.supplier.findUnique.mockResolvedValue({ id: 3, isActive: false });
-      const error = await service.assertActiveSupplier(3).catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+      await expectCoded(() => service.assertActiveSupplier(3), 'SUPPLIER_REQUIRED');
     });
 
-    it('rejects a missing supplier with 400', async () => {
+    it('AC-13: rejects a missing supplier with 400 SUPPLIER_REQUIRED', async () => {
       prisma.supplier.findUnique.mockResolvedValue(null);
-      const error = await service.assertActiveSupplier(99).catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe('Виберіть постачальника');
+      await expectCoded(() => service.assertActiveSupplier(99), 'SUPPLIER_REQUIRED');
     });
   });
 });

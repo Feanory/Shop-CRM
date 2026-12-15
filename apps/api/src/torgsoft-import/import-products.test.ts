@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
-import { IMPORT_NOTE, importProducts } from './import-products.js';
+import { importProducts } from './import-products.js';
 import type { ImportedProduct } from './torgsoft-row.js';
 
 function createPrismaMock() {
@@ -39,7 +39,7 @@ describe('importProducts', () => {
     client = prisma as unknown as PrismaClient;
   });
 
-  it('creates the product with a RECEIPT movement for its stock', async () => {
+  it('AC-22: creates the product with a RECEIPT movement for its stock and the stored note "Імпорт залишків з Торгсофт"', async () => {
     const result = await importProducts(client, [product()]);
 
     expect(result).toEqual({ created: 1, skipped: [] });
@@ -49,7 +49,7 @@ describe('importProducts', () => {
       type: 'RECEIPT',
       quantity: 5,
       unitCost: new Prisma.Decimal('256.40'),
-      note: IMPORT_NOTE,
+      note: 'Імпорт залишків з Торгсофт',
     });
   });
 

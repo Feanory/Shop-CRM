@@ -93,7 +93,7 @@ Context:
 Checklist: money math and stock untouched; only the thrown exception type/content changes.
 Definition of done: tests per code; `sale-returns` int test asserts the 404 body of AC-14.
 
-### [ ] T-09 API: products, suppliers, receipts, stocktakes, envelope; system notes from shared
+### [x] T-09 API: products, suppliers, receipts, stocktakes, envelope; system notes from shared
 Depends on: T-02 · Closes: AC-22 (storage unchanged), AC-13 (SUPPLIER_REQUIRED)
 Files: apps/api/src/products/products.service.ts, apps/api/src/suppliers/suppliers.service.ts, apps/api/src/receipts/receipts.service.ts, apps/api/src/stocktakes/stocktakes.service.ts, apps/api/src/error-tracking/envelope.controller.ts, apps/api/src/torgsoft-import/import-products.ts, apps/api/Dockerfile (+ tests)
 Context:

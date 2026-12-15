@@ -1,6 +1,6 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
+import { expectCoded } from '../test/expect-coded.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { StocktakesService } from './stocktakes.service.js';
 
@@ -101,7 +101,7 @@ describe('StocktakesService', () => {
   it('get: throws 404 for a missing stocktake', async () => {
     prisma.stocktake.findUnique.mockResolvedValue(null);
 
-    await expect(service.get(9)).rejects.toThrow(NotFoundException);
+    await expectCoded(() => service.get(9), 'STOCKTAKE_NOT_FOUND', { id: 9 });
   });
 
   it('create: fills the lines with the active products of the brand', async () => {
@@ -137,7 +137,7 @@ describe('StocktakesService', () => {
   it('create: only one stocktake can be in progress', async () => {
     prisma.stocktake.findFirst.mockResolvedValue({ id: 3 });
 
-    await expect(service.create({ scope: 'ALL' })).rejects.toThrow('Ревізію №3 вже розпочато');
+    await expectCoded(() => service.create({ scope: 'ALL' }), 'STOCKTAKE_ALREADY_ACTIVE', { id: 3 });
     expect(prisma.stocktake.create).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('StocktakesService', () => {
     prisma.stocktake.findFirst.mockResolvedValue(null);
     prisma.product.findMany.mockResolvedValue([]);
 
-    await expect(service.create({ scope: 'BRAND', scopeValue: 'Nope' })).rejects.toThrow(BadRequestException);
+    await expectCoded(() => service.create({ scope: 'BRAND', scopeValue: 'Nope' }), 'STOCKTAKE_NO_PRODUCTS');
   });
 
   it('scan: adds one unit to the line', async () => {
@@ -183,7 +183,14 @@ describe('StocktakesService', () => {
   it('scan: unknown barcode is a 404', async () => {
     prisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(service.scan(1, '000')).rejects.toThrow('Товар зі штрихкодом 000 не знайдено');
+    await expectCoded(() => service.scan(1, '000'), 'BARCODE_NOT_FOUND', { barcode: '000' });
+  });
+
+  it('setCount: 404 for an unknown product', async () => {
+    prisma.product.findUnique.mockResolvedValue(null);
+
+    await expectCoded(() => service.setCount(1, 77, 3), 'PRODUCT_NOT_FOUND', { id: 77 });
+    expect(prisma.stocktakeItem.upsert).not.toHaveBeenCalled();
   });
 
   it('setCount: null clears the count and its time', async () => {
@@ -201,8 +208,8 @@ describe('StocktakesService', () => {
     prisma.product.findUnique.mockResolvedValue({ id: 1 });
     prisma.stocktake.findUnique.mockResolvedValue({ status: 'POSTED' });
 
-    await expect(service.setCount(1, 1, 3)).rejects.toThrow(BadRequestException);
-    await expect(service.removeItem(1, 1)).rejects.toThrow(BadRequestException);
+    await expectCoded(() => service.setCount(1, 1, 3), 'STOCKTAKE_POSTED_READONLY');
+    await expectCoded(() => service.removeItem(1, 1), 'STOCKTAKE_POSTED_READONLY');
     expect(prisma.stocktakeItem.upsert).not.toHaveBeenCalled();
     expect(prisma.stocktakeItem.deleteMany).not.toHaveBeenCalled();
   });
@@ -214,7 +221,7 @@ describe('StocktakesService', () => {
 
     prisma.stocktake.deleteMany.mockResolvedValue({ count: 0 });
     prisma.stocktake.findUnique.mockResolvedValue({ status: 'POSTED' });
-    await expect(service.remove(1)).rejects.toThrow(BadRequestException);
+    await expectCoded(() => service.remove(1), 'STOCKTAKE_POSTED_READONLY');
   });
 
   describe('post', () => {
@@ -247,7 +254,7 @@ describe('StocktakesService', () => {
       prisma.product.findMany.mockResolvedValue(products);
     });
 
-    it('sets the stock to the count, ignoring sales made after counting', async () => {
+    it('AC-22: sets the stock to the count, ignoring sales made after counting, and stores the note "Ревізія №1"', async () => {
       await service.post(1, 'KEEP');
 
       expect(prisma.stocktake.updateMany.mock.calls[0][0].where).toEqual({ id: 1, status: 'IN_PROGRESS' });
@@ -320,7 +327,7 @@ describe('StocktakesService', () => {
     it('refuses a stocktake that is already posted', async () => {
       prisma.stocktake.updateMany.mockResolvedValue({ count: 0 });
 
-      await expect(service.post(1, 'KEEP')).rejects.toThrow('Ревізію вже проведено');
+      await expectCoded(() => service.post(1, 'KEEP'), 'STOCKTAKE_ALREADY_POSTED');
       expect(prisma.product.update).not.toHaveBeenCalled();
     });
   });
@@ -328,7 +335,7 @@ describe('StocktakesService', () => {
   it('post: refuses an empty stocktake', async () => {
     prisma.stocktake.findUnique.mockResolvedValue({ id: 1, status: 'IN_PROGRESS', createdAt: at('09:00'), items: [] });
 
-    await expect(service.post(1, 'ZERO')).rejects.toThrow(BadRequestException);
+    await expectCoded(() => service.post(1, 'ZERO'), 'STOCKTAKE_EMPTY');
     expect(prisma.stocktake.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, HttpCode, HttpException, Inject, Logger, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Logger, Post } from '@nestjs/common';
 import { text } from 'express';
 import { Public } from '../auth/auth.decorators.js';
+import { CodedException } from '../common/coded-exception.js';
 import type { ErrorTrackingConfig } from './error-tracking-config.js';
 import { intakeEnvelope } from './envelope-intake.js';
 import { MinuteRateLimiter } from './rate-limit.js';
@@ -39,10 +40,10 @@ export class EnvelopeController {
     }
     const intake = intakeEnvelope(bodyText, this.config.internalDsn);
     if (!intake.valid) {
-      throw new BadRequestException('Невірний формат');
+      throw new CodedException('ENVELOPE_INVALID');
     }
     if (!this.limiter.tryTake()) {
-      throw new HttpException('Забагато запитів', 429);
+      throw new CodedException('TOO_MANY_REQUESTS');
     }
     if (!this.config.enabled || intake.body === undefined) {
       return;
