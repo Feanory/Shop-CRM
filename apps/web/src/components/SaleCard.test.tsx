@@ -89,7 +89,7 @@ describe('SaleCard', () => {
     expect(screen.getByText(formatDateTime(returnedAt))).toBeInTheDocument();
     expect(screen.getByText(/146,67/, { selector: '[data-testid="sale-return"] *' })).toBeInTheDocument();
     const entry = screen.getByTestId('sale-return');
-    expect(within(entry).getByText(/Картка/)).toBeInTheDocument();
+    expect(within(entry).getByText(/Card/)).toBeInTheDocument();
     expect(within(entry).getByText(/помилка фіскалізації/)).toBeInTheDocument();
     expect(within(entry).getByText(/Не підійшов/)).toBeInTheDocument();
   });

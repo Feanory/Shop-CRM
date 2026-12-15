@@ -2,6 +2,7 @@ import type { CreateSaleReturnRequest, SaleDetail } from '@crm/shared';
 import { Button, Group, NumberInput, Stack, Text, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
+import { useLanguage } from '../hooks/useLanguage';
 import { formatMoney } from '../utils/money';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnTotalPreview } from '../utils/returnAmount';
@@ -20,6 +21,7 @@ interface FormValues {
 const MAX_COMMENT_LENGTH = 500;
 
 export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
+  const { language } = useLanguage();
   const [pending, setPending] = useState(false);
 
   const initialQuantities: Record<string, number | string> = {};
@@ -104,7 +106,7 @@ export const ReturnForm = ({ sale, onSubmit }: ReturnFormProps) => {
           );
         })}
         <Textarea label="Коментар" maxLength={MAX_COMMENT_LENGTH} rows={3} {...form.getInputProps('comment')} />
-        <Text>Спосіб повернення: {paymentMethodLabel(sale.paymentMethod)}</Text>
+        <Text>Спосіб повернення: {paymentMethodLabel(sale.paymentMethod, language)}</Text>
         <Text fw={700}>Разом до повернення: {formatMoney(returnTotalPreview(sale.items, quantities))}</Text>
         <Button type="submit" disabled={!hasQuantity || pending} loading={pending}>
           Підтвердити

@@ -130,7 +130,7 @@ Files: docs/features/i18n/live-check.md
 Context: [contracts.md#External services] not checked on a running instance. On the dev stand with the owner's key: ask "How much did we sell yesterday?" in English and the same in Ukrainian, plus "What to order?" in English; record the language of each answer.
 Definition of done: `live-check.md` lists the three answers' languages; if Gemini answers Ukrainian in English mode, stop and fix the instruction before T-13.
 
-### [ ] T-13 Web: till (POS)
+### [x] T-13 Web: till (POS)
 Depends on: T-05, T-06 · Closes: AC-3 (texts), AC-8 (call sites)
 Files: apps/web/src/pages/PosPage.tsx, components/{CartTable.tsx,CheckoutBar.tsx,DiscountInput.tsx,LineDiscountButton.tsx,BarcodeForm.tsx,ProductPicker.tsx}, utils/{cart.ts,paymentMethod.ts} (+ tests)
 Definition of done: tests in English; one Ukrainian-render test of the checkout bar total ("1 234,50 грн").

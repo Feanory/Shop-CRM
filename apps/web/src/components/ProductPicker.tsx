@@ -1,7 +1,8 @@
 import type { Product } from '@crm/shared';
 import { Loader, NavLink, Paper, Stack, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
-import { formatMoney } from '../utils/money';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '../hooks/useFormat';
 
 interface ProductPickerProps {
   search: string;
@@ -22,14 +23,14 @@ interface ProductPickerProps {
   answered?: boolean;
 }
 
-const productDetails = (product: Product, hideStock: boolean, showBrand: boolean): string => {
+const productDetails = (product: Product, hideStock: boolean, showBrand: boolean, inStock: string): string => {
   const parts: string[] = [];
   if (showBrand && product.brand) {
     parts.push(product.brand);
   }
   parts.push(product.sku);
   if (!hideStock) {
-    parts.push(`залишок ${product.stock}`);
+    parts.push(inStock);
   }
   return parts.join(' · ');
 };
@@ -57,13 +58,15 @@ export const ProductPicker = ({
   showBrand = false,
   answered = true,
 }: ProductPickerProps) => {
+  const { t } = useTranslation();
+  const { formatMoney } = useFormat();
   const nothingFound = answered && search.trim() !== '' && !loading && results.length === 0;
 
   return (
     <Stack gap="xs">
       <TextInput
-        aria-label="Пошук товару"
-        placeholder="Або знайдіть за назвою чи артикулом"
+        aria-label={t('pos.picker.label')}
+        placeholder={t('pos.picker.placeholder')}
         leftSection={<IconSearch size={18} />}
         rightSection={loading ? <Loader size="xs" /> : null}
         value={search}
@@ -77,7 +80,12 @@ export const ProductPicker = ({
               <NavLink
                 key={product.id}
                 label={product.name}
-                description={productDetails(product, hideStock, showBrand)}
+                description={productDetails(
+                  product,
+                  hideStock,
+                  showBrand,
+                  t('pos.picker.inStock', { stock: product.stock }),
+                )}
                 rightSection={shownPrice !== undefined ? <Text size="sm">{formatMoney(shownPrice)}</Text> : null}
                 onClick={() => onPick(product)}
               />
@@ -87,7 +95,7 @@ export const ProductPicker = ({
       )}
       {nothingFound && (
         <Text size="sm" c="dimmed">
-          Нічого не знайдено
+          {t('pos.picker.nothingFound')}
         </Text>
       )}
     </Stack>

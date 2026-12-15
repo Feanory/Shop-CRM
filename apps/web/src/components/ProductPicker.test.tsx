@@ -13,7 +13,7 @@ describe('ProductPicker', () => {
     const onSearchChange = vi.fn();
     render(<ProductPicker search="" onSearchChange={onSearchChange} results={[]} onPick={vi.fn()} />);
 
-    await userEvent.type(screen.getByLabelText('Пошук товару'), 'м');
+    await userEvent.type(screen.getByLabelText('Find a product'), 'м');
 
     expect(onSearchChange).toHaveBeenCalledWith('м');
   });
@@ -22,7 +22,7 @@ describe('ProductPicker', () => {
     const onPick = vi.fn();
     render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={onPick} />);
 
-    expect(screen.getByText('S-1 · залишок 4')).toBeInTheDocument();
+    expect(screen.getByText('S-1 · in stock 4')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Мило'));
 
     expect(onPick).toHaveBeenCalledWith(soap);
@@ -32,32 +32,32 @@ describe('ProductPicker', () => {
     render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} hideStock />);
 
     expect(screen.getByText('S-1')).toBeInTheDocument();
-    expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/in stock/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/UAH/)).not.toBeInTheDocument();
   });
 
   it('says when nothing is found, but not while loading or with an empty search', () => {
     const { rerender } = render(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} onPick={vi.fn()} />);
-    expect(screen.getByText('Нічого не знайдено')).toBeInTheDocument();
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
 
     rerender(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} loading onPick={vi.fn()} />);
-    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing found')).not.toBeInTheDocument();
 
     rerender(<ProductPicker search="" onSearchChange={vi.fn()} results={[]} onPick={vi.fn()} />);
-    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing found')).not.toBeInTheDocument();
   });
 
   it('AC-11: shows the purchase price by default', () => {
     render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />);
 
-    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+    expect(screen.getByText(/30.00 UAH/)).toBeInTheDocument();
   });
 
   it('AC-11: showCost={false} hides the price but keeps the stock', () => {
     render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} showCost={false} />);
 
-    expect(screen.getByText('S-1 · залишок 4')).toBeInTheDocument();
-    expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+    expect(screen.getByText('S-1 · in stock 4')).toBeInTheDocument();
+    expect(screen.queryByText(/UAH/)).not.toBeInTheDocument();
   });
 
   it('AC-11: showCost={false} works with a product that has no purchasePrice', async () => {
@@ -74,7 +74,7 @@ describe('ProductPicker', () => {
       />,
     );
 
-    expect(screen.queryByText(/NaN|undefined|грн/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NaN|undefined|UAH/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('Мило'));
     expect(onPick).toHaveBeenCalledWith(sellerProduct);
   });
@@ -103,11 +103,11 @@ describe('ProductPicker', () => {
       );
 
       expect(screen.getByText('Мус для волосся Kallos')).toBeInTheDocument();
-      expect(screen.getByText('Kallos · KL-101 · залишок 4')).toBeInTheDocument();
-      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+      expect(screen.getByText('Kallos · KL-101 · in stock 4')).toBeInTheDocument();
+      expect(screen.getByText(/189.00 UAH/)).toBeInTheDocument();
     });
 
-    it('AC-4: a product without a brand shows "KL-101 · залишок 4" with no stray separator', () => {
+    it('AC-4: a product without a brand shows "KL-101 · in stock 4" with no stray separator', () => {
       const noBrand = makeProduct({ ...mousse, brand: null });
       render(
         <ProductPicker
@@ -120,7 +120,7 @@ describe('ProductPicker', () => {
         />,
       );
 
-      expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
+      expect(screen.getByText('KL-101 · in stock 4')).toBeInTheDocument();
     });
 
     it('AC-4: an empty brand is skipped as well', () => {
@@ -136,7 +136,7 @@ describe('ProductPicker', () => {
         />,
       );
 
-      expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
+      expect(screen.getByText('KL-101 · in stock 4')).toBeInTheDocument();
     });
 
     it('AC-4: never shows the purchase price with price="retail", even with showCost', () => {
@@ -153,7 +153,7 @@ describe('ProductPicker', () => {
       );
 
       expect(screen.queryByText(/77,00/)).not.toBeInTheDocument();
-      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+      expect(screen.getByText(/189.00 UAH/)).toBeInTheDocument();
     });
 
     it('AC-4: shows the retail price when showCost is false (seller)', () => {
@@ -169,7 +169,7 @@ describe('ProductPicker', () => {
         />,
       );
 
-      expect(screen.getByText(/189,00 грн/)).toBeInTheDocument();
+      expect(screen.getByText(/189.00 UAH/)).toBeInTheDocument();
     });
 
     it('hideStock hides both the stock and the retail price', () => {
@@ -185,8 +185,8 @@ describe('ProductPicker', () => {
         />,
       );
 
-      expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/грн/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/in stock/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/UAH/)).not.toBeInTheDocument();
     });
   });
 
@@ -201,18 +201,41 @@ describe('ProductPicker', () => {
     });
     render(<ProductPicker search="мус" onSearchChange={vi.fn()} results={[withBrand]} onPick={vi.fn()} />);
 
-    expect(screen.getByText('KL-101 · залишок 4')).toBeInTheDocument();
-    expect(screen.getByText(/77,00 грн/)).toBeInTheDocument();
+    expect(screen.getByText('KL-101 · in stock 4')).toBeInTheDocument();
+    expect(screen.getByText(/77.00 UAH/)).toBeInTheDocument();
     expect(screen.queryByText(/189,00/)).not.toBeInTheDocument();
   });
 
-  it('AC-10a: answered={false} hides "Нічого не знайдено" for the current text', () => {
+  it('AC-10a: answered={false} hides "Nothing found" for the current text', () => {
     const { rerender } = render(
       <ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} answered={false} onPick={vi.fn()} />,
     );
-    expect(screen.queryByText('Нічого не знайдено')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing found')).not.toBeInTheDocument();
 
     rerender(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} answered onPick={vi.fn()} />);
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
+  });
+
+  it('AC-3: shows the placeholder and the details in English', () => {
+    render(<ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />);
+
+    expect(screen.getByPlaceholderText('Or find by name or SKU')).toBeInTheDocument();
+    expect(screen.getByLabelText('Find a product')).toBeInTheDocument();
+    expect(screen.getByText('S-1 · in stock 4')).toBeInTheDocument();
+  });
+
+  it('AC-3: shows the texts and the price in Ukrainian', () => {
+    const { rerender } = render(
+      <ProductPicker search="мило" onSearchChange={vi.fn()} results={[soap]} onPick={vi.fn()} />,
+      { language: 'uk' },
+    );
+
+    expect(screen.getByLabelText('Пошук товару')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Або знайдіть за назвою чи артикулом')).toBeInTheDocument();
+    expect(screen.getByText('S-1 · залишок 4')).toBeInTheDocument();
+    expect(screen.getByText(/30,00 грн/)).toBeInTheDocument();
+
+    rerender(<ProductPicker search="xyz" onSearchChange={vi.fn()} results={[]} onPick={vi.fn()} />);
     expect(screen.getByText('Нічого не знайдено')).toBeInTheDocument();
   });
 });

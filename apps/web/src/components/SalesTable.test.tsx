@@ -39,8 +39,8 @@ describe('SalesTable', () => {
     expect(screen.getByText('Каса')).toBeInTheDocument();
     expect(screen.getByText('Імпорт')).toBeInTheDocument();
     expect(screen.getByText('Хорошоп')).toBeInTheDocument();
-    expect(screen.getByText('Готівка')).toBeInTheDocument();
-    expect(screen.getAllByText('Картка').length).toBeGreaterThan(0);
+    expect(screen.getByText('Cash')).toBeInTheDocument();
+    expect(screen.getAllByText('Card').length).toBeGreaterThan(0);
   });
 
   it('AC-1: shows a return badge only for partially and fully returned sales', () => {

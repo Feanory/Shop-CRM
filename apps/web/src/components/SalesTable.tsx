@@ -1,5 +1,6 @@
 import type { SaleListItem } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
+import { useLanguage } from '../hooks/useLanguage';
 import { formatDateTime } from '../utils/date';
 import { formatMoney } from '../utils/money';
 import { paymentMethodLabel } from '../utils/paymentMethod';
@@ -13,6 +14,8 @@ interface SalesTableProps {
 
 /** Sales of one day. Click a row to open the sale. */
 export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
+  const { language } = useLanguage();
+
   if (sales.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
@@ -43,7 +46,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
               <Table.Td ta="right" fw={500} style={{ whiteSpace: 'nowrap' }}>
                 {formatMoney(sale.total)}
               </Table.Td>
-              <Table.Td>{paymentMethodLabel(sale.paymentMethod)}</Table.Td>
+              <Table.Td>{paymentMethodLabel(sale.paymentMethod, language)}</Table.Td>
               <Table.Td>{saleSourceLabel(sale.source)}</Table.Td>
               <Table.Td>{sale.sellerName ? sale.sellerName : '—'}</Table.Td>
               <Table.Td>

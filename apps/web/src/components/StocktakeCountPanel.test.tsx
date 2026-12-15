@@ -38,7 +38,7 @@ describe('StocktakeCountPanel', () => {
   it('passes scans on', async () => {
     const props = renderPanel();
 
-    await userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), '482{Enter}');
+    await userEvent.type(screen.getByPlaceholderText(/Scan a barcode/), '482{Enter}');
 
     expect(props.onScan).toHaveBeenCalledWith('482');
   });
@@ -61,7 +61,7 @@ describe('StocktakeCountPanel', () => {
   it('picks a product by name without showing its stock', async () => {
     const props = renderPanel({ search: 'мило', searchResults: [soapProduct] });
 
-    expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/in stock/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByText('S-1'));
 
     expect(props.onPick).toHaveBeenCalledWith(soapProduct);

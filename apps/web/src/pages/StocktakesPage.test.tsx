@@ -70,7 +70,7 @@ beforeEach(() => {
   vi.mocked(notifySuccess).mockReset();
 });
 
-const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
+const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Scan a barcode/), `${barcode}{Enter}`);
 
 const startWholeStore = async () => {
   render(<StocktakesPage />);

@@ -64,7 +64,7 @@ beforeEach(() => {
   vi.mocked(recognizeInvoice).mockReset();
 });
 
-const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), `${barcode}{Enter}`);
+const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/Scan a barcode/), `${barcode}{Enter}`);
 
 const confirm = async (questionText: RegExp | string, buttonName: string) => {
   const question = await screen.findByText(questionText);
@@ -111,8 +111,8 @@ describe('ReceiptsPage', () => {
     await screen.findByText('Аромат ТОВ');
     await userEvent.click(screen.getByRole('button', { name: 'Нова накладна' }));
 
-    await userEvent.type(screen.getByLabelText('Пошук товару'), 'мило');
-    await userEvent.click(await screen.findByText(/залишок 10/));
+    await userEvent.type(screen.getByLabelText('Find a product'), 'мило');
+    await userEvent.click(await screen.findByText(/in stock 10/));
 
     expect(vi.mocked(getProducts).mock.lastCall?.[0]).toEqual({ q: 'мило', pageSize: 8 });
     expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('1');
@@ -513,18 +513,18 @@ describe('ReceiptsPage invoice recognition', () => {
       await userEvent.type(rowSearch('C3'), 'мило');
 
       expect(await screen.findByRole('option', { name: 'Мило' })).toBeInTheDocument();
-      expect(screen.getByLabelText('Пошук товару')).toHaveValue('');
+      expect(screen.getByLabelText('Find a product')).toHaveValue('');
       expect(rowSearch('C3')).toHaveValue('мило');
       expect(rowSearch('D4')).toHaveValue('');
       expect(screen.getAllByRole('option', { name: 'Мило' })).toHaveLength(1);
-      expect(screen.queryByText(/залишок/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/in stock/)).not.toBeInTheDocument();
       expect(vi.mocked(getProducts).mock.lastCall?.[0]).toEqual({ q: 'мило', pageSize: 30 });
     });
 
     it('typing in the main search does not fill any row search', async () => {
       await recognizeWith(makeResponse([notFoundLine]));
 
-      await userEvent.type(screen.getByLabelText('Пошук товару'), 'мило');
+      await userEvent.type(screen.getByLabelText('Find a product'), 'мило');
 
       expect(rowSearch('C3')).toHaveValue('');
     });
@@ -539,7 +539,7 @@ describe('ReceiptsPage invoice recognition', () => {
       expect(quantity).toHaveValue('7');
       expect(screen.queryByText(/Item No D4/)).not.toBeInTheDocument();
       expect(screen.getByText(/Item No C3/)).toBeInTheDocument();
-      expect(screen.getByLabelText('Пошук товару')).toHaveValue('');
+      expect(screen.getByLabelText('Find a product')).toHaveValue('');
     });
   });
 
@@ -637,7 +637,7 @@ describe('ReceiptsPage invoice recognition', () => {
     it('is hidden after a product is added', async () => {
       await recognizeWith(makeResponse([memoryLine]));
 
-      await userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), '4820000000001{Enter}');
+      await userEvent.type(screen.getByPlaceholderText(/Scan a barcode/), '4820000000001{Enter}');
 
       await vi.waitFor(() => expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('4'));
       expect(screen.queryByText(/Різниця з накладною/)).not.toBeInTheDocument();

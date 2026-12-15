@@ -1,6 +1,7 @@
 import { TextInput } from '@mantine/core';
 import { IconBarcode } from '@tabler/icons-react';
 import { useState, type Ref, type SubmitEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface BarcodeFormProps {
   onScan: (barcode: string) => void;
@@ -13,6 +14,7 @@ interface BarcodeFormProps {
  * it types the code into the focused input and presses Enter.
  */
 export const BarcodeForm = ({ onScan, ref }: BarcodeFormProps) => {
+  const { t } = useTranslation();
   const [barcode, setBarcode] = useState('');
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -31,7 +33,7 @@ export const BarcodeForm = ({ onScan, ref }: BarcodeFormProps) => {
         autoFocus
         size="lg"
         leftSection={<IconBarcode />}
-        placeholder="Скануйте штрихкод або введіть вручну"
+        placeholder={t('pos.scanPlaceholder')}
         value={barcode}
         onChange={(event) => setBarcode(event.currentTarget.value)}
       />

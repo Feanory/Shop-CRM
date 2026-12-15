@@ -111,7 +111,7 @@ describe('ReceiptEditor', () => {
     const onScan = vi.fn();
     render(<Harness onScan={onScan} />);
 
-    await userEvent.type(screen.getByPlaceholderText(/Скануйте штрихкод/), '4820000000001{Enter}');
+    await userEvent.type(screen.getByPlaceholderText(/Scan a barcode/), '4820000000001{Enter}');
 
     expect(onScan).toHaveBeenCalledWith('4820000000001');
   });
@@ -119,11 +119,11 @@ describe('ReceiptEditor', () => {
   it('adds a found product as a line and clears the search', async () => {
     render(<Harness searchResults={[soap]} />);
 
-    await userEvent.type(screen.getByLabelText('Пошук товару'), 'мило');
-    await userEvent.click(screen.getByText(/залишок 10/));
+    await userEvent.type(screen.getByLabelText('Find a product'), 'мило');
+    await userEvent.click(screen.getByText(/in stock 10/));
 
     expect(screen.getByLabelText('Кількість: Мило')).toHaveValue('1');
-    expect(screen.getByLabelText('Пошук товару')).toHaveValue('');
+    expect(screen.getByLabelText('Find a product')).toHaveValue('');
     expect(screen.getByText('Позицій: 1')).toBeInTheDocument();
     expect(screen.getByText(/Разом: 30,00/)).toBeInTheDocument();
   });
@@ -154,7 +154,7 @@ describe('ReceiptEditor', () => {
     render(<Harness initial={withSoap} readOnly />);
 
     expect(screen.getByLabelText('Номер накладної постачальника')).toBeDisabled();
-    expect(screen.queryByPlaceholderText(/Скануйте штрихкод/)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Scan a barcode/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Новий товар' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Кількість: Мило')).not.toBeInTheDocument();
   });
@@ -235,7 +235,7 @@ describe('ReceiptEditor', () => {
       />,
     );
 
-    const main = screen.getByLabelText('Пошук товару');
+    const main = screen.getByLabelText('Find a product');
     expect(main).toHaveValue('');
     const row = screen.getByText(/Item No 028004921/).closest('tr') as HTMLElement;
     const rowInput = within(row).getByRole('combobox');

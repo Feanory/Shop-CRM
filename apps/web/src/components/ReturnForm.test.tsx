@@ -78,13 +78,13 @@ describe('ReturnForm', () => {
   it('AC-9: shows the payment method as plain text', () => {
     render(<ReturnForm sale={makeSale({ paymentMethod: 'CARD' })} onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('Спосіб повернення: Картка')).toBeInTheDocument();
+    expect(screen.getByText('Спосіб повернення: Card')).toBeInTheDocument();
   });
 
   it('AC-9: shows cash for a cash sale', () => {
     render(<ReturnForm sale={makeSale({ paymentMethod: 'CASH' })} onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('Спосіб повернення: Готівка')).toBeInTheDocument();
+    expect(screen.getByText('Спосіб повернення: Cash')).toBeInTheDocument();
   });
 
   it('AC-10: a field does not accept more than the remaining quantity', async () => {
