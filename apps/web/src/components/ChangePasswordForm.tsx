@@ -1,7 +1,8 @@
 import { Button, PasswordInput, Stack } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useState } from 'react';
-import { userFormRules } from '../utils/userForm';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '../i18n';
 
 type ChangePasswordValues = { currentPassword: string; newPassword: string };
 
@@ -11,14 +12,20 @@ type ChangePasswordFormProps = {
 
 /** Current password, new password and its repeat. */
 export const ChangePasswordForm = ({ onSubmit }: ChangePasswordFormProps) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const form = useForm({
     initialValues: { currentPassword: '', newPassword: '', repeat: '' },
     validate: {
-      newPassword: (value) => userFormRules.password(value),
+      newPassword: (value) => {
+        if (value.length < 8) {
+          return i18n.t('changePassword.tooShort');
+        }
+        return null;
+      },
       repeat: (value, values) => {
         if (value !== values.newPassword) {
-          return 'Паролі не збігаються';
+          return i18n.t('changePassword.mismatch');
         }
         return null;
       },
@@ -41,20 +48,24 @@ export const ChangePasswordForm = ({ onSubmit }: ChangePasswordFormProps) => {
     <form onSubmit={handleSubmit}>
       <Stack>
         <PasswordInput
-          label="Поточний пароль"
+          label={t('changePassword.current')}
           autoComplete="current-password"
           {...form.getInputProps('currentPassword')}
         />
         <PasswordInput
-          label="Новий пароль"
-          description="щонайменше 8 символів"
+          label={t('changePassword.new')}
+          description={t('changePassword.hint')}
           autoComplete="new-password"
           {...form.getInputProps('newPassword')}
           aria-invalid={Boolean(form.errors.newPassword)}
         />
-        <PasswordInput label="Повторіть новий пароль" autoComplete="new-password" {...form.getInputProps('repeat')} />
+        <PasswordInput
+          label={t('changePassword.repeat')}
+          autoComplete="new-password"
+          {...form.getInputProps('repeat')}
+        />
         <Button type="submit" loading={loading}>
-          Зберегти
+          {t('common.save')}
         </Button>
       </Stack>
     </form>

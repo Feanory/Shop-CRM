@@ -1,7 +1,10 @@
-import { Alert, Center, Paper, Stack, Title } from '@mantine/core';
+import { Alert, Box, Center, Group, Paper, Stack, Title } from '@mantine/core';
 import type { CurrentUser } from '@crm/shared';
+import { useTranslation } from 'react-i18next';
 import { login } from '../api/auth';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 import { LoginForm } from '../components/LoginForm';
+import { useLanguage } from '../hooks/useLanguage';
 import { notifyError } from '../utils/notify';
 
 type LoginPageProps = {
@@ -11,6 +14,9 @@ type LoginPageProps = {
 
 /** Login screen; shows an alert when the session has expired. */
 export const LoginPage = ({ onLoggedIn, expired }: LoginPageProps) => {
+  const { t } = useTranslation();
+  const { language, changeLanguage } = useLanguage();
+
   const handleSubmit = async (values: { login: string; password: string }) => {
     try {
       const user = await login(values);
@@ -24,15 +30,20 @@ export const LoginPage = ({ onLoggedIn, expired }: LoginPageProps) => {
 
   return (
     <Center mih="100vh" p="md">
-      <Paper withBorder shadow="sm" p="xl" w={{ base: '100%', sm: 380 }}>
-        <Stack>
-          <Title order={3} ta="center">
-            Магазин косметики
-          </Title>
-          {expired && <Alert color="yellow">Сесія закінчилась, увійдіть знову</Alert>}
-          <LoginForm onSubmit={handleSubmit} />
-        </Stack>
-      </Paper>
+      <Box w={{ base: '100%', sm: 380 }}>
+        <Group justify="flex-end" mb="xs">
+          <LanguageSwitch value={language} onChange={changeLanguage} />
+        </Group>
+        <Paper withBorder shadow="sm" p="xl">
+          <Stack>
+            <Title order={3} ta="center">
+              {t('app.title')}
+            </Title>
+            {expired && <Alert color="yellow">{t('login.expired')}</Alert>}
+            <LoginForm onSubmit={handleSubmit} />
+          </Stack>
+        </Paper>
+      </Box>
     </Center>
   );
 };

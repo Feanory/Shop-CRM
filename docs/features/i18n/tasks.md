@@ -53,7 +53,7 @@ Context:
 Checklist: `errors` section typed `Record<ApiErrorCode, string>` so a missing code fails typecheck.
 Definition of done: request/errorMessage tests for AC-13 body, AC-14 params, AC-15 two items, mixed coded/uncoded items, AC-16 array, AC-17, AC-18 (fetch throws; 502 HTML), each in `en` and `uk`.
 
-### [ ] T-05 Web: language switch, login page and shell
+### [x] T-05 Web: language switch, login page and shell
 Depends on: T-03, T-04 · Closes: AC-1, AC-2, AC-3, AC-4, AC-5
 Files: apps/web/src/components/LanguageSwitch.tsx (new), apps/web/src/pages/LoginPage.tsx, apps/web/src/components/LoginForm.tsx, apps/web/src/App.tsx, apps/web/src/components/UserMenu.tsx, apps/web/src/components/ErrorFallback.tsx, apps/web/src/components/ChangePasswordForm.tsx (+ tests)
 Context:
