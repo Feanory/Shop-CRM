@@ -53,7 +53,6 @@ export const uk = {
   confirm: {
     confirm: 'Підтвердити',
     cancel: 'Скасувати',
-    currency: 'грн',
   },
   notify: {
     success: 'Готово',
@@ -578,6 +577,7 @@ export const uk = {
     deadEmpty: 'Усе продається — неліквіду немає',
     date: 'Дата',
     receipt: 'Чек',
+    receiptNumber: '№{{id}}',
     product: 'Товар',
     qty: 'К-сть',
     price: 'Ціна',

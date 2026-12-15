@@ -119,7 +119,7 @@ describe('ProductForm', () => {
     ]) {
       expect(screen.getAllByLabelText(new RegExp(`^${label}`)).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText('Below this the product is in the “Running low” report')).toBeInTheDocument();
+    expect(screen.getByText('Below this the product is in the “Running out” report')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add product' })).toBeInTheDocument();
   });
 

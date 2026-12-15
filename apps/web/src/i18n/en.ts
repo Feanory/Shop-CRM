@@ -52,7 +52,6 @@ export const en = {
   confirm: {
     confirm: 'Confirm',
     cancel: 'Cancel',
-    currency: 'UAH',
   },
   notify: {
     success: 'Done',
@@ -215,7 +214,7 @@ export const en = {
       brand: 'Brand',
       category: 'Category',
       minStock: 'Min. stock',
-      minStockHint: 'Below this the product is in the “Running low” report',
+      minStockHint: 'Below this the product is in the “Running out” report',
       purchasePrice: 'Purchase price, UAH',
       retailPrice: 'Retail price, UAH',
       scentNotes: 'Scent notes',
@@ -575,6 +574,7 @@ export const en = {
     deadEmpty: 'Everything sells: no dead stock',
     date: 'Date',
     receipt: 'Receipt',
+    receiptNumber: '#{{id}}',
     product: 'Product',
     qty: 'Qty',
     price: 'Price',

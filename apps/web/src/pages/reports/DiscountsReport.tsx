@@ -25,7 +25,7 @@ const discountColumns = (t: TFunction, format: Format): ReportColumn<DiscountedL
     render: (line) => format.formatDateTime(line.sale.createdAt),
     total: () => t('reports.total'),
   },
-  { label: t('reports.receipt'), render: (line) => `№${line.sale.id}` },
+  { label: t('reports.receipt'), render: (line) => t('reports.receiptNumber', { id: line.sale.id }) },
   {
     label: t('reports.product'),
     render: (line) => (

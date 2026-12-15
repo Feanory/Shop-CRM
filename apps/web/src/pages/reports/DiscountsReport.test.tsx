@@ -46,7 +46,8 @@ describe('DiscountsReport', () => {
     render(<DiscountsReport />);
 
     const row = (await screen.findByText('Крем BBW')).closest('tr')!;
-    expect(row).toHaveTextContent('№412');
+    expect(within(row).getByRole('cell', { name: '#412' })).toBeInTheDocument();
+    expect(row).not.toHaveTextContent('№');
     expect(row).toHaveTextContent('07599');
     expect(row).toHaveTextContent('−90.00 UAH (10.0%)');
     expect(row).toHaveTextContent('810.00 UAH');
@@ -107,6 +108,7 @@ describe('DiscountsReport', () => {
     render(<DiscountsReport />, { language: 'uk' });
 
     const row = (await screen.findByText('Крем BBW')).closest('tr')!;
+    expect(within(row).getByRole('cell', { name: '№412' })).toBeInTheDocument();
     expect(row).toHaveTextContent(/−90,00 грн \(10,0 %\)/);
     expect(row).toHaveTextContent(/810,00 грн/);
     expect(row).toHaveTextContent(/27\.11\.26/);

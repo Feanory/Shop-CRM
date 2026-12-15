@@ -215,7 +215,7 @@ Files: apps/api/src/receipts/invoice-recognition/{recognition-note.ts,recognitio
 Context: [contracts.md] "`recognition-note.ts` is deleted"; the web builds the note since T-11.
 Definition of done: the API guard is green without the extra entry; nothing imports the file.
 
-### [ ] T-28 Dictionary fixes (review 1.2, 1.3, 1.5)
+### [x] T-28 Dictionary fixes (review 1.2, 1.3, 1.5)
 Depends on: T-26 · Closes: —
 Files: apps/web/src/i18n/{en.ts,uk.ts}, apps/web/src/pages/reports/DiscountsReport.tsx (+ tests), apps/web/src/components/ProductForm.test.tsx
 Context: the "Min. stock" hint names the report “Running out”, as its heading does; the sale number in the discounts report comes from the dictionary (en `#5`, uk `№5`); the unused `confirm.currency` key is removed.
