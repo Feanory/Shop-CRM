@@ -1,99 +1,99 @@
-# Контракти: Пошук товару на касі і продаж у мінус
+# Contracts: Product search at the till and selling below zero
 
-Рішення про від'ємний залишок — у [ADR 0004](../../adr/0004-negative-stock.md). Повідомлення про помилки, які бачить користувач, сервер віддає українською (їх показує `notifyError`).
+The decision about negative stock is in [ADR 0004](../../adr/0004-negative-stock.md). The server returns the error messages that a user sees in Ukrainian (`notifyError` shows them); they are quoted here in English.
 
-## Схема БД (Prisma)
-Змін немає, міграції немає. `Product.stock` — `Int` без check-обмеження, тож від'ємні значення база вже допускає. Наявні рядки не змінюються.
+## DB schema (Prisma)
+No changes, no migration. `Product.stock` is an `Int` without a check constraint, so the database already allows negative values. Existing rows do not change.
 
 ## API
 
-### `GET /api/products?q=…&pageSize=8` — без змін (AC-2…AC-7, AC-27)
-Наявний маршрут, доступний продавцю і власнику. Пошук: регістронезалежний підрядок у `name`, `brand`, `sku`; точний збіг `barcode` і ноти аромату; лише `isActive = true` (за замовчуванням `status=active`); сортування за назвою, потім `id`. Для продавця `CostRedactionInterceptor` прибирає `purchasePrice`. Каса не передає `sort`, тож обмеження `SellerForbids` її не стосується.
+### `GET /api/products?q=…&pageSize=8` — unchanged (AC-2…AC-7, AC-27)
+An existing route, open to sellers and the owner. Search: a case-insensitive substring in `name`, `brand`, `sku`; an exact match of `barcode` and a scent note; only `isActive = true` (by default `status=active`); sorted by name, then `id`. For a seller `CostRedactionInterceptor` removes `purchasePrice`. The till does not send `sort`, so the `SellerForbids` restriction does not concern it.
 
-Відповідь `200` (без змін):
+Response `200` (unchanged):
 ```json
 { "items": [{ "id": 12, "sku": "KL-101", "barcode": "4820000000028", "name": "Мус для волосся Kallos", "brand": "Kallos", "retailPrice": "189.00", "stock": 4, "isActive": true }], "total": 1, "page": 1, "pageSize": 8 }
 ```
 
-### `GET /api/products/barcode/:code` — без змін (AC-24, AC-27)
-Як і раніше, повертає і архівний товар (з `"isActive": false`): на нього покладається прихід. Перевірку «товар в архіві» для каси робить веб (див. UX-flow).
+### `GET /api/products/barcode/:code` — unchanged (AC-24, AC-27)
+As before, it also returns an archived product (with `"isActive": false`): receipts rely on it. The web does the "product is archived" check for the till (see the UX flow).
 
-### `POST /api/sales` — змінюється (AC-11, AC-13…AC-16, AC-25, AC-23)
-Запит і успішна відповідь `201` не змінюються.
+### `POST /api/sales` — changes (AC-11, AC-13…AC-16, AC-25, AC-23)
+The request and the successful `201` response do not change.
 
-Зміни поведінки:
-1. **Немає перевірки залишку.** Прибрати:
-   - `sale-totals.ts` `calculateSaleTotals`: гілку `product.stock < line.quantity` → `400 Not enough stock…`; поле `stock` більше не потрібне в `PricedProduct`.
-   - `sales.service.ts` `saveSale`: умову `stock: { gte: item.quantity }` в `updateMany`.
-   Залишок зменшується атомарно: `UPDATE … SET stock = stock - q`. Два одночасні продажі не губляться (AC-15).
-2. **Архівний товар відхиляється.**
-   - `calculateSaleTotals`: якщо `product.isActive === false` → `400 Товар «<name>» в архіві`. `PricedProduct` отримує `isActive: boolean`.
-   - `saveSale`: `updateMany({ where: { id, isActive: true }, data: { stock: { decrement: q } } })`; `count === 0` (товар заархівували між читанням і записом) → `400 Товар «<name>» в архіві`. Уся транзакція відкочується: чека, рухів і зміни залишків немає.
-   - Порядок перевірок: невідомий товар (`404`, як і зараз, AC-23) → архівний (`400`) → знижки (як і зараз).
+Behaviour changes:
+1. **No stock check.** Remove:
+   - `sale-totals.ts` `calculateSaleTotals`: the branch `product.stock < line.quantity` → `400 Not enough stock…`; the `stock` field is no longer needed in `PricedProduct`.
+   - `sales.service.ts` `saveSale`: the condition `stock: { gte: item.quantity }` in `updateMany`.
+   The stock decreases atomically: `UPDATE … SET stock = stock - q`. Two simultaneous sales are not lost (AC-15).
+2. **An archived product is rejected.**
+   - `calculateSaleTotals`: if `product.isActive === false` → `400 Product "<name>" is archived`. `PricedProduct` gets `isActive: boolean`.
+   - `saveSale`: `updateMany({ where: { id, isActive: true }, data: { stock: { decrement: q } } })`; `count === 0` (the product was archived between the read and the write) → `400 Product "<name>" is archived`. The whole transaction rolls back: no sale, no movements, no stock changes.
+   - Order of checks: unknown product (`404`, as now, AC-23) → archived (`400`) → discounts (as now).
 
-Помилки (нові або змінені):
-- `400` — `Товар «Мус Old» в архіві` (AC-25).
-- ~~`400 Not enough stock for "…": N left`~~ і ~~`400 Stock changed for product N, retry`~~ — більше не повертаються.
-- Решта помилок без змін (`404 Product N not found`, помилки знижок, `401`/`403`).
+Errors (new or changed):
+- `400` — `Product "Мус Old" is archived` (AC-25).
+- ~~`400 Not enough stock for "…": N left`~~ and ~~`400 Stock changed for product N, retry`~~ — no longer returned.
+- The other errors are unchanged (`404 Product N not found`, discount errors, `401`/`403`).
 
-### Проведення ревізії `POST /api/stocktakes/:id/post` — змінюється (AC-20, AC-26)
-`stocktake-math.ts` `adjustment(counted, expected, currentStock)` повертає просто `counted − expected`, без обрізання до `−currentStock`. Параметр `currentStock` прибирається. Залишок після проведення = поточний залишок + різниця, може бути від'ємним. Вартість нестачі/надлишку (`costTotals`) рахується від тієї самої різниці, як і зараз. Запити й відповіді не змінюються.
+### Posting a stocktake `POST /api/stocktakes/:id/post` — changes (AC-20, AC-26)
+`stocktake-math.ts` `adjustment(counted, expected, currentStock)` returns simply `counted − expected`, without cutting off at `−currentStock`. The `currentStock` parameter is removed. The stock after posting = the current stock + the difference, and it can be negative. The cost of the shortage/surplus (`costTotals`) is calculated from the same difference, as now. Requests and responses do not change.
 
-### Без змін, але закріплюється тестами
-- `POST /api/products/:id/write-off` — `400 Not enough stock: N left`, коли кількість більша за залишок; веб-форма показує «На складі лише N» (AC-22).
-- Проведення приходу: `averageCost` при `stockBefore ≤ 0` бере ціну поставки (AC-19).
-- Повернення: `increment` залишку, рух `RETURN` (AC-21).
-- Звіти: `low-stock` (`stock <= minStock`) включає від'ємні; `stock-value` (`stock > 0`) їх не враховує; фільтри «Немає» (`stock <= 0`) і «Мало» (`stock > 0 AND stock <= minStock`) (AC-17, AC-18).
+### Unchanged, but fixed with tests
+- `POST /api/products/:id/write-off` — `400 Not enough stock: N left` when the quantity is larger than the stock; the web form shows "Only N in stock" (AC-22).
+- Posting a receipt: `averageCost` with `stockBefore ≤ 0` takes the delivery price (AC-19).
+- Return: `increment` of the stock, a `RETURN` movement (AC-21).
+- Reports: `low-stock` (`stock <= minStock`) includes negative ones; `stock-value` (`stock > 0`) does not count them; the filters "Out of stock" (`stock <= 0`) and "Low" (`stock > 0 AND stock <= minStock`) (AC-17, AC-18).
 
-## Спільні типи (`packages/shared`)
-Змін немає: `Product` уже має `brand: string | null`, `retailPrice: string`, `stock: number`, `isActive: boolean`.
+## Shared types (`packages/shared`)
+No changes: `Product` already has `brand: string | null`, `retailPrice: string`, `stock: number`, `isActive: boolean`.
 
-## Веб (контракти компонентів)
+## Web (component contracts)
 
-### `ProductPicker` — нові необов'язкові пропси (AC-4, AC-27)
+### `ProductPicker` — new optional props (AC-4, AC-27)
 ```ts
 /** What price to show on the right: purchase price (receipts, default) or retail price (till). */
 price?: 'cost' | 'retail';
-/** Show the brand before the SKU: "Kallos · KL-101 · залишок 4". */
+/** Show the brand before the SKU: "Kallos · KL-101 · in stock 4". */
 showBrand?: boolean;
 /** False while the results do not answer the current text (typing, loading, failed request). Default true. */
 answered?: boolean;
 ```
-- Значення за замовчуванням (`price: 'cost'`, `showBrand: false`) дають рівно нинішній вигляд — приходи й ревізії не змінюються (AC-27).
-- `price: 'retail'` показує `formatMoney(retailPrice)` і ніколи `purchasePrice`, незалежно від `showCost`; `hideStock` і далі ховає і залишок, і ціну.
-- Бренд `null` або порожній → частина з брендом пропускається разом із « · » (AC-4).
-- «Нічого не знайдено» показується, лише коли `answered` (за замовчуванням `true`, тож приходи й ревізії поводяться як і зараз), текст непорожній, `loading` false і `results` порожні (AC-10, AC-10a).
+- The default values (`price: 'cost'`, `showBrand: false`) give exactly the current look — receipts and stocktakes do not change (AC-27).
+- `price: 'retail'` shows `formatMoney(retailPrice)` and never `purchasePrice`, regardless of `showCost`; `hideStock` still hides both the stock and the price.
+- The brand is `null` or empty → the brand part is skipped together with " · " (AC-4).
+- "Nothing found" is shown only when `answered` (`true` by default, so receipts and stocktakes behave as now), the text is not empty, `loading` is false and `results` is empty (AC-10, AC-10a).
 
-### `CartTable` — позначка нестачі (AC-11, AC-12, AC-12a)
-У колонці «Товар» під назвою: `Badge color="yellow"` з текстом `на складі ${line.product.stock}`, коли `line.quantity > line.product.stock`. `product` — знімок на момент першого додавання (як і зараз у `addToCart`). Новий чистий хелпер `isShort(line)` у `utils/cart.ts`. Текст порожнього кошика: «Кошик порожній. Відскануйте або знайдіть товар.»
+### `CartTable` — shortage badge (AC-11, AC-12, AC-12a)
+In the "Product" column below the name: `Badge color="yellow"` with the text `in stock ${line.product.stock}` when `line.quantity > line.product.stock`. `product` is a snapshot from the first time it was added (as now in `addToCart`). A new pure helper `isShort(line)` in `utils/cart.ts`. The empty cart text: "The cart is empty. Scan or find a product."
 
 ### `PosPage` (AC-1, AC-8…AC-10a, AC-24)
-Описано в [ux-flow.md](ux-flow.md).
+Described in [ux-flow.md](ux-flow.md).
 
-## Шлях у продакшн
-Нових клієнтів, маршрутів і змінних оточення немає. Браузер ходить, як і раніше: Funnel → nginx basic auth → `/api` з cookie сесії. MCP і CI не зачіпаються.
+## Production path
+No new clients, routes or environment variables. The browser goes the same way as before: Funnel → nginx basic auth → `/api` with the session cookie. MCP and CI are not affected.
 
-## Змінні оточення
-Немає нових.
+## Environment variables
+No new ones.
 
-## Покриття AC
-| AC | Контракт |
+## AC coverage
+| AC | Contract |
 |---|---|
 | AC-1, AC-8, AC-9, AC-10, AC-10a | PosPage + ux-flow |
-| AC-2, AC-3, AC-5, AC-6, AC-7 | `GET /products` (без змін) + PosPage (debounce 300 мс, 8 результатів, порожній текст без запиту) |
+| AC-2, AC-3, AC-5, AC-6, AC-7 | `GET /products` (unchanged) + PosPage (300 ms debounce, 8 results, no request for empty text) |
 | AC-4 | `ProductPicker` `price: 'retail'`, `showBrand` |
-| AC-10, AC-10a | `ProductPicker` `answered` + відповідь пошуку з `query` (ux-flow) |
+| AC-10, AC-10a | `ProductPicker` `answered` + the search response with `query` (ux-flow) |
 | AC-11, AC-12, AC-12a | `CartTable` + `isShort` |
-| AC-13, AC-14, AC-15, AC-16 | `POST /sales` без перевірки залишку |
-| AC-17, AC-18 | звіти й фільтри без змін |
-| AC-19 | `averageCost` без змін |
-| AC-20, AC-26 | `adjustment()` без обрізання |
-| AC-21 | повернення без змін |
-| AC-22 | списання без змін |
-| AC-23 | `POST /sales` `404` без змін |
-| AC-24 | PosPage: перевірка `isActive` після сканування |
-| AC-25 | `POST /sales` `400 Товар «…» в архіві` |
-| AC-27 | `ProductPicker` за замовчуванням без змін; `GET /products/barcode/:code` без змін |
+| AC-13, AC-14, AC-15, AC-16 | `POST /sales` without the stock check |
+| AC-17, AC-18 | reports and filters unchanged |
+| AC-19 | `averageCost` unchanged |
+| AC-20, AC-26 | `adjustment()` without the cut-off |
+| AC-21 | returns unchanged |
+| AC-22 | write-off unchanged |
+| AC-23 | `POST /sales` `404` unchanged |
+| AC-24 | PosPage: `isActive` check after a scan |
+| AC-25 | `POST /sales` `400 Product "…" is archived` |
+| AC-27 | `ProductPicker` unchanged by default; `GET /products/barcode/:code` unchanged |
 
 ## Handoff
-Ендпоінтів змінено: 2 (`POST /api/sales`, проведення ревізії); нових немає. Міграції немає. ADR 0004. Далі: /tasks pos-name-search.
+Endpoints changed: 2 (`POST /api/sales`, posting a stocktake); no new ones. No migration. ADR 0004. Next: /tasks pos-name-search.

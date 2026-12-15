@@ -1,9 +1,9 @@
-# Контракти: Розпізнавання накладних постачальника
+# Contracts: Supplier invoice recognition
 
-Чому Gemini, чому файли йдуть у запиті, а не через Files API, і де межа «AI пропонує — людина підтверджує» — у [ADR 0007](../../adr/0007-invoice-recognition.md).
+Why Gemini, why the files go in the request and not through the Files API, and where the boundary "AI suggests — a person confirms" is — in [ADR 0007](../../adr/0007-invoice-recognition.md).
 
-## Схема БД (Prisma)
-Нова міграція `invoice_recognition` створює дві порожні таблиці. Наявні рядки не змінюються.
+## DB schema (Prisma)
+A new migration `invoice_recognition` creates two empty tables. Existing rows do not change.
 
 ```prisma
 /// "Item No 028004921 at this supplier is this product" (AC-20, AC-28).
@@ -29,16 +29,16 @@ model ProductTypeTranslation {
   updatedAt DateTime @updatedAt
 }
 ```
-`Supplier` і `Product` отримують зворотні зв'язки `itemMatches SupplierItemMatch[]`. Нових полів у `Receipt` немає: номер замовлення йде в наявний `invoiceNumber`, курс і доставка — у `note` (AC-10).
+`Supplier` and `Product` get the back relations `itemMatches SupplierItemMatch[]`. There are no new fields in `Receipt`: the order number goes into the existing `invoiceNumber`, the rate and the delivery into `note` (AC-10).
 
 ## API
 
 ### `POST /api/receipts/recognize` (AC-2…AC-5, AC-7…AC-17, AC-19…AC-24, AC-30, AC-31, AC-33…AC-35)
-Метод `recognize` у наявному `ReceiptsController` (клас уже має `@Roles('OWNER')`; `POST /receipts/recognize` не перетинається з `POST /receipts` і `POST /receipts/:id/post`), плюс `@NoMcp()` для ясності: MCP-токен і так отримує `403` на будь-який не-GET, продавець — через `@Roles` (AC-2). Логіка — в окремому `InvoiceRecognitionService`. Нічого не пише в БД (AC-35).
+The method `recognize` in the existing `ReceiptsController` (the class already has `@Roles('OWNER')`; `POST /receipts/recognize` does not clash with `POST /receipts` and `POST /receipts/:id/post`), plus `@NoMcp()` for clarity: the MCP token gets `403` for any non-GET anyway, a seller — through `@Roles` (AC-2). The logic is in a separate `InvoiceRecognitionService`. It writes nothing to the DB (AC-35).
 
-Тіло — JSON, файли в base64. Для цього маршруту в `main.ts` монтується окремий парсер `json({ limit: '14mb' })` (10 МБ файлів у base64 — близько 13,4 МБ); глобальний ліміт 100 КБ не змінюється. Одразу після парсера на тому самому шляху монтується обробник помилок express (`recognizeBodyErrors`): помилка body-parser `entity.too.large` → `413` `{ "statusCode": 413, "message": "Можна до 10 зображень або один PDF, разом до 10 МБ" }`; невалідний JSON → `400` `{ "message": "Не вдалося прочитати запит" }`. Інші помилки передаються далі.
+The body is JSON, the files are base64. For this route a separate parser `json({ limit: '14mb' })` is mounted in `main.ts` (10 MB of files in base64 is about 13.4 MB); the global limit of 100 KB does not change. Right after the parser an express error handler (`recognizeBodyErrors`) is mounted on the same path: the body-parser error `entity.too.large` → `413` `{ "statusCode": 413, "message": "Up to 10 images or one PDF, 10 MB in total" }`; invalid JSON → `400` `{ "message": "Could not read the request" }`. Other errors are passed on.
 
-Запит:
+Request:
 ```json
 {
   "supplierId": 3,
@@ -50,20 +50,20 @@ model ProductTypeTranslation {
   ]
 }
 ```
-Перевірка (DTO + сервіс), усі помилки `400` з текстом для власника (AC-4, AC-5):
+Validation (DTO + service), all errors are `400` with a text for the owner (AC-4, AC-5), quoted here in English:
 
-| Поле | Правило | Текст |
+| Field | Rule | Text |
 |---|---|---|
-| `supplierId` | ціле, існує і `isActive` | «Виберіть постачальника» (`404` не повертаємо: для власника це та сама помилка) |
-| `rate` | `^\d{1,4}([.,]\d{1,4})?$`, > 0, ≤ 1000 | «Курс має бути числом від 0,0001 до 1000, не більше 4 знаків після коми» |
-| `delivery` | необов'язкове, за замовчуванням `"0"`; `^\d{1,6}([.,]\d{1,2})?$` | «Доставка має бути числом від 0, не більше 2 знаків після коми» |
-| `files` | 1–10; `mimeType` ∈ `image/jpeg`, `image/png`, `image/webp`, `image/heic`, `application/pdf`; PDF — лише один і без зображень; `data` — base64; сума розкодованих байтів ≤ 10 МБ (10 485 760) | «Можна до 10 зображень або один PDF, разом до 10 МБ» |
+| `supplierId` | an integer, exists and is `isActive` | "Choose a supplier" (we do not return `404`: for the owner it is the same error) |
+| `rate` | `^\d{1,4}([.,]\d{1,4})?$`, > 0, ≤ 1000 | "Rate must be a number from 0.0001 to 1000, at most 4 decimals" |
+| `delivery` | optional, `"0"` by default; `^\d{1,6}([.,]\d{1,2})?$` | "Delivery must be a number from 0, at most 2 decimals" |
+| `files` | 1–10; `mimeType` ∈ `image/jpeg`, `image/png`, `image/webp`, `image/heic`, `application/pdf`; a PDF — only one and without images; `data` — base64; the sum of decoded bytes ≤ 10 MB (10 485 760) | "Up to 10 images or one PDF, 10 MB in total" |
 
-Відповідь `200`:
+Response `200`:
 ```json
 {
   "invoiceNumber": "BBW1234567",
-  "note": "Розпізнано: курс 41,50, доставка $20.00",
+  "note": "Recognised: rate 41,50, delivery $20.00",
   "brand": "Bath & Body Works",
   "linesSubtotal": "88.35",
   "expectedTotal": "4496.53",
@@ -77,78 +77,78 @@ model ProductTypeTranslation {
       "quantity": 5,
       "unitCost": "40.82",
       "status": "memory",
-      "product": { "id": 41, "name": "Антисептик Mahogany Teakwood", "...": "повний Product" },
+      "product": { "id": 41, "name": "Антисептик Mahogany Teakwood", "...": "the full Product" },
       "candidates": []
     }
   ]
 }
 ```
-- `invoiceNumber`, `brand` — з шапки накладної або `null` (AC-10, AC-25); обрізаються до 100 символів (`invoiceNumber` має `@MaxLength(100)` у `SaveReceiptDto`).
-- `note` — готовий текст для «Коментаря» (AC-10): курс з комою і введеними знаками, але не менше двох (`41,5` → `41,50`, `41,5375` → `41,5375`); доставка з крапкою і двома знаками (`$0.00`). Чи вставляти його (лише в порожнє поле) — вирішує браузер.
-- `linesSubtotal` — сума рядків (рядки з прочитаною сумою після прибирання дублікатів), рядок з двома знаками.
-- `expectedTotal` — (`linesSubtotal` + розподілена доставка) × курс, округлено до копійки «половина вгору»; якщо доставку не розподілено, без неї (AC-17). Різницю з сумою приходу рахує браузер у копійках.
-- `warnings` — тексти з AC-9, AC-11, AC-14 у цьому порядку; порожній масив, якщо попереджень немає.
-- `lines` — у порядку накладної (зображення за порядком у запиті, рядки згори вниз), без об'єднання однакових товарів: об'єднує браузер (AC-18).
-  - `itemNo` (до 40 символів, інакше `null`), `scent`, `type`, `typeUk` (до 200 символів, довші обрізаються) — рядок або `null`. `typeUk` — з пам'яті перекладів, якщо є, інакше від Gemini (AC-24).
-  - `quantity` — ціле ≥ 1 або `null` (AC-13). `unitCost` — рядок з двома знаками або `null` (немає кількості чи суми, AC-13).
-  - `status`: `memory` (AC-20) — `product` заповнений, `candidates` `[]`; `check` з одним кандидатом (AC-21) — `product` заповнений, `candidates` `[]`; `check` з кількома (AC-22) — `product` `null`, `candidates` — перші 5 за назвою (решту власник знайде пошуком «Інший товар»); `notFound` (AC-23) — `product` `null`, `candidates` `[]`. Веб розрізняє лише за тим, чи є `product` і чи непорожній `candidates`.
-- У відповіді немає ні імені, ні адреси отримувача, ні сирого тексту Gemini (AC-33): сервер будує її з білого списку полів.
+- `invoiceNumber`, `brand` — from the invoice header or `null` (AC-10, AC-25); cut to 100 characters (`invoiceNumber` has `@MaxLength(100)` in `SaveReceiptDto`).
+- `note` — a ready text for "Comment" (AC-10), in Ukrainian in the real response: the rate with a comma and the typed decimals, but not fewer than two (`41,5` → `41,50`, `41,5375` → `41,5375`); the delivery with a dot and two decimals (`$0.00`). Whether to insert it (only into an empty field) is decided by the browser.
+- `linesSubtotal` — the line total (lines with a read sum after removing duplicates), a string with two decimals.
+- `expectedTotal` — (`linesSubtotal` + the spread delivery) × the rate, rounded to a kopeck half up; if the delivery was not spread, without it (AC-17). The browser calculates the difference from the receipt total in kopecks.
+- `warnings` — the texts from AC-9, AC-11, AC-14 in this order; an empty array if there are no warnings.
+- `lines` — in the invoice order (images in the order of the request, lines from top to bottom), without merging the same products: the browser merges them (AC-18).
+  - `itemNo` (up to 40 characters, otherwise `null`), `scent`, `type`, `typeUk` (up to 200 characters, longer ones are cut) — a string or `null`. `typeUk` — from the translation memory if it is there, otherwise from Gemini (AC-24).
+  - `quantity` — an integer ≥ 1 or `null` (AC-13). `unitCost` — a string with two decimals or `null` (no quantity or sum, AC-13).
+  - `status`: `memory` (AC-20) — `product` is filled, `candidates` `[]`; `check` with one candidate (AC-21) — `product` is filled, `candidates` `[]`; `check` with several (AC-22) — `product` `null`, `candidates` — the first 5 by name (the owner finds the rest with the "Another product" search); `notFound` (AC-23) — `product` `null`, `candidates` `[]`. The web distinguishes them only by whether there is a `product` and whether `candidates` is not empty.
+- The response has neither the recipient's name nor address, nor the raw Gemini text (AC-33): the server builds it from a white list of fields.
 
-Помилки після перевірки запиту — код і `message` для власника; вікно на вебі лишається відкритим (AC-12, AC-30, AC-31). Щоб розрізнити випадки, `GeminiError` отримує поле `kind` (див. «Виклик Gemini»):
+Errors after the request validation — a code and a `message` for the owner; the window in the web stays open (AC-12, AC-30, AC-31). To tell the cases apart, `GeminiError` gets a field `kind` (see "Calling Gemini"):
 
-| Що сталося | Код | `message` | AC |
+| What happened | Code | `message` | AC |
 |---|---|---|---|
-| `GEMINI_API_KEY` порожній (`kind: notConfigured`) | `503` | AI не налаштований: додайте ключ Gemini в налаштування сервера | AC-30 |
-| Ключ з пробілами, або Gemini відповів `401`, `403`, `400` з `API_KEY_INVALID` (`kind: keyRejected`) | `502` | Gemini не прийняв ключ. Перевірте його в налаштуваннях сервера | AC-30 |
-| `429`, `5xx` на обох моделях; збій мережі; минуло 90 с (`kind: overloaded`) | `503` | Gemini зараз перевантажений, спробуйте за хвилину | AC-31 |
-| Тіло відповіді Gemini не JSON (`kind: badResponse`), текст моделі не JSON або не відповідає схемі, інші `4xx` (`kind: rejected`) | `502` | Не вдалося розпізнати накладну, спробуйте ще раз | AC-31 |
-| Відповідь розібрано, але рядків 0 | `422` | Не вдалося знайти товари на зображеннях | AC-12 |
-| `401` (немає сесії), `403` (продавець, MCP) | | наявні тексти | AC-2 |
+| `GEMINI_API_KEY` is empty (`kind: notConfigured`) | `503` | AI is not set up: add a Gemini key to the server settings | AC-30 |
+| The key has spaces, or Gemini answered `401`, `403`, `400` with `API_KEY_INVALID` (`kind: keyRejected`) | `502` | Gemini did not accept the key. Check it in the server settings | AC-30 |
+| `429`, `5xx` on both models; a network failure; 90 s passed (`kind: overloaded`) | `503` | Gemini is overloaded, try again in a minute | AC-31 |
+| The Gemini response body is not JSON (`kind: badResponse`), the model text is not JSON or does not match the schema, other `4xx` (`kind: rejected`) | `502` | Could not recognise the invoice, please try again | AC-31 |
+| The response was parsed, but there are 0 lines | `422` | No products found in the images | AC-12 |
+| `401` (no session), `403` (a seller, MCP) | | the existing texts | AC-2 |
 
-Повідомлення про ключ — ті самі рядки, що в `report-questions/gemini-errors.ts` (`GEMINI_MESSAGES`), без копіювання тексту.
+The messages about the key are the same strings as in `report-questions/gemini-errors.ts` (`GEMINI_MESSAGES`), without copying the text.
 
-Ці `502`/`503` фільтр `ReportExceptionsFilter` відправить у GlitchTip, як будь-який статус ≥ 500. Так і задумано: відсутній або відхилений ключ треба помітити. GlitchTip групує однакові помилки в одну issue, тож Telegram-повідомлення прийде один раз на вид помилки, а не на кожну спробу. У подію потрапляє лише текст `message` і маршрут, без тіла запиту.
+The filter `ReportExceptionsFilter` sends these `502`/`503` to GlitchTip, like any status ≥ 500. That is intended: a missing or rejected key must be noticed. GlitchTip groups the same errors into one issue, so a Telegram message comes once per kind of error, not for every attempt. Only the `message` text and the route get into the event, without the request body.
 
-### Розрахунок (сервер, `Decimal`) (AC-8, AC-13…AC-17)
-Чисті функції в `receipts/invoice-recognition/`; усі суми — `Prisma.Decimal`, жодного `number` для грошей.
-1. **Нормалізація рядка:** `quantity` — ціле ≥ 1, інакше `null`; `sum` — ≥ 0, не більше 2 знаків, інакше `null`; рядкові поля обрізаються, порожні → `null`.
-2. **Дублікати (AC-8):** ключ — `itemNo|quantity|sum`, а для рядків без `itemNo` — `scent|type|quantity|sum` (рядки порівнюються без регістру і зайвих пробілів). Для кожного ключа лишається стільки рядків, скільки їх на зображенні, де ключ трапляється найчастіше; лишаються перші за порядком.
-3. **Доставка (AC-14, AC-16):** `S` = сума `sum` усіх рядків, де `sum` не `null`. Якщо `S` > 0: частка рядка = `delivery × sum / S`, без округлення. Якщо `S` = 0 і `delivery` > 0: частки 0 і попередження «Доставку $20.00 не розподілено: немає рядків із сумою».
-4. **Ціна за штуку (AC-14, AC-15):** `(sum + частка) × rate / quantity`, і лише результат — `toDecimalPlaces(2, ROUND_HALF_UP)`. `null`, якщо `quantity` або `sum` — `null`.
-5. **`expectedTotal` (AC-17):** `((S + розподілена доставка) × rate).toDecimalPlaces(2, ROUND_HALF_UP)`.
-6. **Попередження:** AC-9 — якщо `subtotal` прочитано і ≠ `S`; AC-11 — якщо `tax` або `orderDiscount` > 0 (згадується лише ненульове). Гроші з шапки розбираються так само, як `sum`: прибираються `$`, `USD`, пробіли й коми-розділювачі тисяч, далі `^\d+(\.\d{1,2})?$`, інакше `null`. У текстах суми — `$` і два знаки з крапкою («$88.35»).
+### Calculation (server, `Decimal`) (AC-8, AC-13…AC-17)
+Pure functions in `receipts/invoice-recognition/`; all sums are `Prisma.Decimal`, no `number` for money.
+1. **Line normalization:** `quantity` — an integer ≥ 1, otherwise `null`; `sum` — ≥ 0, at most 2 decimals, otherwise `null`; string fields are trimmed, empty ones → `null`.
+2. **Duplicates (AC-8):** the key is `itemNo|quantity|sum`, and for lines without `itemNo` — `scent|type|quantity|sum` (strings are compared ignoring case and extra spaces). For every key as many lines stay as there are on the image where the key appears most often; the first ones in order stay.
+3. **Delivery (AC-14, AC-16):** `S` = the sum of `sum` over all lines where `sum` is not `null`. If `S` > 0: a line's share = `delivery × sum / S`, without rounding. If `S` = 0 and `delivery` > 0: the shares are 0 and there is the warning "Delivery $20.00 is not distributed: no lines with a sum".
+4. **Price per piece (AC-14, AC-15):** `(sum + share) × rate / quantity`, and only the result gets `toDecimalPlaces(2, ROUND_HALF_UP)`. `null` if `quantity` or `sum` is `null`.
+5. **`expectedTotal` (AC-17):** `((S + spread delivery) × rate).toDecimalPlaces(2, ROUND_HALF_UP)`.
+6. **Warnings:** AC-9 — if `subtotal` was read and ≠ `S`; AC-11 — if `tax` or `orderDiscount` > 0 (only the non-zero one is mentioned). Money from the header is parsed in the same way as `sum`: `$`, `USD`, spaces and thousands commas are removed, then `^\d+(\.\d{1,2})?$`, otherwise `null`. In the texts sums have `$` and two decimals with a dot ("$88.35").
 
-Перевірка на прикладі зі spec (16 рядків, `S` = 88.35, доставка 20.00, курс 41.50): Leather Stitched 266.86, Mahogany Teakwood 40.82, сума приходу 4496.65, `expectedTotal` 4496.53.
+Check on the example from the spec (16 lines, `S` = 88.35, delivery 20.00, rate 41.50): Leather Stitched 266.86, Mahogany Teakwood 40.82, the receipt total 4496.65, `expectedTotal` 4496.53.
 
-### Зіставлення (сервер) (AC-20…AC-24)
-Для кожного рядка (після прибирання дублікатів):
-1. Якщо є `itemNo` і для (`supplierId`, `itemNo`) є `SupplierItemMatch` з активним товаром → `memory`. Архівований товар — так, ніби пам'яті немає.
-2. Інакше, якщо `scent` або `type`/`typeUk` — `null` → `notFound`.
-3. Інакше — один `$queryRaw` на рядок: активні товари, де `regexp_replace(lower(name), '\s+', ' ', 'g')` містить і `scent`, і `typeUk` (обидва в JS переведені в нижній регістр зі стиснутими пробілами, екрановані `escapeLike`), `ORDER BY name`, `LIMIT 6`. Обмеження накладається вже після обох умов, тож правильний товар не загубиться серед інших товарів з тим самим ароматом. Один → `check` з `product`; 2–6 → `check` з першими 5 у `candidates`; нуль → `notFound`.
-Пам'ять — одним запитом на всі `itemNo`. Рядків накладної — не більше 200 (більше — `502` «Не вдалося розпізнати накладну, спробуйте ще раз»).
+### Matching (server) (AC-20…AC-24)
+For every line (after removing duplicates):
+1. If there is an `itemNo` and (`supplierId`, `itemNo`) has a `SupplierItemMatch` with an active product → `memory`. An archived product — as if there were no memory.
+2. Otherwise, if `scent` or `type`/`typeUk` is `null` → `notFound`.
+3. Otherwise — one `$queryRaw` per line: active products where `regexp_replace(lower(name), '\s+', ' ', 'g')` contains both `scent` and `typeUk` (both are lowercased in JS with collapsed spaces and escaped with `escapeLike`), `ORDER BY name`, `LIMIT 6`. The limit applies after both conditions, so the right product does not get lost among other products with the same scent. One → `check` with `product`; 2–6 → `check` with the first 5 in `candidates`; zero → `notFound`.
+The memory is one query for all `itemNo`. There are at most 200 invoice lines (more — `502` "Could not recognise the invoice, please try again").
 
-### Збереження пам'яті зіставлень: `POST /api/receipts`, `PUT /api/receipts/:id` (AC-27, AC-28, AC-29)
-`SaveReceiptDto` отримує необов'язкове поле:
+### Saving the match memory: `POST /api/receipts`, `PUT /api/receipts/:id` (AC-27, AC-28, AC-29)
+`SaveReceiptDto` gets an optional field:
 ```json
 { "itemMatches": [{ "itemNo": "028004921", "productId": 41 }, { "itemNo": "028038204", "productId": 41 }] }
 ```
-- `itemNo` 1–40 символів, `productId` — ціле; до 1000 пар; кожен `productId` має бути серед `items`, інакше `400` «Товар з пам'яті зіставлень не входить у прихід».
-- `ReceiptsService.create` зараз — один вкладений `receipt.create` без транзакції, а `update` — свій набір запитів. Обидва загортаються в `$transaction`, і в ній же для `supplierId` приходу робиться upsert кожної пари (новий товар замінює старий). Якщо `supplierId` — `null`, пари ігноруються. Якщо транзакція впала, не зберігається нічого, відповідь — та сама помилка, що й зараз (AC-28).
-- Без поля поведінка маршрутів не змінюється. Браузер надсилає пари лише для рядків, що прийшли з розпізнавання (усі Item No об'єднаного рядка, AC-18). AC-27 (несохранення з рядками «Перевірте»/«Не знайдено») перевіряє браузер: такі рядки в `items` не потрапляють, бо в них ще немає товару.
+- `itemNo` 1–40 characters, `productId` — an integer; up to 1000 pairs; every `productId` must be among `items`, otherwise `400` "A remembered match is not part of this receipt".
+- `ReceiptsService.create` is now one nested `receipt.create` without a transaction, and `update` is its own set of queries. Both are wrapped in `$transaction`, and in it every pair is upserted for the receipt's `supplierId` (a new product replaces the old one). If `supplierId` is `null`, the pairs are ignored. If the transaction failed, nothing is saved, the response is the same error as now (AC-28).
+- Without the field the routes behave as before. The browser sends pairs only for lines that came from recognition (all Item No of a merged line, AC-18). The browser checks AC-27 (not saving with "Check"/"Not found" lines): such lines do not get into `items`, because they have no product yet.
 
-### Пам'ять перекладів: `POST /api/products` (AC-25, AC-26, AC-35)
-`CreateProductDto` отримує необов'язкове поле:
+### Translation memory: `POST /api/products` (AC-25, AC-26, AC-35)
+`CreateProductDto` gets an optional field:
 ```json
 { "invoiceLine": { "type": "PocketBac Hand Sanitizer", "scent": "Mahogany Teakwood" } }
 ```
-- `type`, `scent` — 1–200 символів. `ProductsService.create` загортається в `$transaction`; `invoiceLine` вилучається з даних перед `product.create` (інакше Prisma впаде на незнайомому полі). У тій самій транзакції: якщо назва товару (без регістру, зі стиснутими пробілами) закінчується `scent` і перед ним лишається непорожній текст, upsert `ProductTypeTranslation { source: type (обрізаний, стиснуті пробіли, lower case), target: цей текст як його написав власник (обрізаний, стиснуті пробіли, регістр збережено) }`. Інакше пам'ять перекладів не змінюється.
-- Маршрут лишається для `OWNER` і продавця, як зараз, але `@SellerForbids({ body: ['purchasePrice', 'invoiceLine'] })`: продавець із цим полем отримує `403`, бо пам'ять перекладів — лише для власника. Без поля поведінка не змінюється.
-- `UpdateProductDto` будується з `OmitType(CreateProductDto, ['invoiceLine'])`, тож `PATCH /api/products/:id` поля не приймає (`whitelist` його відкине).
+- `type`, `scent` — 1–200 characters. `ProductsService.create` is wrapped in `$transaction`; `invoiceLine` is taken out of the data before `product.create` (otherwise Prisma fails on an unknown field). In the same transaction: if the product name (ignoring case, with collapsed spaces) ends with `scent` and non-empty text is left before it, upsert `ProductTypeTranslation { source: type (trimmed, collapsed spaces, lower case), target: this text as the owner wrote it (trimmed, collapsed spaces, case kept) }`. Otherwise the translation memory does not change.
+- The route stays open for `OWNER` and a seller, as now, but with `@SellerForbids({ body: ['purchasePrice', 'invoiceLine'] })`: a seller with this field gets `403`, because the translation memory is only for the owner. Without the field the behaviour does not change.
+- `UpdateProductDto` is built from `OmitType(CreateProductDto, ['invoiceLine'])`, so `PATCH /api/products/:id` does not accept the field (`whitelist` drops it).
 
-## Виклик Gemini (`receipts/invoice-recognition/`)
-Повторно використовує `GeminiClient` з `report-questions/` (той самий ключ, `store: false`, лог лише статусу й коду). Зміни в клієнті, без зміни поведінки питань до звітів:
-- `createInteraction` отримує необов'язковий `responseFormat`; модуль `report-questions` експортує `GEMINI_CLIENT`.
-- `GeminiError` отримує `kind`: `notConfigured`, `keyRejected` (ключ з пробілами; `401`/`403`/`400` з `API_KEY_INVALID`), `overloaded` (`429`, `5xx`, збій мережі, тайм-аут), `badResponse` (тіло відповіді не JSON), `rejected` (інші `4xx`). `message` і `fallbackMayHelp` лишаються як є, тож `report-questions` працює без змін.
+## Calling Gemini (`receipts/invoice-recognition/`)
+It reuses `GeminiClient` from `report-questions/` (the same key, `store: false`, only the status and the code are logged). Changes in the client, without changing the behaviour of report questions:
+- `createInteraction` gets an optional `responseFormat`; the module `report-questions` exports `GEMINI_CLIENT`.
+- `GeminiError` gets `kind`: `notConfigured`, `keyRejected` (a key with spaces; `401`/`403`/`400` with `API_KEY_INVALID`), `overloaded` (`429`, `5xx`, a network failure, a timeout), `badResponse` (the response body is not JSON), `rejected` (other `4xx`). `message` and `fallbackMayHelp` stay as they are, so `report-questions` works unchanged.
 
 ```json
 {
@@ -159,99 +159,99 @@ model ProductTypeTranslation {
     { "type": "text", "text": "Зображення 1" }, { "type": "image", "data": "<base64>", "mime_type": "image/png" },
     { "type": "text", "text": "Зображення 2" }, { "type": "image", "data": "<base64>", "mime_type": "image/png" }
   ] }],
-  "response_format": { "type": "text", "mime_type": "application/json", "schema": { "…": "схема нижче" } },
+  "response_format": { "type": "text", "mime_type": "application/json", "schema": { "…": "the schema below" } },
   "generation_config": { "thinking_level": "low" }
 }
 ```
-PDF — одна частина `{ "type": "document", "data", "mime_type": "application/pdf" }`; номер «зображення» для дублікатів — номер сторінки, який повертає модель.
+A PDF is one part `{ "type": "document", "data", "mime_type": "application/pdf" }`; the "image" number for duplicates is the page number that the model returns.
 
-Схема відповіді (обов'язкові поля можуть бути `null`):
+The response schema (required fields may be `null`):
 ```json
 {
   "header": { "orderNumber": "string|null", "brand": "string|null", "subtotal": "string|null", "tax": "string|null", "orderDiscount": "string|null" },
   "lines": [{ "image": 1, "itemNo": "string|null", "scent": "string|null", "type": "string|null", "typeUk": "string|null", "quantity": "integer|null", "sum": "string|null" }]
 }
 ```
-Інструкція моделі: лише товарні рядки; суми — рядки з крапкою; `sum` — сума рядка, як надруковано; `typeUk` — коротка назва типу товару українською («Антисептик»); нічого про отримувача, адресу, оплату. Сервер усе одно бере з відповіді лише поля схеми і перевіряє їх сам (документація: обмеження схеми під час генерації не гарантуються).
-- Один `AbortSignal.timeout(90_000)` на обидві моделі (AC-31). `onEachModel` прив'язаний до відповіді питань до звітів, тому `InvoiceRecognitionService` має власний короткий цикл: по `client.models` по черзі; `GeminiError` з `fallbackMayHelp` і наступною моделлю — пробує наступну; будь-яка інша помилка або остання модель — кидає далі. Помилку перетворює на HTTP за таблицею `kind` → код.
-- У лог і GlitchTip — лише статус і код; ні файлів, ні тексту відповіді, ні назв товарів (AC-33). `GeminiError` не містить тіла відповіді.
-- Файли живуть лише в пам'яті запиту; на диск і в БД не пишуться (AC-34).
+The model instruction: only product lines; sums are strings with a dot; `sum` is the line sum as printed; `typeUk` is a short product type name in Ukrainian ("Антисептик"); nothing about the recipient, the address, the payment. The server still takes only the schema fields from the response and checks them itself (documentation: schema constraints are not guaranteed during generation).
+- One `AbortSignal.timeout(90_000)` for both models (AC-31). `onEachModel` is tied to the response of report questions, so `InvoiceRecognitionService` has its own short loop: over `client.models` in turn; a `GeminiError` with `fallbackMayHelp` and a next model — tries the next one; any other error or the last model — throws it on. It turns the error into HTTP by the table `kind` → code.
+- The log and GlitchTip get only the status and the code; no files, no response text, no product names (AC-33). `GeminiError` does not contain the response body.
+- The files live only in the request memory; they are not written to disk or to the DB (AC-34).
 
-## Припущення про Gemini
+## Assumptions about Gemini
 
-| # | Припущення | Чим перевірено | Живцем |
+| # | Assumption | How it was checked | Live |
 |---|---|---|---|
-| G1 | Зображення в `input`: `{ "type": "image", "data", "mime_type" }`; PDF: `{ "type": "document", … }` | документація Interactions API (image-understanding, document-processing) | так, 2026-12-12 (T-04): 4 PNG, 4 JPEG і PDF з 4 сторінок прийнято |
-| G2 | PNG, JPEG, WebP приймаються; HEIC — під питанням (сторінки документації суперечать одна одній) | документація | так, 2026-12-12: PNG, JPEG і HEIC (4 файли з `sips`) розпізнано повністю на обох моделях; WebP окремо не перевірявся |
-| G3 | Запит до 20 МБ разом з base64 приймається в самому запиті | документація (найсуворіший з указаних лімітів — 20 МБ) | так, 2026-12-12: 10 JPEG разом 11,4 МБ (≈ 15,2 МБ base64) прийнято, відповідь за 48 с |
-| G4 | `response_format` з `mime_type: application/json` і `schema` повертає JSON у тексті останнього кроку `model_output` | документація structured-output | так, 2026-12-12: у тексті останнього `model_output` — JSON рівно з полями схеми |
-| G5 | `store: false` діє і на медіа в запиті | не задокументовано; Files API не використовуємо саме тому | перевірити неможливо ззовні; лишається як є: медіа йдуть лише в самому запиті, Files API не використовується |
-| G6 | `gemini-3.8-flash` / `gemini-3.5-flash-lite` розпізнають 4 скріншоти з `invoice/` правильно (16 рядків, $88.35, Item No, кількості) за ≤ 90 с | — | так, 2026-12-12: обидві моделі — 16 рядків, $88.35, Item No і кількості збігаються зі скріншотами; `gemini-3.8-flash` 35–48 с, `gemini-3.5-flash-lite` 3–4 с |
-| G7 | Модель дає осмислений `typeUk` («PocketBac Hand Sanitizer» → «Антисептик») | — | так, з застереженням: «Антисептик» стабільно; «Car Fragrance Holder» — «Тримач для автопарфуму», «Тримач ароматизатора» або «Тримач» залежно від моделі й запуску. Стабілізує пам'ять перекладів (AC-24, AC-26) |
+| G1 | Images in `input`: `{ "type": "image", "data", "mime_type" }`; PDF: `{ "type": "document", … }` | the Interactions API documentation (image-understanding, document-processing) | yes, 2026-12-12 (T-04): 4 PNG, 4 JPEG and a PDF of 4 pages were accepted |
+| G2 | PNG, JPEG, WebP are accepted; HEIC is in question (the documentation pages contradict each other) | documentation | yes, 2026-12-12: PNG, JPEG and HEIC (4 files from `sips`) were recognised in full on both models; WebP was not checked separately |
+| G3 | A request up to 20 MB including base64 is accepted inline | documentation (the strictest of the limits given is 20 MB) | yes, 2026-12-12: 10 JPEG of 11.4 MB in total (≈ 15.2 MB base64) were accepted, the response took 48 s |
+| G4 | `response_format` with `mime_type: application/json` and `schema` returns JSON in the text of the last `model_output` step | the structured-output documentation | yes, 2026-12-12: the text of the last `model_output` is JSON with exactly the schema fields |
+| G5 | `store: false` also applies to media in the request | not documented; that is why we do not use the Files API | cannot be checked from outside; stays as is: media go only in the request itself, the Files API is not used |
+| G6 | `gemini-3.8-flash` / `gemini-3.5-flash-lite` recognise the 4 screenshots from `invoice/` correctly (16 lines, $88.35, Item No, quantities) in ≤ 90 s | — | yes, 2026-12-12: both models — 16 lines, $88.35, Item No and quantities match the screenshots; `gemini-3.8-flash` 35–48 s, `gemini-3.5-flash-lite` 3–4 s |
+| G7 | The model gives a sensible `typeUk` ("PocketBac Hand Sanitizer" → "Антисептик") | — | yes, with a caveat: "Антисептик" is stable; "Car Fragrance Holder" is "Тримач для автопарфуму", "Тримач ароматизатора" or "Тримач" depending on the model and the run. The translation memory makes it stable (AC-24, AC-26) |
 
-Перевірено в T-04 (2026-12-12) зі справжнім ключем на зразках з `invoice/`. Контракти й spec змінювати не треба: HEIC лишається, ліміт 10 МБ має запас.
+Checked in T-04 (2026-12-12) with a real key on the samples from `invoice/`. The contracts and the spec need no changes: HEIC stays, the 10 MB limit has a reserve.
 
-Спостереження з живої перевірки:
-- Модель сама не повторює рядок, видимий на двох скріншотах, що перекриваються: кожен рядок прийшов один раз з номером одного зображення (зображення 3 не дістало жодного рядка). Правило AC-8 від цього не ламається: якщо модель усе ж поверне рядок двічі з різних зображень, його прибере сервер.
-- Номера замовлення на цих скріншотах немає, тож `orderNumber` — `null`, як і має бути (AC-10).
-- Основна модель відповідає 35–48 с, отже на запасну після тайм-ауту основної часу не лишиться. Запасна вмикається на `429`/`5xx`, які приходять швидко (наживо: `503` за 2,9 с, далі запасна за 3,4 с), тож загальні 90 с лишаються.
+Observations from the live check:
+- The model itself does not repeat a line visible on two overlapping screenshots: every line came once with the number of one image (image 3 got no line at all). The AC-8 rule does not break because of this: if the model does return a line twice from different images, the server removes it.
+- There is no order number on these screenshots, so `orderNumber` is `null`, as it should be (AC-10).
+- The main model answers in 35–48 s, so there is no time left for the fallback after a timeout of the main one. The fallback is used on `429`/`5xx`, which come quickly (live: `503` in 2.9 s, then the fallback in 3.4 s), so the total of 90 s stays.
 
-## Веб
-- `src/api/receipts.ts`: `recognizeInvoice(body, signal)`; `createReceipt`/`updateReceipt` передають `itemMatches`.
-- `src/api/products.ts`: `createProduct` передає `invoiceLine`, якщо є.
-- `src/utils/fileToBase64.ts` — `File` → base64 без префікса `data:`.
-- `src/utils/invoiceFiles.ts` — тип файлу: `File.type`, а якщо порожній (буває з HEIC) — за розширенням (`.jpg`/`.jpeg`, `.png`, `.webp`, `.heic`, `.pdf`); невідоме — помилка AC-5.
-- `src/utils/invoiceForm.ts` — перевірка полів вікна до запиту (AC-4, AC-5), ті самі правила, що в DTO.
-- `src/utils/invoiceLines.ts` — чисті функції в цілих копійках (AC-17, AC-18): застосувати відповідь до чернетки (рядки `memory` — одразу в `lines` з об'єднанням; `check`/`notFound` — у `pendingLines`), підтвердити рядок (перенести в `lines` з об'єднанням), різниця з `expectedTotal`, пари `itemMatches` для збереження.
-- `src/types/receipt.ts`: `ReceiptLine` отримує `itemNos?: string[]` і `fromMemory?: boolean`; `ReceiptDraft` — `pendingLines: PendingInvoiceLine[]` і `recognition: { expectedTotal: string; differenceVisible: boolean } | null`.
-- Компоненти: `RecognizeInvoiceModal` (вікно), `PendingInvoiceLines` (рядки «Перевірте»/«Не знайдено»). Сторінка — `ReceiptsPage` (стан, `AbortController`, виклики API). Деталі — `ux-flow.md`.
+## Web
+- `src/api/receipts.ts`: `recognizeInvoice(body, signal)`; `createReceipt`/`updateReceipt` pass `itemMatches`.
+- `src/api/products.ts`: `createProduct` passes `invoiceLine` if there is one.
+- `src/utils/fileToBase64.ts` — `File` → base64 without the `data:` prefix.
+- `src/utils/invoiceFiles.ts` — the file type: `File.type`, and if it is empty (it happens with HEIC) — by the extension (`.jpg`/`.jpeg`, `.png`, `.webp`, `.heic`, `.pdf`); unknown — the AC-5 error.
+- `src/utils/invoiceForm.ts` — checking the window fields before the request (AC-4, AC-5), the same rules as in the DTO.
+- `src/utils/invoiceLines.ts` — pure functions in whole kopecks (AC-17, AC-18): apply the response to the draft (`memory` lines — straight into `lines` with merging; `check`/`notFound` — into `pendingLines`), confirm a line (move it to `lines` with merging), the difference from `expectedTotal`, the `itemMatches` pairs to save.
+- `src/types/receipt.ts`: `ReceiptLine` gets `itemNos?: string[]` and `fromMemory?: boolean`; `ReceiptDraft` — `pendingLines: PendingInvoiceLine[]` and `recognition: { expectedTotal: string; differenceVisible: boolean } | null`.
+- Components: `RecognizeInvoiceModal` (the window), `PendingInvoiceLines` ("Check"/"Not found" lines). The page is `ReceiptsPage` (state, `AbortController`, API calls). Details are in `ux-flow.md`.
 
-## Спільні типи (`packages/shared`)
+## Shared types (`packages/shared`)
 `RecognizeInvoiceFile`, `RecognizeInvoiceRequest`, `RecognizedLineStatus` (`'memory' | 'check' | 'notFound'`), `RecognizedLine`, `RecognizeInvoiceResponse`, `ItemMatch`; `SaveReceiptRequest.itemMatches?: ItemMatch[]`; `NewProduct.invoiceLine?: { type: string; scent: string }`.
 
-## Модулі
-- `receipts/receipts.controller.ts`: новий метод `recognize`. `receipts/invoice-recognition/`: `invoice-recognition.service.ts`, `recognize-body.ts` (парсер і обробник помилок для `main.ts`), `invoice-recognition.dto.ts`, `recognition-request.ts` (тіло для Gemini), `recognition-response.ts` (розбір і білий список), `dedupe-lines.ts`, `invoice-costs.ts`, `line-matching.ts`, `recognition-note.ts`, `system-instruction.ts`.
-- `receipts.service.ts` — upsert `itemMatches` у транзакції `create`/`update`. `products.service.ts` — upsert перекладу в транзакції `create`; `type-translation.ts` — чиста функція «назва + аромат → переклад або нічого».
-- Новий маршрут — в `auth/access-matrix.test.ts`.
+## Modules
+- `receipts/receipts.controller.ts`: a new method `recognize`. `receipts/invoice-recognition/`: `invoice-recognition.service.ts`, `recognize-body.ts` (the parser and the error handler for `main.ts`), `invoice-recognition.dto.ts`, `recognition-request.ts` (the body for Gemini), `recognition-response.ts` (parsing and the white list), `dedupe-lines.ts`, `invoice-costs.ts`, `line-matching.ts`, `recognition-note.ts`, `system-instruction.ts`.
+- `receipts.service.ts` — the `itemMatches` upsert in the `create`/`update` transaction. `products.service.ts` — the translation upsert in the `create` transaction; `type-translation.ts` — a pure function "name + scent → a translation or nothing".
+- The new route is in `auth/access-matrix.test.ts`.
 
-## Шлях у продакшн
-- **Браузер:** Funnel → nginx (basic auth, `client_max_body_size 20m`, чекає 120 с) → `/api/receipts/recognize` з cookie і `X-Requested-With: crm`. 14 МБ тіла і 90 с вміщуються; nginx не змінюється.
-- **API → Google:** вихідний HTTPS на `generativelanguage.googleapis.com:443`, як для питань до звітів.
-- **MCP:** `403` (`@NoMcp()`); інших змін для MCP немає.
-- **CI, інтеграційні, e2e:** до Gemini не звертаються. Юніт-тести підміняють `fetch`/`GeminiClient`; e2e перехоплює `POST /api/receipts/recognize` у браузері (`page.route`) і віддає готову відповідь. `e2e/stand.ts` уже задає `GEMINI_API_KEY: ''`.
+## Production path
+- **Browser:** Funnel → nginx (basic auth, `client_max_body_size 20m`, waits 120 s) → `/api/receipts/recognize` with the cookie and `X-Requested-With: crm`. A 14 MB body and 90 s fit; nginx does not change.
+- **API → Google:** outgoing HTTPS to `generativelanguage.googleapis.com:443`, as for report questions.
+- **MCP:** `403` (`@NoMcp()`); there are no other changes for MCP.
+- **CI, integration, e2e:** they do not call Gemini. Unit tests replace `fetch`/`GeminiClient`; e2e intercepts `POST /api/receipts/recognize` in the browser (`page.route`) and returns a ready response. `e2e/stand.ts` already sets `GEMINI_API_KEY: ''`.
 
-## Змінні оточення
-Нових немає. Використовуються наявні `GEMINI_API_KEY` і `GEMINI_MODEL` з їхніми правилами і повідомленнями (ADR 0005).
+## Environment variables
+There are no new ones. The existing `GEMINI_API_KEY` and `GEMINI_MODEL` are used with their rules and messages (ADR 0005).
 
-## Покриття AC
-| AC | Контракт |
+## AC coverage
+| AC | Contract |
 |---|---|
-| AC-1 | ux-flow: кнопка, коли `lines` і `pendingLines` порожні і прихід не проведено |
+| AC-1 | ux-flow: the button when `lines` and `pendingLines` are empty and the receipt is not posted |
 | AC-2 | `@Roles('OWNER')` + `@NoMcp()`, access-matrix |
-| AC-3 | ux-flow: вікно; `supplierId` активний |
-| AC-4, AC-5 | `invoiceForm.ts` + DTO, таблиця перевірок, `413` |
-| AC-6 | ux-flow: `AbortController`, відповідь після закриття ігнорується |
-| AC-7 | виклик Gemini, тайм-аут 90 с, G6 |
-| AC-8 | Розрахунок, крок 2 |
-| AC-9, AC-11 | `warnings`, крок 6 |
+| AC-3 | ux-flow: the window; `supplierId` is active |
+| AC-4, AC-5 | `invoiceForm.ts` + DTO, the validation table, `413` |
+| AC-6 | ux-flow: `AbortController`, a response after closing is ignored |
+| AC-7 | calling Gemini, the 90 s timeout, G6 |
+| AC-8 | Calculation, step 2 |
+| AC-9, AC-11 | `warnings`, step 6 |
 | AC-10 | `invoiceNumber`, `note` |
 | AC-12 | `422` |
-| AC-13 | крок 1, 4; `quantity`/`unitCost` `null` |
-| AC-14…AC-16 | кроки 3, 4 |
+| AC-13 | steps 1, 4; `quantity`/`unitCost` `null` |
+| AC-14…AC-16 | steps 3, 4 |
 | AC-17 | `expectedTotal`, `invoiceLines.ts` |
 | AC-18 | `invoiceLines.ts`, `itemNos` |
-| AC-19 | ux-flow: `retailPrice: ''` для розпізнаних рядків |
-| AC-20…AC-23 | Зіставлення |
-| AC-24 | `typeUk` з `ProductTypeTranslation` або Gemini |
-| AC-25, AC-26 | ux-flow: форма товару; `invoiceLine` у `POST /api/products` |
-| AC-27 | ux-flow: «Зберегти чернетку» і «Провести» з непорожніми `pendingLines` |
-| AC-28 | `itemMatches` у транзакції збереження |
-| AC-29 | пам'ять пишеться лише при збереженні |
-| AC-30, AC-31 | таблиця помилок, `GEMINI_MESSAGES`, `onEachModel` |
-| AC-32 | ux-flow: кнопка `loading` |
-| AC-33 | білий список полів, лог без тіла |
-| AC-34 | файли лише в пам'яті, `store: false`, без Files API |
-| AC-35 | `recognize` не пише в БД; записи лише в `POST/PUT /receipts` і `POST /products` |
+| AC-19 | ux-flow: `retailPrice: ''` for recognised lines |
+| AC-20…AC-23 | Matching |
+| AC-24 | `typeUk` from `ProductTypeTranslation` or Gemini |
+| AC-25, AC-26 | ux-flow: the product form; `invoiceLine` in `POST /api/products` |
+| AC-27 | ux-flow: "Save draft" and "Post" with non-empty `pendingLines` |
+| AC-28 | `itemMatches` in the saving transaction |
+| AC-29 | the memory is written only on saving |
+| AC-30, AC-31 | the error table, `GEMINI_MESSAGES`, `onEachModel` |
+| AC-32 | ux-flow: the `loading` button |
+| AC-33 | the white list of fields, a log without the body |
+| AC-34 | files only in memory, `store: false`, no Files API |
+| AC-35 | `recognize` does not write to the DB; writes are only in `POST/PUT /receipts` and `POST /products` |
 
 ## Handoff
-1 новий ендпоінт і 3 розширені (`POST`/`PUT /api/receipts`, `POST /api/products`), міграція (2 таблиці), ADR 0007. 7 припущень про Gemini — у ранню задачу живої перевірки.
+1 new endpoint and 3 extended ones (`POST`/`PUT /api/receipts`, `POST /api/products`), a migration (2 tables), ADR 0007. 7 assumptions about Gemini go to an early live-check task.

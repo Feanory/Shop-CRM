@@ -1,90 +1,90 @@
-# Збір помилок у GlitchTip
+# Error tracking in GlitchTip
 
-## Проблема і для кого
-Власник дізнається про збій, лише коли поскаржиться продавець або коли сам прочитає лог по SSH. Лог API зникає при кожному деплої. Помилки в браузері продавця не видно взагалі, а коли падає сторінка, продавець бачить порожній білий екран.
+## Problem and audience
+The owner learns about a failure only when a seller complains or when they read the log over SSH themselves. The API log disappears on every deploy. Errors in the seller's browser are not visible at all, and when a page crashes, the seller sees a blank white screen.
 
-## Цілі / Поза скоупом
-- Ціль: необроблені помилки API і браузера та невдала фіскалізація потрапляють у власний GlitchTip на сервері магазину, без персональних даних.
-- Ціль: про нову помилку власник дізнається в Telegram.
-- Ціль: замість білого екрана продавець бачить зрозуміле повідомлення в тому розділі, що впав.
-- Поза скоупом:
-  - трасування швидкодії і запис сесій;
+## Goals / Out of scope
+- Goal: unhandled API and browser errors and failed fiscalization reach our own GlitchTip on the store's server, without personal data.
+- Goal: the owner learns about a new error in Telegram.
+- Goal: instead of a white screen the seller sees a clear message in the section that crashed.
+- Out of scope:
+  - performance tracing and session replay;
   - source maps;
-  - моніторинг доступності (це робить Uptime Kuma);
-  - встановлення GlitchTip і Telegram-бота (робить власник);
-  - помилки MCP-сервера і скриптів імпорту.
+  - uptime monitoring (Uptime Kuma does that);
+  - installing GlitchTip and the Telegram bot (the owner does it);
+  - errors of the MCP server and of the import scripts.
 
-## Рішення власника (2026-12-07)
-- Збоями вважаються необроблені помилки API (відповіді 5xx), помилки в браузері поза запитами до API і помилки інструментів AI. Невдала фіскалізація чека — попередження. Збої Gemini і відповіді 4xx не надсилаються.
-- Помилки з екрана входу приймаються. Маршрут прийому все одно закритий basic auth на nginx.
-- Сповіщення: GlitchTip шле вебхук у CRM, CRM пересилає його в Telegram-бот власника.
-- GlitchTip відкривається лише через Tailscale, як Coolify. Публічної сторінки в нього немає.
-- Усі невдалі фіскалізації — одна проблема в GlitchTip. GlitchTip надсилає повідомлення один раз на проблему (так він влаштований): наступні збої видно в ньому за лічильником, але нового повідомлення в Telegram не буде.
-- Після необробленої помилки у фоні процес API завершується, як і зараз, а Docker його перезапускає.
-- Коли падає розділ, повідомлення замінює лише цей розділ. Меню й інші розділи працюють.
-- Лише з проду: без налаштувань GlitchTip (dev, тести, CI) нічого не надсилається.
-- Зберігання подій — 90 днів, це налаштування самого GlitchTip.
+## Owner's decisions (2026-12-07)
+- Failures are unhandled API errors (5xx responses), browser errors outside API requests and AI tool errors. A failed receipt fiscalization is a warning. Gemini failures and 4xx responses are not sent.
+- Errors from the login screen are accepted. The intake route is behind nginx basic auth anyway.
+- Alerts: GlitchTip sends a webhook to the CRM, the CRM forwards it to the owner's Telegram bot.
+- GlitchTip opens only through Tailscale, like Coolify. It has no public page.
+- All failed fiscalizations are one issue in GlitchTip. GlitchTip sends a message once per issue (this is how it works): later failures are visible there in the counter, but there will be no new Telegram message.
+- After an unhandled background error the API process exits, as now, and Docker restarts it.
+- When a section crashes, the message replaces only that section. The menu and the other sections work.
+- Production only: without GlitchTip settings (dev, tests, CI) nothing is sent.
+- Events are kept for 90 days; this is a setting of GlitchTip itself.
 
 ## User stories
-- Як власник, я бачу кожну нову помилку в Telegram і відкриваю її в GlitchTip, щоб полагодити до того, як поскаржиться продавець.
-- Як продавець, коли розділ падає, я бачу, що робити, і можу далі працювати в інших розділах.
+- As the owner, I see every new error in Telegram and open it in GlitchTip, so that I fix it before a seller complains.
+- As a seller, when a section crashes, I see what to do and can keep working in the other sections.
 
-## Критерії приймання
+## Acceptance criteria
 
 ### API
-- AC-1. Дано GlitchTip налаштований. Коли запит `POST /api/sales` падає з неочікуваною помилкою (наприклад, база недоступна). Тоді відповідь та сама, що й зараз (`500`), а в GlitchTip з'являється подія з типом і текстом помилки (очищеним за AC-16), методом і шаблоном шляху (`POST /api/sales`) та стеком.
-- AC-2. Дано відповіді `400`, `401`, `403`, `404`, `413`, `429` (наприклад, «Товар «Мус Old» в архіві» або неправильний пароль). Тоді подій у GlitchTip немає.
-- AC-3. Дано продаж збережено, а фіскалізація чека №15 впала. Тоді продаж лишається збереженим зі статусом фіскалізації «помилка», як і зараз, а в GlitchTip з'являється попередження з номером чека 15 і текстом помилки. Те саме для повернення: попередження з номером повернення.
-- AC-3a. Дано за день не вдалася фіскалізація чеків №15, №16 і №17. Тоді в GlitchTip це одна проблема з трьома подіями, і вебхук про нову помилку надходить один раз.
-- AC-4. Дано ключ Checkbox не заданий, і продаж отримує статус «пропущено». Тоді подій немає.
-- AC-5. Дано Gemini повернув будь-яку помилку (`429`, `503`, хибний ключ). Тоді подій немає.
-- AC-6. Дано інструмент AI впав через помилку CRM (наприклад, база недоступна). Тоді в GlitchTip з'являється подія з назвою інструмента, без аргументів, які надіслала модель.
-- AC-7. Дано у фоні API стався відхилений проміс, який ніхто не обробив. Тоді подія потрапляє в GlitchTip, а після цього процес завершується, як і зараз.
-- AC-7a. Дано помилка сталася в маршруті прийому подій (AC-12) або у вебхуку сповіщень (AC-20). Тоді вона пишеться в лог і в GlitchTip не надсилається, щоб не утворився цикл.
+- AC-1. Given GlitchTip is configured. When the request `POST /api/sales` fails with an unexpected error (for example, the database is unavailable). Then the response is the same as now (`500`), and GlitchTip gets an event with the error type and text (cleaned per AC-16), the method and the path template (`POST /api/sales`) and the stack.
+- AC-2. Given the responses `400`, `401`, `403`, `404`, `413`, `429` (for example, 'Product "Мус Old" is archived' or a wrong password). Then there are no events in GlitchTip.
+- AC-3. Given a sale is saved and the fiscalization of receipt #15 failed. Then the sale stays saved with the fiscal status "fiscalization failed", as now, and GlitchTip gets a warning with receipt number 15 and the error text. The same for a return: a warning with the return number.
+- AC-3a. Given the fiscalization of receipts #15, #16 and #17 failed during one day. Then in GlitchTip it is one issue with three events, and the new-error webhook arrives once.
+- AC-4. Given the Checkbox key is not set, and a sale gets the status "not fiscalized". Then there are no events.
+- AC-5. Given Gemini returned any error (`429`, `503`, a bad key). Then there are no events.
+- AC-6. Given an AI tool failed because of a CRM error (for example, the database is unavailable). Then GlitchTip gets an event with the tool name, without the arguments the model sent.
+- AC-7. Given a rejected promise that nobody handled happened in the API background. Then the event reaches GlitchTip, and after that the process exits, as now.
+- AC-7a. Given an error happened in the event intake route (AC-12) or in the alert webhook (AC-20). Then it is written to the log and not sent to GlitchTip, so that no loop appears.
 
-### Браузер
-- AC-8. Дано під час показу розділу «Звіти» сталася помилка. Тоді замість розділу продавець бачить «Щось пішло не так. Ми вже знаємо про це.» і кнопку «Відкрити знову», яка показує розділ заново без перезавантаження. Меню й інші розділи працюють. У GlitchTip з'являється подія з типом і текстом помилки та назвою розділу («reports»).
-- AC-8a. Дано помилка сталася поза розділом: в оболонці (меню, шапка), на екрані входу або поки завантажується користувач. Тоді замість усієї сторінки видно те саме повідомлення з кнопкою «Оновити сторінку», яка перезавантажує сторінку. Подія потрапляє в GlitchTip.
-- AC-9. Дано в браузері сталася необроблена помилка або відхилений проміс, які не є помилкою запиту до API. Тоді подія потрапляє в GlitchTip, а екран лишається як є.
-- AC-10. Дано помилка запиту до API: відповідь `4xx` чи `5xx` або сервер недоступний. Тоді браузер її в GlitchTip не надсилає, навіть якщо її ніхто не обробив. Збої `5xx` записує сам API.
-- AC-11. Дано продавець ще не увійшов. Коли на екрані входу стається помилка. Тоді подія потрапляє в GlitchTip так само.
+### Browser
+- AC-8. Given an error happened while rendering the "Reports" section. Then instead of the section the seller sees "Something went wrong. We already know about it." and a "Reopen" button, which shows the section again without a page reload. The menu and the other sections work. GlitchTip gets an event with the error type and text and the section name ("reports").
+- AC-8a. Given an error happened outside a section: in the shell (menu, header), on the login screen or while the user is loading. Then the same message replaces the whole page, with a "Reload page" button that reloads the page. The event reaches GlitchTip.
+- AC-9. Given an unhandled error or a rejected promise happened in the browser and it is not an API request error. Then the event reaches GlitchTip, and the screen stays as it is.
+- AC-10. Given an API request error: a `4xx` or `5xx` response or an unreachable server. Then the browser does not send it to GlitchTip, even if nobody handled it. The API itself records `5xx` failures.
+- AC-11. Given the seller has not signed in yet. When an error happens on the login screen. Then the event reaches GlitchTip in the same way.
 
-### Маршрут прийому
-- AC-12. Дано браузер надсилає подію. Тоді вона йде на адресу самої CRM (за тим самим basic auth), а API пересилає її в GlitchTip внутрішньою мережею сервера.
-- AC-13. Дано запит на прийом більший за 200 КБ. Тоді відповідь `413`, нічого не пересилається.
-- AC-14. Дано протягом поточної хвилини (за годинником сервера) пересилається вже 60 подій, від усіх браузерів разом. Коли приходить наступна. Тоді відповідь `429`, вона не пересилається. З початком нової хвилини прийом відновлюється. Відхилені запити ліміт не витрачають.
-- AC-15. Дано подія адресована не проєкту CRM у GlitchTip (інший хост чи проєкт). Тоді відповідь `400`, нічого не пересилається.
-- AC-15a. Дано GlitchTip не налаштований або не відповідає. Тоді маршрут прийому відповідає `204`, подія відкидається, а браузер помилок не показує.
+### Intake route
+- AC-12. Given the browser sends an event. Then it goes to the address of the CRM itself (behind the same basic auth), and the API forwards it to GlitchTip over the server's internal network.
+- AC-13. Given an intake request larger than 200 KB. Then the response is `413`, nothing is forwarded.
+- AC-14. Given 60 events have already been forwarded during the current minute (by the server clock), from all browsers together. When the next one arrives. Then the response is `429`, it is not forwarded. Intake resumes when a new minute starts. Rejected requests do not use up the limit.
+- AC-15. Given an event addressed to something other than the CRM project in GlitchTip (another host or project). Then the response is `400`, nothing is forwarded.
+- AC-15a. Given GlitchTip is not configured or does not respond. Then the intake route answers `204`, the event is dropped, and the browser shows no errors.
 
-### Персональні дані
-- AC-16. Дано текст помилки містить телефон («+380671234567», «380671234567» чи «0671234567») або email. Тоді в події на їх місці стоїть «[прибрано]», решта тексту лишається. Так само в браузерних подіях.
-- AC-17. Дано будь-яка подія API. Тоді в ній немає тіла запиту, рядка запиту після «?», cookie, заголовків `X-Api-Token` і `Authorization`, IP-адреси. Це стосується всіх маршрутів, зокрема продажів, постачальників, користувачів, паролів і питань до AI.
-- AC-18. Дано подія API. Тоді про того, хто робив запит, є лише: id і роль користувача; «mcp» для запиту з токеном MCP; нічого для запиту без входу.
-- AC-19. Дано продавець вводив у полях телефон, пароль чи питання до AI. Коли в браузері стається помилка. Тоді значень полів у події немає. Є лише id і роль користувача, якщо він увійшов.
+### Personal data
+- AC-16. Given the error text contains a phone number ("+380671234567", "380671234567" or "0671234567") or an email. Then the event has «[прибрано]» ("removed") in their place, and the rest of the text stays. The same for browser events.
+- AC-17. Given any API event. Then it contains no request body, no query string after "?", no cookie, no `X-Api-Token` and `Authorization` headers, no IP address. This covers all routes, including sales, suppliers, users, passwords and questions to AI.
+- AC-18. Given an API event. Then about the person who made the request it has only: the user's id and role; "mcp" for a request with the MCP token; nothing for a request without a login.
+- AC-19. Given a seller typed a phone number, a password or a question to AI into the fields. When an error happens in the browser. Then the event has no field values. It has only the user's id and role, if they are signed in.
 
-### Сповіщення в Telegram
-- AC-20. Дано GlitchTip надсилає вебхук про нову помилку «TypeError: x is undefined». Тоді власник отримує в Telegram повідомлення з назвою помилки і посиланням на неї в GlitchTip. Посилання відкривається через Tailscale. Вебхук іде від GlitchTip до API внутрішньою мережею сервера, не через nginx, і маршрут перевіряє лише секрет.
-- AC-21. Дано вебхук прийшов без правильного секрету. Тоді відповідь `404`, у Telegram нічого не надсилається.
-- AC-22. Дано Telegram недоступний або токен бота хибний. Тоді CRM пише рядок у лог, а в GlitchTip нової події про це не створює.
-- AC-23. Дано Telegram-бот не налаштований. Тоді вебхук приймається без помилки, і в лог пишеться рядок, що сповіщення вимкнені.
+### Telegram alerts
+- AC-20. Given GlitchTip sends a webhook about a new error "TypeError: x is undefined". Then the owner gets a Telegram message with the error title and a link to it in GlitchTip. The link opens through Tailscale. The webhook goes from GlitchTip to the API over the server's internal network, not through nginx, and the route checks only the secret.
+- AC-21. Given the webhook came without the correct secret. Then the response is `404`, nothing is sent to Telegram.
+- AC-22. Given Telegram is unavailable or the bot token is wrong. Then the CRM writes a line to the log and does not create a new GlitchTip event about it.
+- AC-23. Given the Telegram bot is not configured. Then the webhook is accepted without an error, and the log gets a line that alerts are off.
 
-### Без налаштувань і збої
-- AC-24. Дано адресу GlitchTip не задано (dev, тести, CI). Тоді API запускається як звичайно, нічого не пересилає, а при старті в лог пишеться один рядок «Error tracking is off». Браузер може надсилати події на маршрут прийому, і той відповідає за AC-15a.
-- AC-25. Дано GlitchTip не відповідає. Тоді продаж проводиться так само, без помилок і без очікування GlitchTip, а продавець нічого не помічає.
+### Without settings and during failures
+- AC-24. Given the GlitchTip address is not set (dev, tests, CI). Then the API starts as usual, forwards nothing, and at startup the log gets one line "Error tracking is off". The browser may send events to the intake route, and it answers per AC-15a.
+- AC-25. Given GlitchTip does not respond. Then a sale goes through in the same way, without errors and without waiting for GlitchTip, and the seller notices nothing.
 
-## Нефункційні вимоги
-- Відправка подій не затримує відповідь API: вона йде у фоні.
-- Події позначено версією збірки (коміт), якщо Coolify її передає, щоб було видно, після якого деплою з'явилася помилка.
-- Секрети (адреса з ключем проєкту, токен бота, секрет вебхука) живуть лише в змінних оточення на сервері. Репозиторій публічний.
-- Автотести не звертаються ні до GlitchTip, ні до Telegram.
+## Non-functional requirements
+- Sending events does not delay the API response: it happens in the background.
+- Events are marked with the build version (commit) if Coolify passes it, to see after which deploy an error appeared.
+- Secrets (the address with the project key, the bot token, the webhook secret) live only in environment variables on the server. The repository is public.
+- Automated tests call neither GlitchTip nor Telegram.
 
-## Налаштування поза кодом (власник)
-- Встановити GlitchTip у Coolify, створити проєкт CRM, задати зберігання 90 днів, додати базу GlitchTip у бекапи.
-- Створити Telegram-бота і дізнатися id свого чату.
-- У GlitchTip додати вебхук-отримувача з внутрішньою адресою API (не публічною адресою CRM) і секретом. Точну адресу дасть /design.
+## Setup outside the code (owner)
+- Install GlitchTip in Coolify, create a CRM project, set retention to 90 days, add the GlitchTip database to the backups.
+- Create a Telegram bot and find out the id of their chat.
+- In GlitchTip add a webhook recipient with the internal API address (not the public CRM address) and the secret. /design will give the exact address.
 
-## Відкриті питання
-- Немає.
+## Open questions
+- None.
 
 ## Handoff
-AC: 29. Відкриті питання: 0. Далі: /design error-tracking.
+ACs: 29. Open questions: 0. Next: /design error-tracking.

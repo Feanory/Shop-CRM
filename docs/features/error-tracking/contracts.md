@@ -1,119 +1,119 @@
-# Контракти: Збір помилок у GlitchTip
+# Contracts: Error tracking in GlitchTip
 
-Рішення про GlitchTip і про власний легкий звітувальник — у [ADR 0006](../../adr/0006-error-tracking.md).
+The decisions about GlitchTip and our own light reporter are in [ADR 0006](../../adr/0006-error-tracking.md).
 
-## Схема БД
-Змін і міграції немає.
+## DB schema
+No changes and no migration.
 
-## Як іде подія (AC-12, AC-20)
+## How an event travels (AC-12, AC-20)
 ```
-браузер ──POST /api/errors/envelope──> nginx (basic auth) ──> API ──мережа crm-errors──> GlitchTip
-API (власні помилки) ─────────────────────────────────────мережа crm-errors──> GlitchTip
-GlitchTip ──вебхук──мережа crm-errors──> API /api/errors/alerts/<секрет> ──HTTPS──> Telegram
+browser ──POST /api/errors/envelope──> nginx (basic auth) ──> API ──crm-errors network──> GlitchTip
+API (its own errors) ─────────────────────────────────────crm-errors network──> GlitchTip
+GlitchTip ──webhook──crm-errors network──> API /api/errors/alerts/<secret> ──HTTPS──> Telegram
 ```
-- `crm-errors` — окрема Docker-мережа на сервері. Власник створює її один раз (`docker network create crm-errors`).
-- У `docker-compose.prod.yml` сервіс `api` отримує мережі `default` і `crm-errors` (повна форма запису, з `aliases: [crm-api]` у `crm-errors`), а на верхньому рівні `networks: { crm-errors: { external: true } }`. Без `default` API втратив би зв'язок із `db` і nginx. У GlitchTip (сервіс у Coolify) мережа додається так само, з псевдонімом `glitchtip`.
-- Псевдоніми не змінюються між деплоями, на відміну від імен контейнерів.
-- У GlitchTip потрібне `GLITCHTIP_ALLOW_PRIVATE_IPS=true`, інакше він не надсилає вебхук на внутрішню адресу.
+- `crm-errors` is a separate Docker network on the server. The owner creates it once (`docker network create crm-errors`).
+- In `docker-compose.prod.yml` the `api` service gets the networks `default` and `crm-errors` (the full form, with `aliases: [crm-api]` in `crm-errors`), and the top level gets `networks: { crm-errors: { external: true } }`. Without `default` the API would lose its connection to `db` and nginx. In GlitchTip (a Coolify service) the network is added in the same way, with the alias `glitchtip`.
+- Aliases do not change between deploys, unlike container names.
+- GlitchTip needs `GLITCHTIP_ALLOW_PRIVATE_IPS=true`, otherwise it does not send the webhook to an internal address.
 
 ## API
 
 ### `POST /api/errors/envelope` (AC-9, AC-11…AC-15a, AC-19, AC-24)
-- `@Public()`. Перевірку CSRF проходить звичайно: браузер додає `X-Requested-With: crm`.
-- Тіло — envelope Sentry як текст (`text/plain` або `application/x-sentry-envelope`), розбирається лише на цьому маршруті, до 200 КБ.
-- Перший рядок — заголовок із `dsn`. Він має дорівнювати `BROWSER_DSN = "https://crm@errors.invalid/1"`. Справжнього DSN браузер не знає.
-- API перевіряє ліміт, лишає в envelope лише елементи типу `event`, очищує їх (AC-16, AC-19), підставляє справжній DSN і пересилає `POST {ERROR_TRACKING_URL}/api/{projectId}/envelope/` із `X-Sentry-Auth`. Відповіді GlitchTip не чекає.
+- `@Public()`. It passes the CSRF check as usual: the browser adds `X-Requested-With: crm`.
+- The body is a Sentry envelope as text (`text/plain` or `application/x-sentry-envelope`), parsed only on this route, up to 200 KB.
+- The first line is a header with `dsn`. It must equal `BROWSER_DSN = "https://crm@errors.invalid/1"`. The browser does not know the real DSN.
+- The API checks the limit, keeps only the `event` items in the envelope, cleans them (AC-16, AC-19), puts in the real DSN and forwards `POST {ERROR_TRACKING_URL}/api/{projectId}/envelope/` with `X-Sentry-Auth`. It does not wait for the GlitchTip response.
 
-Перевірки йдуть у такому порядку, і перші три виконуються завжди, навіть коли збір вимкнений:
+The checks run in this order, and the first three always run, even when tracking is off:
 
-| Випадок | Відповідь | AC |
+| Case | Response | AC |
 |---|---|---|
-| 1. Тіло більше 200 КБ | `413` | AC-13 |
-| 2. Не envelope, або `dsn` інший | `400` | AC-15 |
-| 3. Ліміт 60 подій за календарну хвилину (на весь сервер) вичерпано | `429` | AC-14 |
-| 4. Збір вимкнений: подія відкидається | `204` | AC-15a, AC-24 |
-| 5. Прийнято й переслано (або GlitchTip не відповів) | `204` | AC-12, AC-15a |
+| 1. The body is larger than 200 KB | `413` | AC-13 |
+| 2. Not an envelope, or another `dsn` | `400` | AC-15 |
+| 3. The limit of 60 events per calendar minute (for the whole server) is used up | `429` | AC-14 |
+| 4. Tracking is off: the event is dropped | `204` | AC-15a, AC-24 |
+| 5. Accepted and forwarded (or GlitchTip did not respond) | `204` | AC-12, AC-15a |
 
-Ліміт рахує лише запити, що дійшли до кроку 3 і пройшли його.
+The limit counts only the requests that reached step 3 and passed it.
 
-Помилки самого маршруту лише пишуться в лог (AC-7a).
+Errors of the route itself are only written to the log (AC-7a).
 
 ### `POST /api/errors/alerts/:secret` (AC-20…AC-23)
-- `@Public()` і новий `@SkipCsrf()`: GlitchTip не вміє додавати заголовки.
-- Звертаються лише внутрішньою мережею: `http://crm-api:3000/api/errors/alerts/<ERROR_ALERT_SECRET>`.
-- Секрет порівнюється за сталий час. Інший секрет або `ERROR_ALERT_SECRET` не заданий → `404`.
-- Тіло — вебхук GlitchTip: `{ "text", "attachments": [{ "title", "title_link", "text", "fields": [{ "title", "value" }] }] }`. В одному запиті може бути кілька проблем.
-- Для перших 5 attachments надсилається одне повідомлення `POST https://api.telegram.org/bot<TOKEN>/sendMessage`, без `parse_mode` і з `disable_web_page_preview: true`:
+- `@Public()` and the new `@SkipCsrf()`: GlitchTip cannot add headers.
+- It is called only over the internal network: `http://crm-api:3000/api/errors/alerts/<ERROR_ALERT_SECRET>`.
+- The secret is compared in constant time. Another secret, or `ERROR_ALERT_SECRET` not set → `404`.
+- The body is the GlitchTip webhook: `{ "text", "attachments": [{ "title", "title_link", "text", "fields": [{ "title", "value" }] }] }`. One request can contain several issues.
+- For the first 5 attachments one message `POST https://api.telegram.org/bot<TOKEN>/sendMessage` is sent, without `parse_mode` and with `disable_web_page_preview: true` (the text is Ukrainian; the first line means "New error in the CRM"):
   ```
   Нова помилка в CRM
   <title>
   <text>
   <title_link>
   ```
-  Далі «…і ще N», якщо їх більше.
-- Відповідь `200` завжди після правильного секрету, зокрема коли Telegram недоступний (лог без токена, AC-22) або не налаштований (лог «Telegram alerts are off», AC-23).
-- Помилки маршруту лише в лог (AC-7a).
+  Then «…і ще N» ("…and N more") if there are more.
+- The response is always `200` after a correct secret, also when Telegram is unavailable (a log line without the token, AC-22) or not configured (the log line "Telegram alerts are off", AC-23).
+- Errors of the route go only to the log (AC-7a).
 
-## Звітувальник API (`error-reporter`)
-Власний клас на `@sentry/core` 11 (`makeDsn`, `createEventEnvelope`, `serializeEnvelope`, `exceptionFromError`, `createStackParser`) і власному парсері рядків стека Node. `@sentry/node` і OpenTelemetry не використовуються.
-- `report(error, context)` і `warn(message, error, context)` не чекають відправки й ніколи не кидають. Тайм-аут 5 с, не більше 20 подій у черзі. GlitchTip вимкнений → нічого не робить.
-- **Подія містить:** `exception` (тип, текст після очищення, кадри стека), `level`, `environment: "production"`, `release` (з `SOURCE_COMMIT`, якщо є), теги `route` (`POST /api/sales`, шаблон з `request.route.path`) і `section` чи `tool` за потреби, `user: { id, role }` або `{ id: "mcp" }`. GlitchTip 7 зберігає в `user` лише стандартні поля (`id`, `username`, `email`, `ip_address`) і відкидає `role`, тому роль ще й у тезі `role` (перевірено в T-09).
-- **Подія ніколи не містить** (AC-17): тіла, рядка запиту, заголовків, cookie, IP.
-- **Очищення (AC-16):**
-  - у кожному рядку події `\+?380\d{9}`, окремі `0\d{9}` і email замінюються на «[прибрано]» (та сама функція є у вебі);
-  - помилки Prisma (`name` починається з `PrismaClient`) скорочуються, бо посередині повного тексту є аргументи запиту. Лишаються перший непорожній рядок (де викликано, наприклад «Invalid `prisma.sale.create()` invocation»), останній непорожній рядок (причина, наприклад «Can't reach database server at `db:5432`») і код з `code` або `errorCode`, якщо він є.
+## API reporter (`error-reporter`)
+Our own class on `@sentry/core` 11 (`makeDsn`, `createEventEnvelope`, `serializeEnvelope`, `exceptionFromError`, `createStackParser`) and our own Node stack line parser. `@sentry/node` and OpenTelemetry are not used.
+- `report(error, context)` and `warn(message, error, context)` do not wait for sending and never throw. Timeout 5 s, at most 20 events in the queue. GlitchTip is off → it does nothing.
+- **An event contains:** `exception` (type, text after cleaning, stack frames), `level`, `environment: "production"`, `release` (from `SOURCE_COMMIT`, if present), the tags `route` (`POST /api/sales`, the template from `request.route.path`) and `section` or `tool` when needed, `user: { id, role }` or `{ id: "mcp" }`. GlitchTip 7 keeps only the standard fields in `user` (`id`, `username`, `email`, `ip_address`) and drops `role`, so the role is also in the `role` tag (checked in T-09).
+- **An event never contains** (AC-17): the body, the query string, headers, cookies, the IP.
+- **Cleaning (AC-16):**
+  - in every string of the event `\+?380\d{9}`, standalone `0\d{9}` and emails are replaced with «[прибрано]» (the web has the same function);
+  - Prisma errors (`name` starts with `PrismaClient`) are shortened, because the middle of the full text has the query arguments. What stays is the first non-empty line (where it was called, for example "Invalid `prisma.sale.create()` invocation"), the last non-empty line (the cause, for example "Can't reach database server at `db:5432`") and the code from `code` or `errorCode`, if there is one.
 
-| Де | Що | AC |
+| Where | What | AC |
 |---|---|---|
-| Глобальний фільтр винятків (`APP_FILTER`, на основі `BaseExceptionFilter`) | `report` для всього, що не `HttpException` або має статус ≥ 500, крім маршрутів `/api/errors/*`. Відповідь клієнту не змінюється. | AC-1, AC-2, AC-7a |
-| `process.on('unhandledRejection' / 'uncaughtException')` у `main.ts` | стек у лог через `Logger` (як Node друкує зараз), `report`, потім чекати відправки до 2 с і `process.exit(1)` | AC-7, AC-24 |
-| `sales.service.ts`, `sale-returns.service.ts` (`fiscalize`, catch) | `warn('Fiscalization failed', error, { kind: 'sale' \| 'return', number })`: текст і стек помилки в події, `fingerprint: ['fiscalization-failed']` | AC-3, AC-3a |
-| `fiscal.service.ts` SKIPPED, Gemini (`GeminiError`) | нічого | AC-4, AC-5 |
-| `ai-tools.ts` (catch) | `report(error, { tool })`, без аргументів | AC-6 |
+| Global exception filter (`APP_FILTER`, based on `BaseExceptionFilter`) | `report` for everything that is not an `HttpException` or has a status ≥ 500, except the `/api/errors/*` routes. The response to the client does not change. | AC-1, AC-2, AC-7a |
+| `process.on('unhandledRejection' / 'uncaughtException')` in `main.ts` | the stack to the log through `Logger` (as Node prints it now), `report`, then wait for sending up to 2 s and `process.exit(1)` | AC-7, AC-24 |
+| `sales.service.ts`, `sale-returns.service.ts` (`fiscalize`, catch) | `warn('Fiscalization failed', error, { kind: 'sale' \| 'return', number })`: the error text and stack in the event, `fingerprint: ['fiscalization-failed']` | AC-3, AC-3a |
+| `fiscal.service.ts` SKIPPED, Gemini (`GeminiError`) | nothing | AC-4, AC-5 |
+| `ai-tools.ts` (catch) | `report(error, { tool })`, without the arguments | AC-6 |
 
-## Веб
-- `@sentry/browser` 11 з `dsn: BROWSER_DSN`, `tunnel: '/api/errors/envelope'`, `transportOptions.headers: { 'X-Requested-With': 'crm' }`.
-- Лише інтеграції `globalHandlers`, `linkedErrors`, `dedupe`: без хлібних крихт, трасування й запису сесій. `sendDefaultPii: false`.
-- `beforeSend`: відкидає `ApiError` (AC-10) і очищує рядки (AC-16).
-- `request.ts` кидає `ApiError` з полем `status` (`0` — сервер недоступний), щоб помилки API відрізнялися від інших. Текст повідомлення той самий.
-- `setUser({ id, role })` і `setTag('role', role)` після входу, `setUser(null)` і `setTag('role', undefined)` після виходу (AC-18, AC-19). Тег `section` — поточний розділ (AC-8).
-- Межі помилок — `react-error-boundary` 6: класів у нашому коді немає. Деталі в [ux-flow.md](ux-flow.md).
+## Web
+- `@sentry/browser` 11 with `dsn: BROWSER_DSN`, `tunnel: '/api/errors/envelope'`, `transportOptions.headers: { 'X-Requested-With': 'crm' }`.
+- Only the integrations `globalHandlers`, `linkedErrors`, `dedupe`: no breadcrumbs, tracing or session replay. `sendDefaultPii: false`.
+- `beforeSend`: drops `ApiError` (AC-10) and cleans the strings (AC-16).
+- `request.ts` throws `ApiError` with a `status` field (`0` — the server is unreachable), so that API errors can be told from the others. The message text is the same.
+- `setUser({ id, role })` and `setTag('role', role)` after login, `setUser(null)` and `setTag('role', undefined)` after logout (AC-18, AC-19). The `section` tag is the current section (AC-8).
+- Error boundaries use `react-error-boundary` 6: there are no classes in our code. Details in [ux-flow.md](ux-flow.md).
 
-## Спільні типи
-Немає: контракти внутрішні для кожного застосунку.
+## Shared types
+None: the contracts are internal to each app.
 
-## Змінні оточення (API)
-Усі необов'язкові. Неправильне значення пише рядок у лог при старті і вимикає свою частину, але **не зупиняє API**.
+## Environment variables (API)
+All are optional. A wrong value writes a line to the log at startup and turns its part off, but **does not stop the API**.
 
-| Змінна | Формат | Порожня | Неправильна |
+| Variable | Format | Empty | Wrong |
 |---|---|---|---|
-| `ERROR_TRACKING_DSN` | DSN із GlitchTip: `https://<key>@<host>/<projectId>` | збір вимкнений, лог «Error tracking is off» (AC-24) | лог «ERROR_TRACKING_DSN is not a valid DSN; error tracking is off» |
-| `ERROR_TRACKING_URL` | внутрішня адреса GlitchTip, `http://glitchtip:8000` | збір вимкнений, той самий лог | лог «ERROR_TRACKING_URL is not a valid URL; error tracking is off» |
-| `ERROR_ALERT_SECRET` | 32+ символи `A-Za-z0-9_-` | вебхук → `404` | лог «ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off» |
-| `TELEGRAM_BOT_TOKEN` | `<цифри>:<30+ символів A-Za-z0-9_->` | лог «Telegram alerts are off» | лог «TELEGRAM_BOT_TOKEN has a wrong format; Telegram alerts are off» |
-| `TELEGRAM_CHAT_ID` | ціле, можна з мінусом | як для токена | лог «TELEGRAM_CHAT_ID must be a number; Telegram alerts are off» |
-| `SOURCE_COMMIT` | будь-який рядок, його передає Coolify | без `release` | — |
+| `ERROR_TRACKING_DSN` | the DSN from GlitchTip: `https://<key>@<host>/<projectId>` | tracking is off, log "Error tracking is off" (AC-24) | log "ERROR_TRACKING_DSN is not a valid DSN; error tracking is off" |
+| `ERROR_TRACKING_URL` | the internal GlitchTip address, `http://glitchtip:8000` | tracking is off, the same log line | log "ERROR_TRACKING_URL is not a valid URL; error tracking is off" |
+| `ERROR_ALERT_SECRET` | 32+ characters `A-Za-z0-9_-` | webhook → `404` | log "ERROR_ALERT_SECRET must be 32+ characters of A-Za-z0-9_-; alerts webhook is off" |
+| `TELEGRAM_BOT_TOKEN` | `<digits>:<30+ characters A-Za-z0-9_->` | log "Telegram alerts are off" | log "TELEGRAM_BOT_TOKEN has a wrong format; Telegram alerts are off" |
+| `TELEGRAM_CHAT_ID` | an integer, may have a minus | as for the token | log "TELEGRAM_CHAT_ID must be a number; Telegram alerts are off" |
+| `SOURCE_COMMIT` | any string, passed by Coolify | no `release` | — |
 
-У логи значення не потрапляють. Нові змінні додаються в `.env.example` і `docker-compose.prod.yml`. `e2e/stand.ts` задає їх порожніми.
+The values never reach the logs. The new variables are added to `.env.example` and `docker-compose.prod.yml`. `e2e/stand.ts` sets them empty.
 
-## Шлях у продакшн
-- **Браузер:** Funnel → nginx (basic auth) → `/api/errors/envelope`. Ліміт тіла nginx 20 МБ, API — 200 КБ.
-- **API → GlitchTip і GlitchTip → API:** лише мережа `crm-errors`. Публічних адрес у GlitchTip немає, його інтерфейс доступний через Tailscale.
-- **API → Telegram:** вихідний HTTPS.
-- **CI, тести:** без цих змінних. Тести підміняють `fetch` і не звертаються ні до GlitchTip, ні до Telegram.
+## Production path
+- **Browser:** Funnel → nginx (basic auth) → `/api/errors/envelope`. The nginx body limit is 20 MB, the API limit is 200 KB.
+- **API → GlitchTip and GlitchTip → API:** only the `crm-errors` network. GlitchTip has no public addresses, its interface is available through Tailscale.
+- **API → Telegram:** outgoing HTTPS.
+- **CI, tests:** without these variables. Tests replace `fetch` and call neither GlitchTip nor Telegram.
 
-## Покриття AC
-| AC | Контракт |
+## AC coverage
+| AC | Contract |
 |---|---|
-| AC-1, AC-2, AC-7a | глобальний фільтр |
-| AC-3, AC-3a, AC-4, AC-5, AC-6 | таблиця «Де» |
+| AC-1, AC-2, AC-7a | global filter |
+| AC-3, AC-3a, AC-4, AC-5, AC-6 | the "Where" table |
 | AC-7 | `process.on` |
 | AC-8, AC-8a | ux-flow |
-| AC-9, AC-10, AC-11, AC-19 | веб і `POST /api/errors/envelope` |
+| AC-9, AC-10, AC-11, AC-19 | web and `POST /api/errors/envelope` |
 | AC-12…AC-15a, AC-24 | `POST /api/errors/envelope` |
-| AC-16, AC-17, AC-18 | звітувальник API, очищення |
+| AC-16, AC-17, AC-18 | API reporter, cleaning |
 | AC-20…AC-23 | `POST /api/errors/alerts/:secret` |
-| AC-25 | `report` не чекає відправки |
+| AC-25 | `report` does not wait for sending |
 
 ## Handoff
-Ендпоінтів: 2 нові. Міграції немає. ADR 0006. Далі: /tasks error-tracking.
+Endpoints: 2 new. No migration. ADR 0006. Next: /tasks error-tracking.

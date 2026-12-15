@@ -1,48 +1,48 @@
-# План тестів: Розпізнавання накладних постачальника
+# Test plan: Supplier invoice recognition
 
-Жоден автотест не звертається до Gemini: unit-тести підміняють `fetch` або `GeminiClient`, integration — провайдер `GEMINI_CLIENT`, e2e — `page.route` на `POST /api/receipts/recognize`. Справжній Gemini — лише в ручних T-04 і T-17.
+No automated test calls Gemini: unit tests replace `fetch` or `GeminiClient`, integration — the provider `GEMINI_CLIENT`, e2e — `page.route` on `POST /api/receipts/recognize`. The real Gemini is only in the manual T-04 and T-17.
 
-| Критерій | Рівень | Файл тесту | Крайні випадки |
+| Criterion | Level | Test file | Edge cases |
 |---|---|---|---|
-| AC-1 | page | `ReceiptEditor.test.tsx`, `ReceiptsPage.test.tsx` | новий прихід; чернетка без рядків; є рядок; є лише `pendingLines`; проведений; видалили всі рядки — кнопка знову є |
-| AC-2 | integration | `invoice-recognition.int.test.ts`, `access-matrix.test.ts` | продавець 403; MCP-токен 403; Gemini не викликано |
-| AC-3 | page | `RecognizeInvoiceModal.test.tsx`, `ReceiptsPage.test.tsx` | постачальник з чернетки; лише активні; після 200 постачальник приходу змінився |
-| AC-4 | unit + integration + page | `invoiceForm.test.ts`, `invoice-recognition.dto.test.ts`, `invoice-recognition.int.test.ts`, `RecognizeInvoiceModal.test.tsx` | курс 0, −1, 1000, 1000,0001, 5 знаків, «41,5» = «41.5»; доставка −1, 3 знаки; без постачальника; архівований постачальник |
-| AC-5 | unit + integration + page | `invoiceFiles.test.ts`, `invoiceForm.test.ts`, `invoice-recognition.dto.test.ts`, `recognize-body.test.ts`, `invoice-recognition.int.test.ts` | 11 файлів; PDF + зображення; 2 PDF; GIF; HEIC з порожнім `File.type`; 10 МБ і 10 МБ + 1 байт; тіло 15 МБ → 413 з текстом; інший маршрут лишився на 100 КБ |
-| AC-6 | page | `ReceiptsPage.test.tsx` | закриття до відповіді: `abort` викликано, пізня відповідь не змінила чернетку |
-| AC-7 | unit + e2e + ручна | `invoice-recognition.service.test.ts`, `e2e/invoice-recognition.spec.ts`, T-04, T-17 | 16 рядків з 4 скріншотів (живцем); тайм-аут 90 с на обидві моделі |
-| AC-8 | unit | `dedupe-lines.test.ts` | 1+1 → 1; 2+2 → 2; 2+1 → 2; той самий Item No з іншою кількістю; без Item No; регістр і пробіли; сторінки PDF |
-| AC-9 | unit + page + e2e | `invoice-costs.test.ts`, `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | $88.35 = $88.35 — немає; $84.17 ≠ $88.35 — текст; підсумок не прочитано — немає |
-| AC-10 | unit | `recognition-note.test.ts`, `invoiceLines.test.ts` | `41,5` → `41,50`; `41,5375`; `$0.00`; поля заповнені — не перезаписуються |
-| AC-11 | unit | `invoice-costs.test.ts` | лише податок; лише знижка; обидва; нулі — немає |
-| AC-12 | unit + page | `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | 0 рядків → 422 з текстом; вікно відкрите з файлами |
-| AC-13 | unit | `recognition-response.test.ts`, `invoice-costs.test.ts` | кількість `null`, 0, −1, 2.5; сума `null`; рядок без кількості бере участь у розподілі, без суми — ні |
-| AC-14 | unit + integration | `invoice-costs.test.ts`, `invoice-recognition.int.test.ts` | 266.86 і 40.82 на всіх 16 рядках зразка; без проміжного округлення частки; `S` = 0 з доставкою — текст |
-| AC-15 | unit | `invoice-costs.test.ts` | без доставки 217.60 і 33.28 |
-| AC-16 | unit | `invoice-costs.test.ts` | рядок $0.00 → 0.00 при доставці $20 |
-| AC-17 | unit + page | `invoice-costs.test.ts`, `invoiceLines.test.ts`, `ReceiptsPage.test.tsx` | `expectedTotal` 4496.53 (половина вгору з 4496.525); різниця 0,12; мінус; рядок без ціни — немає; зміна кількості ховає, підтвердження — ні; після збереження зникає |
-| AC-18 | unit | `invoiceLines.test.ts` | 4130 коп.; обидва Item No; порожня кількість; порожня ціна; роздрібна з першого / з другого рядка |
-| AC-19 | unit | `invoiceLines.test.ts` | `retailPrice: ''` у розпізнаних рядках |
-| AC-20 | unit + integration + page | `line-matching.test.ts`, `line-matching.int.test.ts`, `ReceiptLinesTable.test.tsx` | активний товар з пам'яті; архівований — як без пам'яті; бейдж «З пам'яті» |
-| AC-21 | integration + page | `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | один збіг серед 7 товарів з тим самим ароматом; регістр; подвійні пробіли; «Підтвердити» |
-| AC-22 | integration + page | `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | 2 і 6 збігів (показано 5); `Select` варіантів |
-| AC-23 | unit + integration + page | `line-matching.test.ts`, `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | 0 збігів; немає аромату; немає типу; дії «Інший товар», «Створити товар», «Видалити» |
-| AC-24 | integration | `line-matching.int.test.ts` | переклад з пам'яті перемагає Gemini; без пам'яті — Gemini |
-| AC-25 | page + e2e | `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | `initialValues` (назва, бренд, ціна); товар стає товаром цього рядка; товар уже в іншому рядку — об'єднання |
-| AC-26 | unit + integration | `type-translation.test.ts`, `type-translation.int.test.ts` | змінений тип; лишений запропонований; назва без аромату в кінці; порожній префікс; заміна попереднього; продавець 403; `PATCH` ігнорує поле |
-| AC-27 | page + e2e | `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | «Зберегти чернетку» і «Провести» з `pendingLines` — без запитів і без вікна підтвердження |
-| AC-28 | unit + integration + page + e2e | `receipts.service.test.ts`, `item-matches.int.test.ts`, `invoiceLines.test.ts`, `e2e/invoice-recognition.spec.ts` | пари з приходом в одній транзакції; заміна товару; без постачальника — нічого; невдала транзакція — нічого; `productId` поза `items` → 400 |
-| AC-29 | integration + page | `item-matches.int.test.ts`, `ReceiptsPage.test.tsx` | розпізнали і закрили — таблиця порожня |
-| AC-30 | unit + page | `gemini-client.test.ts`, `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | ключ порожній → 503; з пробілами, 401, 403, 400 `API_KEY_INVALID` → 502; вікно відкрите |
-| AC-31 | unit + page | `gemini-client.test.ts`, `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | 429 → запасна модель; 5xx на обох → 503; мережа; тайм-аут; тіло не JSON; текст не JSON; чужа форма; 400 → 502 без запасної |
-| AC-32 | page | `RecognizeInvoiceModal.test.tsx` | `busy`: кнопка `loading`, поля неактивні |
-| AC-33 | unit + integration | `recognition-response.test.ts`, `invoice-recognition.service.test.ts`, `invoice-recognition.int.test.ts` | `shipTo`/`billTo` у відповіді Gemini відкинуто; немає у відповіді API; лог без тіла |
-| AC-34 | unit | `invoice-recognition.service.test.ts`, `recognition-request.test.ts` | `store: false`; немає звернень до файлової системи і Files API |
-| AC-35 | unit + integration | `invoice-recognition.service.test.ts`, `invoice-recognition.int.test.ts`, `type-translation.int.test.ts` | після розпізнавання кількість рядків у таблицях не змінилась; переклад лише при створенні товару |
+| AC-1 | page | `ReceiptEditor.test.tsx`, `ReceiptsPage.test.tsx` | a new receipt; a draft without lines; there is a line; there are only `pendingLines`; a posted one; all lines removed — the button is there again |
+| AC-2 | integration | `invoice-recognition.int.test.ts`, `access-matrix.test.ts` | a seller 403; the MCP token 403; Gemini is not called |
+| AC-3 | page | `RecognizeInvoiceModal.test.tsx`, `ReceiptsPage.test.tsx` | the supplier from the draft; only active ones; after 200 the receipt's supplier changed |
+| AC-4 | unit + integration + page | `invoiceForm.test.ts`, `invoice-recognition.dto.test.ts`, `invoice-recognition.int.test.ts`, `RecognizeInvoiceModal.test.tsx` | rate 0, −1, 1000, 1000.0001, 5 decimals, "41,5" = "41.5"; delivery −1, 3 decimals; no supplier; an archived supplier |
+| AC-5 | unit + integration + page | `invoiceFiles.test.ts`, `invoiceForm.test.ts`, `invoice-recognition.dto.test.ts`, `recognize-body.test.ts`, `invoice-recognition.int.test.ts` | 11 files; a PDF + images; 2 PDFs; GIF; HEIC with an empty `File.type`; 10 MB and 10 MB + 1 byte; a 15 MB body → 413 with the text; another route stayed at 100 KB |
+| AC-6 | page | `ReceiptsPage.test.tsx` | closing before the response: `abort` is called, a late response did not change the draft |
+| AC-7 | unit + e2e + manual | `invoice-recognition.service.test.ts`, `e2e/invoice-recognition.spec.ts`, T-04, T-17 | 16 lines from 4 screenshots (live); a 90 s timeout for both models |
+| AC-8 | unit | `dedupe-lines.test.ts` | 1+1 → 1; 2+2 → 2; 2+1 → 2; the same Item No with another quantity; without an Item No; case and spaces; PDF pages |
+| AC-9 | unit + page + e2e | `invoice-costs.test.ts`, `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | $88.35 = $88.35 — none; $84.17 ≠ $88.35 — the text; the subtotal was not read — none |
+| AC-10 | unit | `recognition-note.test.ts`, `invoiceLines.test.ts` | `41,5` → `41,50`; `41,5375`; `$0.00`; filled fields are not overwritten |
+| AC-11 | unit | `invoice-costs.test.ts` | only tax; only a discount; both; zeros — none |
+| AC-12 | unit + page | `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | 0 lines → 422 with the text; the window is open with the files |
+| AC-13 | unit | `recognition-response.test.ts`, `invoice-costs.test.ts` | quantity `null`, 0, −1, 2.5; sum `null`; a line without a quantity takes part in the spreading, without a sum — not |
+| AC-14 | unit + integration | `invoice-costs.test.ts`, `invoice-recognition.int.test.ts` | 266.86 and 40.82 on all 16 sample lines; no intermediate rounding of the share; `S` = 0 with delivery — the text |
+| AC-15 | unit | `invoice-costs.test.ts` | without delivery 217.60 and 33.28 |
+| AC-16 | unit | `invoice-costs.test.ts` | a $0.00 line → 0.00 with delivery $20 |
+| AC-17 | unit + page | `invoice-costs.test.ts`, `invoiceLines.test.ts`, `ReceiptsPage.test.tsx` | `expectedTotal` 4496.53 (half up from 4496.525); the difference 0.12; minus; a line without a price — none; a quantity change hides it, confirming does not; after saving it disappears |
+| AC-18 | unit | `invoiceLines.test.ts` | 4130 kopecks; both Item No; an empty quantity; an empty price; the retail price from the first / the second line |
+| AC-19 | unit | `invoiceLines.test.ts` | `retailPrice: ''` in recognised lines |
+| AC-20 | unit + integration + page | `line-matching.test.ts`, `line-matching.int.test.ts`, `ReceiptLinesTable.test.tsx` | an active product from memory; an archived one — as without memory; the "From memory" badge |
+| AC-21 | integration + page | `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | one match among 7 products with the same scent; case; double spaces; "Confirm" |
+| AC-22 | integration + page | `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | 2 and 6 matches (5 shown); the `Select` of options |
+| AC-23 | unit + integration + page | `line-matching.test.ts`, `line-matching.int.test.ts`, `PendingInvoiceLines.test.tsx` | 0 matches; no scent; no type; the actions "Another product", "Create product", "Remove" |
+| AC-24 | integration | `line-matching.int.test.ts` | a translation from memory wins over Gemini; without memory — Gemini |
+| AC-25 | page + e2e | `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | `initialValues` (name, brand, price); the product becomes the product of this line; the product is already in another line — merging |
+| AC-26 | unit + integration | `type-translation.test.ts`, `type-translation.int.test.ts` | a changed type; the suggested one left; a name without the scent at the end; an empty prefix; replacing the previous one; a seller 403; `PATCH` ignores the field |
+| AC-27 | page + e2e | `ReceiptsPage.test.tsx`, `e2e/invoice-recognition.spec.ts` | "Save draft" and "Post" with `pendingLines` — no requests and no confirmation window |
+| AC-28 | unit + integration + page + e2e | `receipts.service.test.ts`, `item-matches.int.test.ts`, `invoiceLines.test.ts`, `e2e/invoice-recognition.spec.ts` | pairs with the receipt in one transaction; replacing a product; without a supplier — nothing; a failed transaction — nothing; a `productId` outside `items` → 400 |
+| AC-29 | integration + page | `item-matches.int.test.ts`, `ReceiptsPage.test.tsx` | recognised and closed — the table is empty |
+| AC-30 | unit + page | `gemini-client.test.ts`, `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | an empty key → 503; with spaces, 401, 403, 400 `API_KEY_INVALID` → 502; the window is open |
+| AC-31 | unit + page | `gemini-client.test.ts`, `invoice-recognition.service.test.ts`, `ReceiptsPage.test.tsx` | 429 → the fallback model; 5xx on both → 503; network; timeout; the body is not JSON; the text is not JSON; a wrong shape; 400 → 502 without the fallback |
+| AC-32 | page | `RecognizeInvoiceModal.test.tsx` | `busy`: the button is `loading`, the fields are disabled |
+| AC-33 | unit + integration | `recognition-response.test.ts`, `invoice-recognition.service.test.ts`, `invoice-recognition.int.test.ts` | `shipTo`/`billTo` in the Gemini response are dropped; absent in the API response; a log without the body |
+| AC-34 | unit | `invoice-recognition.service.test.ts`, `recognition-request.test.ts` | `store: false`; no calls to the file system and the Files API |
+| AC-35 | unit + integration | `invoice-recognition.service.test.ts`, `invoice-recognition.int.test.ts`, `type-translation.int.test.ts` | after recognition the number of rows in the tables did not change; a translation only when a product is created |
 
-Рівні: unit (Vitest, мок Prisma) · integration (Testcontainers, справжній Postgres) · page (Testing Library) · e2e (Playwright) · ручна (T-04, T-17).
+Levels: unit (Vitest, mocked Prisma) · integration (Testcontainers, real Postgres) · page (Testing Library) · e2e (Playwright) · manual (T-04, T-17).
 
-Гроші й пам'ять (hard path): AC-14 і AC-28 мають integration-тести; головний потік — e2e у T-16.
+Money and memory (hard path): AC-14 and AC-28 have integration tests; the main flow is the e2e in T-16.
 
 ## Handoff
-Усі 35 AC мають задачу і запланований тест. Ручні перевірки: T-04 (Gemini на зразках, до UI) і T-17 (dev-стенд).
+All 35 AC have a task and a planned test. Manual checks: T-04 (Gemini on the samples, before the UI) and T-17 (the dev stand).

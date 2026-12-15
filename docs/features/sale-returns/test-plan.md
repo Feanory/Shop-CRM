@@ -1,37 +1,37 @@
-# План тестів: Повернення товару
+# Test plan: Sale returns
 
-Рівні: **unit** (Vitest, мок Prisma) · **int** (Testcontainers, справжній Postgres 16) · **page** (Testing Library + `userEvent`, мок `src/api/*` і `utils/notify`) · **e2e** (Playwright, повний стенд).
-Шлях hard: кожен критерій про гроші або залишок має int-тест; головний потік має e2e.
+Levels: **unit** (Vitest, mocked Prisma) · **int** (Testcontainers, real Postgres 16) · **page** (Testing Library + `userEvent`, mocked `src/api/*` and `utils/notify`) · **e2e** (Playwright, the full stand).
+Hard path: every money or stock criterion has an int test; the main flow has an e2e.
 
-| Критерій | Рівень | Файл тесту | Задача | Крайні випадки |
+| Criterion | Level | Test file | Task | Edge cases |
 |---|---|---|---|---|
-| AC-1 список дня | int, page | `sales.int.test.ts`, `SalesTable.test.tsx`, `SalesPage.test.tsx` | T-07, T-11, T-13 | чек о 23:30 за Києвом у своєму дні; порожній день; без `date` — сьогодні; неправильна дата → 400 |
-| AC-2 пошук за номером | unit, page | `sales.service.test.ts`, `SalesPage.test.tsx` | T-07, T-13 | чек іншого дня і джерела; 404 «Чек №999 не знайдено» |
-| AC-3 картка | unit, page | `sale-view.test.ts`, `SaleCard.test.tsx` | T-07, T-11 | позиція з частковим поверненням; кілька повернень у хронологічному порядку |
-| AC-4 повне повернення | int, page, e2e | `sale-returns.int.test.ts`, `SalesPage.test.tsx`, `MovementsTable.test.tsx`, `e2e/sale-returns.spec.ts` | T-05, T-13, T-14, T-15 | залишок 5 → 7; рух RETURN +2 з `saleId` і `returnId`; спосіб = спосіб чека; «Чек №101» у журналі |
-| AC-5 накопичене округлення | unit, int, e2e | `return-amount.test.ts`, `sale-returns.int.test.ts`, `e2e/sale-returns.spec.ts` | T-02, T-05, T-15 | 146,67 → 146,66 → 146,67, разом 440,00 |
-| AC-6 дрібні суми | unit | `return-amount.test.ts` | T-02 | S = 1,00, n = 150: кожен крок ≥ 0, Σ = 1,00; також веб-розрахунок у `returnAmount.test.ts` |
-| AC-7 знижка на чек | unit | `return-amount.test.ts`, `returnAmount.test.ts` | T-02, T-10 | частка знижки на чек уже в `discount` позиції |
-| AC-8 сума 0,00 | unit, int | `return-amount.test.ts`, `sale-returns.int.test.ts` | T-02, T-05 | повернення 0,00, залишок зростає |
-| AC-9 сума і спосіб у формі | unit, page | `returnAmount.test.ts`, `ReturnForm.test.tsx` | T-10, T-12 | сума змінюється з кількістю; спосіб не редагується |
-| AC-10 понад залишок | int, page | `sale-returns.int.test.ts`, `ReturnForm.test.tsx` | T-05, T-12 | 409 «не більше 1 шт.»; 409 «уже повернено повністю»; нічого не записано; поле не приймає більше залишку |
-| AC-11 нічого не вибрано | unit, page | `return-request.test.ts`, `ReturnForm.test.tsx` | T-03, T-12 | порожні / відсутні `items`; кнопка неактивна |
-| AC-12 неправильний запит | unit, int | `return-request.test.ts`, `sale-returns.int.test.ts`, `sales.dto.test.ts` | T-03, T-05, T-06 | кількість 0, −1, 0,5; дубль позиції; позиція з іншого чека; порядок перевірок; поля проходять `whitelist` |
-| AC-13 повернено повністю | unit, page | `sale-view.test.ts`, `SaleCard.test.tsx`, `SalesTable.test.tsx` | T-07, T-11 | `returnStatus FULL`, `returnable false`, бейдж у списку і картці |
-| AC-14 одночасні повернення | int | `sale-returns.int.test.ts` | T-05 | два паралельні запити на останню штуку: один 201, один 409; залишок +1; один рух |
-| AC-15 імпорт / Хорошоп | unit, int | `sale-view.test.ts`, `sale-returns.int.test.ts`, `SaleCard.test.tsx` | T-05, T-07, T-11 | IMPORT і HOROSHOP: `returnable false`, 400, нічого не записано |
-| AC-16 нефіскалізований чек | int | `sale-returns.int.test.ts` | T-05 | чек SKIPPED і FAILED повертається |
-| AC-17 архівний товар | int | `sale-returns.int.test.ts` | T-05 | залишок зростає, `isActive` лишається `false` |
-| AC-18 коментар | unit, int, page | `return-request.test.ts`, `sale-returns.int.test.ts`, `ReturnForm.test.tsx`, `MovementsTable.test.tsx` | T-03, T-05, T-12, T-14 | без коментаря; 500 символів проходить, 501 → 400; коментар у `note` руху і в картці |
-| AC-19 без Checkbox | unit | `fiscal.service.test.ts`, `sale-returns.service.test.ts` | T-04, T-05 | `fiscalStatus SKIPPED` |
-| AC-20 ПРРО з помилкою | unit, page | `sale-returns.service.test.ts`, `SalesPage.test.tsx` | T-05, T-13 | виняток → `FAILED`, повернення і залишок збережені; повідомлення з попередженням |
-| AC-21 звіт за днями | int, e2e | `reports-returns.int.test.ts`, `e2e/sale-returns.spec.ts` | T-09, T-15 | день лише з поверненням (receipts 0, discount 0); 1 грудня не змінюється; підсумок 150 / 80 / 70; межа дня за Києвом |
-| AC-22 звіт за групами | int | `reports-returns.int.test.ts` | T-09 | від'ємна кількість у періоді лише з поверненнями |
-| AC-23 зведення і топ | int, unit | `reports-returns.int.test.ts`, `SalesSummary.test.tsx` | T-08, T-14 | `revenue` рядок навіть без продажів; товар із нетто ≤ 0 не в топі; середній чек (revenue + returns) / receipts |
-| AC-24 MCP | unit | `apps/mcp/src/server.test.ts` | T-10 | опис згадує повернення; інструмент передає `returns` з API без змін |
+| AC-1 the day's list | int, page | `sales.int.test.ts`, `SalesTable.test.tsx`, `SalesPage.test.tsx` | T-07, T-11, T-13 | a sale at 23:30 Kyiv time in its own day; an empty day; without `date` — today; a wrong date → 400 |
+| AC-2 search by number | unit, page | `sales.service.test.ts`, `SalesPage.test.tsx` | T-07, T-13 | a sale from another day and source; 404 "Sale #999 not found" |
+| AC-3 the card | unit, page | `sale-view.test.ts`, `SaleCard.test.tsx` | T-07, T-11 | a line with a partial return; several returns in chronological order |
+| AC-4 a full return | int, page, e2e | `sale-returns.int.test.ts`, `SalesPage.test.tsx`, `MovementsTable.test.tsx`, `e2e/sale-returns.spec.ts` | T-05, T-13, T-14, T-15 | stock 5 → 7; a RETURN +2 movement with `saleId` and `returnId`; the method = the sale's method; "Sale #101" in the log |
+| AC-5 accumulated rounding | unit, int, e2e | `return-amount.test.ts`, `sale-returns.int.test.ts`, `e2e/sale-returns.spec.ts` | T-02, T-05, T-15 | 146.67 → 146.66 → 146.67, 440.00 in total |
+| AC-6 small sums | unit | `return-amount.test.ts` | T-02 | S = 1.00, n = 150: every step ≥ 0, Σ = 1.00; also the web calculation in `returnAmount.test.ts` |
+| AC-7 receipt discount | unit | `return-amount.test.ts`, `returnAmount.test.ts` | T-02, T-10 | the share of the receipt discount is already in the line's `discount` |
+| AC-8 sum 0.00 | unit, int | `return-amount.test.ts`, `sale-returns.int.test.ts` | T-02, T-05 | a return of 0.00, the stock grows |
+| AC-9 the sum and the method in the form | unit, page | `returnAmount.test.ts`, `ReturnForm.test.tsx` | T-10, T-12 | the sum changes with the quantity; the method is not editable |
+| AC-10 more than is left | int, page | `sale-returns.int.test.ts`, `ReturnForm.test.tsx` | T-05, T-12 | 409 "at most 1 pcs"; 409 "has already been fully returned"; nothing is written; the field does not accept more than is left |
+| AC-11 nothing is chosen | unit, page | `return-request.test.ts`, `ReturnForm.test.tsx` | T-03, T-12 | empty / missing `items`; the button is disabled |
+| AC-12 a wrong request | unit, int | `return-request.test.ts`, `sale-returns.int.test.ts`, `sales.dto.test.ts` | T-03, T-05, T-06 | quantity 0, −1, 0.5; a duplicate line; a line from another sale; the order of checks; the fields pass `whitelist` |
+| AC-13 fully returned | unit, page | `sale-view.test.ts`, `SaleCard.test.tsx`, `SalesTable.test.tsx` | T-07, T-11 | `returnStatus FULL`, `returnable false`, the badge in the list and the card |
+| AC-14 simultaneous returns | int | `sale-returns.int.test.ts` | T-05 | two parallel requests for the last piece: one 201, one 409; stock +1; one movement |
+| AC-15 import / Horoshop | unit, int | `sale-view.test.ts`, `sale-returns.int.test.ts`, `SaleCard.test.tsx` | T-05, T-07, T-11 | IMPORT and HOROSHOP: `returnable false`, 400, nothing is written |
+| AC-16 a sale that is not fiscalized | int | `sale-returns.int.test.ts` | T-05 | a SKIPPED and a FAILED sale can be returned |
+| AC-17 an archived product | int | `sale-returns.int.test.ts` | T-05 | the stock grows, `isActive` stays `false` |
+| AC-18 the comment | unit, int, page | `return-request.test.ts`, `sale-returns.int.test.ts`, `ReturnForm.test.tsx`, `MovementsTable.test.tsx` | T-03, T-05, T-12, T-14 | without a comment; 500 characters pass, 501 → 400; the comment in the movement's `note` and in the card |
+| AC-19 without Checkbox | unit | `fiscal.service.test.ts`, `sale-returns.service.test.ts` | T-04, T-05 | `fiscalStatus SKIPPED` |
+| AC-20 the PRRO with an error | unit, page | `sale-returns.service.test.ts`, `SalesPage.test.tsx` | T-05, T-13 | an exception → `FAILED`, the return and the stock are saved; the message with a warning |
+| AC-21 the report by day | int, e2e | `reports-returns.int.test.ts`, `e2e/sale-returns.spec.ts` | T-09, T-15 | a day with only a return (receipts 0, discount 0); 1 December does not change; the total 150 / 80 / 70; the Kyiv day boundary |
+| AC-22 the report by group | int | `reports-returns.int.test.ts` | T-09 | a negative quantity in a period with only returns |
+| AC-23 the summary and the top | int, unit | `reports-returns.int.test.ts`, `SalesSummary.test.tsx` | T-08, T-14 | `revenue` is a string even without sales; a product with net ≤ 0 is not in the top; the average receipt (revenue + returns) / receipts |
+| AC-24 MCP | unit | `apps/mcp/src/server.test.ts` | T-10 | the description mentions returns; the tool passes `returns` from the API unchanged |
 
-## Покриття
-Кожен із 24 критеріїв має задачу і запланований тест. Критерії про гроші та залишок (AC-4, 5, 8, 10, 12, 14–18, 21–23) мають int-тести на Postgres. Головний потік (продаж → часткове повернення → залишок → звіт) покриває e2e у T-15.
+## Coverage
+Each of the 24 criteria has a task and a planned test. The money and stock criteria (AC-4, 5, 8, 10, 12, 14–18, 21–23) have int tests on Postgres. The main flow (a sale → a partial return → the stock → the report) is covered by the e2e in T-15.
 
 ## Handoff
-24/24 критеріїв покрито. Далі: `/implement sale-returns T-01`.
+24/24 criteria are covered. Next: `/implement sale-returns T-01`.

@@ -1,61 +1,61 @@
-# UX-flow: Пошук товару на касі і продаж у мінус
+# UX flow: Product search at the till and selling below zero
 
-## Екрани
-| Екран | Де (`src/pages/...`) | Компоненти (з design-system.md) |
+## Screens
+| Screen | Where (`src/pages/...`) | Components (from design-system.md) |
 |---|---|---|
-| Каса | `PosPage.tsx` | `BarcodeForm` (без змін), `ProductPicker` (`price="retail"`, `showBrand`), `CartTable` (+ `Badge` нестачі), `CheckoutBar` (без змін) |
-| Товари | `ProductsTable.tsx` | без змін: червоний `Badge` для `stock <= 0` уже показує «-1» |
-| Прихід, Ревізія | `ReceiptEditor.tsx`, `StocktakeCountPanel.tsx` | `ProductPicker` без нових пропсів — вигляд не змінюється |
+| Till | `PosPage.tsx` | `BarcodeForm` (unchanged), `ProductPicker` (`price="retail"`, `showBrand`), `CartTable` (+ shortage `Badge`), `CheckoutBar` (unchanged) |
+| Products | `ProductsTable.tsx` | unchanged: the red `Badge` for `stock <= 0` already shows "-1" |
+| Receipt, Stocktake | `ReceiptEditor.tsx`, `StocktakeCountPanel.tsx` | `ProductPicker` without the new props — the look does not change |
 
-Розкладка каси: заголовок «Каса» → `BarcodeForm` (autoFocus, як і зараз) → `ProductPicker` → `Paper` з кошиком і оплатою. Список результатів пікера розгортається під полем пошуку і зсуває кошик униз (як у приходах).
+Till layout: the title "Till" → `BarcodeForm` (autoFocus, as now) → `ProductPicker` → `Paper` with the cart and payment. The picker's result list opens below the search field and pushes the cart down (as in receipts).
 
-## Стан сторінки каси
-- `search` — текст поля пошуку; `debouncedSearch` = `useDebouncedValue(search, 300)`.
+## Till page state
+- `search` — the text of the search field; `debouncedSearch` = `useDebouncedValue(search, 300)`.
 - `text = search.trim()`, `debouncedText = debouncedSearch.trim()`.
-- `found = useLoad(() => debouncedText ? getProducts({ q: debouncedText, pageSize: 8 }).then((page) => ({ query: debouncedText, items: page.items })) : Promise.resolve(null), [debouncedText])`. Порожній або з пробілів текст — без запиту (AC-7). Відповідь несе текст запиту, на який вона відповідає.
-- `answered = text !== '' && found.data?.query === text` — є відповідь саме на поточний текст.
-- У пікер передається:
+- `found = useLoad(() => debouncedText ? getProducts({ q: debouncedText, pageSize: 8 }).then((page) => ({ query: debouncedText, items: page.items })) : Promise.resolve(null), [debouncedText])`. Empty text or only spaces — no request (AC-7). The response carries the query text it answers.
+- `answered = text !== '' && found.data?.query === text` — there is a response to exactly the current text.
+- Passed to the picker:
   - `results` = `answered ? found.data.items : []`;
   - `loading` = `text !== '' && !answered && (text !== debouncedText || found.loading)`;
-  - `answered` (новий проп, див. контракти) — «Нічого не знайдено» показується лише коли `answered` і `results` порожні.
-- Наслідки (AC-10, AC-10a):
-  - поки друкую або йде новий запит, старі результати не показуються і їх не можна клікнути;
-  - якщо запит упав, `useLoad` лишає старі `data`, але їхній `query` не збігається з текстом: список порожній, «Нічого не знайдено» немає, є лише `notifyError`;
-  - пізня відповідь після очищення поля нічого не показує (`text === ''`); `useLoad` до того ж ігнорує відповіді на застарілі запити.
+  - `answered` (a new prop, see the contracts) — "Nothing found" is shown only when `answered` and `results` is empty.
+- Consequences (AC-10, AC-10a):
+  - while I type or a new request runs, the old results are not shown and cannot be clicked;
+  - if the request failed, `useLoad` keeps the old `data`, but their `query` does not match the text: the list is empty, there is no "Nothing found", only `notifyError`;
+  - a late response after clearing the field shows nothing (`text === ''`); besides, `useLoad` ignores responses to outdated requests.
 
-## Потік
+## Flow
 ```mermaid
 flowchart TD
-  idle[Каса, курсор у сканері] -->|сканує штрихкод| lookup[GET /products/barcode/:code]
-  lookup -->|isActive=false| archived[notifyError «Товар «X» в архіві»; кошик без змін; курсор у сканері]
-  lookup -->|активний| add[addToCart: +1]
-  lookup -->|404 / помилка| err1[notifyError]
-  idle -->|друкує в полі пошуку| wait[300 мс без натискань]
+  idle[Till, cursor in the scanner] -->|scans a barcode| lookup[GET /products/barcode/:code]
+  lookup -->|isActive=false| archived[notifyError 'Product X is archived'; cart unchanged; cursor in the scanner]
+  lookup -->|active| add[addToCart: +1]
+  lookup -->|404 / error| err1[notifyError]
+  idle -->|types in the search field| wait[300 ms without key presses]
   wait --> search[GET /products?q=…&pageSize=8]
-  search -->|є результати| list[Список: назва; бренд · артикул · залишок; роздрібна ціна]
-  search -->|0 результатів| empty[«Нічого не знайдено»]
-  search -->|помилка| err2[notifyError; кошик без змін]
-  list -->|клік| add
-  add -->|з пошуку| reset[поле пошуку очищено, список сховано, фокус у сканер]
-  add --> cart[Кошик; Badge «на складі N», якщо кількість > N]
-  cart -->|Готівка / Картка| pay[POST /sales]
-  pay -->|201| ok[notifySuccess «Чек №… на … грн, …»]
-  pay -->|400 в архіві / інша помилка| err3[notifyError; кошик лишається]
+  search -->|results| list[List: name; brand · SKU · stock; retail price]
+  search -->|0 results| empty['Nothing found']
+  search -->|error| err2[notifyError; cart unchanged]
+  list -->|click| add
+  add -->|from search| reset[search field cleared, list hidden, focus in the scanner]
+  add --> cart[Cart; Badge 'in stock N' if quantity > N]
+  cart -->|Cash / Card| pay[POST /sales]
+  pay -->|201| ok[notifySuccess 'Sale #… for … UAH, …']
+  pay -->|400 archived / another error| err3[notifyError; the cart stays]
 ```
 
-## Стани
-- Завантаження: `Loader` праворуч у полі пошуку, поки йде пауза 300 мс або запит.
-- Порожньо: поле пошуку порожнє — нічого під ним; відповідь без збігів — «Нічого не знайдено»; кошик порожній — «Кошик порожній. Відскануйте або знайдіть товар.»
-- Помилка:
-  - пошук: `notifyError(error)` (робить `useLoad`), AC-10;
-  - сканування архівного товару: `notifyError(new Error(\`Товар «${product.name}» в архіві\`))`, AC-24;
-  - оплата з архівним товаром: `notifyError` з текстом API «Товар «…» в архіві», AC-25.
-- Успіх: `notifySuccess("Чек №… на … грн, …")` — без змін. Додавання в кошик сповіщень не показує.
-- Нестача: жовтий `Badge` «на складі N» у рядку кошика; оплата доступна (AC-11, AC-12, AC-12a).
+## States
+- Loading: a `Loader` on the right of the search field during the 300 ms pause or the request.
+- Empty: the search field is empty — nothing below it; a response without matches — "Nothing found"; the cart is empty — "The cart is empty. Scan or find a product."
+- Error:
+  - search: `notifyError(error)` (done by `useLoad`), AC-10;
+  - scanning an archived product: `notifyError(new Error(\`Product "${product.name}" is archived\`))`, AC-24;
+  - paying with an archived product: `notifyError` with the API text 'Product "…" is archived', AC-25.
+- Success: `notifySuccess("Sale #… for … UAH, …")` — unchanged. Adding to the cart shows no notifications.
+- Shortage: a yellow `Badge` "in stock N" in the cart line; payment is available (AC-11, AC-12, AC-12a).
 
-## Фокус
-- Після вибору з пошуку: `barcodeInput.current?.focus()` (AC-8).
-- Після сканування (будь-який результат) і після оплати — як і зараз, фокус у сканері.
+## Focus
+- After a choice from search: `barcodeInput.current?.focus()` (AC-8).
+- After a scan (any result) and after payment — as now, focus in the scanner.
 
 ## Handoff
-Один змінений екран (Каса) і два змінені компоненти (`ProductPicker`, `CartTable`). Далі: /tasks pos-name-search.
+One changed screen (Till) and two changed components (`ProductPicker`, `CartTable`). Next: /tasks pos-name-search.

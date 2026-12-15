@@ -1,55 +1,55 @@
-# UX-flow: Розпізнавання накладних постачальника
+# UX flow: Supplier invoice recognition
 
-## Екрани
-| Екран | Де (`src/pages/...`) | Компоненти (з design-system.md) |
+## Screens
+| Screen | Where (`src/pages/...`) | Components (from design-system.md) |
 |---|---|---|
-| Прихід (новий або чернетка) | `ReceiptsPage.tsx` | `ReceiptEditor` (+ кнопка «Розпізнати накладну»), `ReceiptLinesTable` (бейдж «З пам'яті»), новий `PendingInvoiceLines`, `Text` з різницею округлення |
-| Вікно «Розпізнати накладну» | новий `RecognizeInvoiceModal` | `Modal`, `Select` (постачальник), `TextInput` (курс, доставка — текст, щоб приймати кому), `FileInput` (`multiple`, `accept`), `Button` з `loading` |
-| Вікно «Новий товар» з рядка | наявний `Modal` + `ProductForm` | `ProductForm` з `initialValues` (назва, бренд, ціна закупівлі) |
+| Receipt (new or a draft) | `ReceiptsPage.tsx` | `ReceiptEditor` (+ the "Recognise invoice" button), `ReceiptLinesTable` (the "From memory" badge), new `PendingInvoiceLines`, `Text` with the rounding difference |
+| "Recognise invoice" window | new `RecognizeInvoiceModal` | `Modal`, `Select` (supplier), `TextInput` (rate, delivery — text, to accept a comma), `FileInput` (`multiple`, `accept`), `Button` with `loading` |
+| "New product" window from a line | the existing `Modal` + `ProductForm` | `ProductForm` with `initialValues` (name, brand, purchase price) |
 
-## Потік
+## Flow
 ```mermaid
 flowchart TD
-  empty[Прихід без рядків] -->|Розпізнати накладну| modal[Вікно: постачальник, курс, доставка, файли]
-  modal -->|Скасувати / закрити, навіть під час обробки| empty
-  modal -->|Розпізнати: помилка полів| modal
-  modal -->|Розпізнати| wait[Обробка до 90 с, кнопка loading]
+  empty[Receipt without lines] -->|Recognise invoice| modal[Window: supplier, rate, delivery, files]
+  modal -->|Cancel / close, even during processing| empty
+  modal -->|Recognise: field errors| modal
+  modal -->|Recognise| wait[Processing up to 90 s, the button is loading]
   wait -->|422 / 502 / 503| modal
-  wait -->|200| draft[Прихід: рядки З пам'яті в таблиці, Перевірте і Не знайдено окремо]
-  draft -->|Підтвердити / вибрати варіант / знайти пошуком| draft
-  draft -->|Створити товар| product[Форма товару з підставленими полями]
-  product -->|Зберегти товар| draft
-  draft -->|Видалити рядок| draft
-  draft -->|Зберегти, є Перевірте/Не знайдено| draft
-  draft -->|Зберегти, усі підтверджені| saved[Чернетка збережена, пам'ять записана]
+  wait -->|200| draft[Receipt: From memory lines in the table, Check and Not found separately]
+  draft -->|Confirm / choose an option / find by search| draft
+  draft -->|Create product| product[Product form with filled-in fields]
+  product -->|Save the product| draft
+  draft -->|Remove a line| draft
+  draft -->|Save, there are Check/Not found| draft
+  draft -->|Save, all confirmed| saved[Draft saved, memory written]
 ```
 
-## Деталі
-- **Кнопка «Розпізнати накладну»** (`IconFileInvoice`) у `ReceiptEditor` поруч зі способами додати товар. Видно, коли прихід не проведено і `lines` та `pendingLines` порожні (AC-1). Новий проп `onRecognize?: () => void`; без пропа кнопки немає.
-- **Вікно.** Поля з `useForm`, правила з `utils/invoiceForm.ts`; помилки біля полів (AC-4), помилка файлів біля `FileInput` (AC-5). Постачальник — лише активні, за замовчуванням з чернетки (AC-3). Під час обробки поля й кнопка неактивні, кнопка показує `loading` (AC-32). Закриття під час обробки викликає `abort()`; відповідь, що прийде пізніше, ігнорується (AC-6).
-- **Після `200`** (`utils/invoiceLines.ts`):
-  - `supplierId` чернетки ← постачальник з вікна; `invoiceNumber` ← `invoiceNumber`, якщо поле порожнє; `note` ← `note`, якщо поле порожнє (AC-3, AC-10);
-  - рядки `memory` → одразу в `lines` (з `itemNos`, `fromMemory: true`, `retailPrice: ''`), однакові товари об'єднуються (AC-18, AC-19, AC-20);
-  - рядки `check` і `notFound` → `pendingLines` (AC-21…AC-23);
+## Details
+- **The "Recognise invoice" button** (`IconFileInvoice`) is in `ReceiptEditor` next to the ways to add a product. It is visible when the receipt is not posted and `lines` and `pendingLines` are empty (AC-1). A new prop `onRecognize?: () => void`; without the prop there is no button.
+- **The window.** Fields with `useForm`, rules from `utils/invoiceForm.ts`; errors at the fields (AC-4), the file error at `FileInput` (AC-5). Suppliers — only active, from the draft by default (AC-3). During processing the fields and the button are disabled, the button shows `loading` (AC-32). Closing during processing calls `abort()`; a response that comes later is ignored (AC-6).
+- **After `200`** (`utils/invoiceLines.ts`):
+  - the draft's `supplierId` ← the supplier from the window; `invoiceNumber` ← `invoiceNumber` if the field is empty; `note` ← `note` if the field is empty (AC-3, AC-10);
+  - `memory` lines → straight into `lines` (with `itemNos`, `fromMemory: true`, `retailPrice: ''`), the same products are merged (AC-18, AC-19, AC-20);
+  - `check` and `notFound` lines → `pendingLines` (AC-21…AC-23);
   - `recognition` ← `{ expectedTotal, differenceVisible: true }`;
-  - кожне попередження з `warnings` — `notifyWarning(text)` (жовте, зникає через 15 с), вікно закривається.
-- **`PendingInvoiceLines`** — таблиця над `ReceiptLinesTable`, видно, поки є рядки. Колонки: назва з накладної («Mahogany Teakwood · PocketBac Hand Sanitizer · Item No 028004921»), кількість, ціна закупівлі, статус (`Badge` «Перевірте» жовтий / «Не знайдено» червоний), дії:
-  - `check` з одним товаром: його назва і кнопка «Підтвердити»;
-  - для всіх: один пошуковий `Select` (автокомпліт, список відкривається поверх сторінки, а не займає місце в таблиці) з підказкою «Інший товар…». Поки поле порожнє, у списку — варіанти з `candidates` (для `check` з кількома збігами, AC-22); коли власник пише, — результати пошуку товарів для **цього** рядка. Вибір → рядок переходить у `lines`. Пошук рядка окремий від загального поля «Пошук товару» приходу: текст не дублюється, другого блоку результатів немає (зауваження власника з ручної перевірки, 2026-12-12);
-  - «Створити товар» (лише `notFound`), «Видалити».
-  Підтвердження або вибір переносить рядок у `lines` з об'єднанням (AC-18).
-- **«Створити товар»** відкриває наявну модалку «Новий товар» з `initialValues`: назва `«${typeUk} ${scent}»` (або те, що прочитано), бренд `brand`, ціна закупівлі `unitCost` (AC-25). `createProduct` отримує `invoiceLine: { type, scent }`, якщо обидва прочитані (AC-26). Після збереження товар стає товаром **цього** рядка, а не новим рядком з кількістю 1; рядок переходить у `lines` з об'єднанням.
-- **Різниця округлення** (`Text c="dimmed"` під таблицею): «Різниця з накладною через округлення: 0,12 ₴», рахується в копійках з `expectedTotal`. Видно, коли `differenceVisible`, усі рядки (`lines` і `pendingLines`) мають кількість і ціну і різниця ≠ 0 (AC-17). Ручна зміна кількості чи ціни, додавання або видалення рядка ставить `differenceVisible: false`; підтвердження, вибір, створення товару й об'єднання — ні.
-- **«Зберегти чернетку» і «Провести»:** обидві кнопки зберігають через `saveDraft`. Якщо `pendingLines` не порожній — `notifyError('Підтвердьте товари в рядках, позначених «Перевірте» і «Не знайдено»')`, жодного запиту, і для «Провести» навіть вікно підтвердження не відкривається (AC-27). Перевірка стоїть у `saveDraft` перед `draftProblem`, тож рядки не можуть тихо зникнути з проведеного приходу. Інакше — як зараз, плюс `itemMatches` з `itemNos` рядків (AC-28).
-- **Після збереження** чернетка перебудовується з відповіді сервера, як зараз: `recognition`, `itemNos` і `fromMemory` зникають, тобто рядок різниці й бейдж «З пам'яті» видно лише до першого збереження. Пам'ять уже записана, тож це нічого не губить.
-- **У `PendingInvoiceLines` кількість і ціну не редагують:** рядок спершу отримує товар і переходить у `lines`, де поля редагуються як зараз (зокрема порожні з AC-13).
+  - every warning from `warnings` — `notifyWarning(text)` (yellow, disappears after 15 s), the window closes.
+- **`PendingInvoiceLines`** — a table above `ReceiptLinesTable`, visible while there are lines. Columns: the name from the invoice ("Mahogany Teakwood · PocketBac Hand Sanitizer · Item No 028004921"), quantity, purchase price, status (`Badge` "Check" yellow / "Not found" red), actions:
+  - `check` with one product: its name and the "Confirm" button;
+  - for all: one searchable `Select` (an autocomplete, the list opens over the page instead of taking space in the table) with the placeholder "Another product…". While the field is empty, the list has the options from `candidates` (for `check` with several matches, AC-22); when the owner types — the product search results for **this** line. A choice → the line moves to `lines`. The line search is separate from the receipt's general "Find a product" field: the text is not duplicated, there is no second block of results (the owner's finding from the manual check, 2026-12-12);
+  - "Create product" (only `notFound`), "Remove".
+  Confirming or choosing moves the line to `lines` with merging (AC-18).
+- **"Create product"** opens the existing "New product" modal with `initialValues`: the name `${typeUk} ${scent}` (or what was read), the brand `brand`, the purchase price `unitCost` (AC-25). `createProduct` gets `invoiceLine: { type, scent }` if both were read (AC-26). After saving, the product becomes the product of **this** line, not a new line with quantity 1; the line moves to `lines` with merging.
+- **Rounding difference** (`Text c="dimmed"` below the table): "Difference from the invoice due to rounding: 0.12 UAH", calculated in kopecks from `expectedTotal`. Visible when `differenceVisible`, all lines (`lines` and `pendingLines`) have a quantity and a price and the difference ≠ 0 (AC-17). Changing a quantity or a price by hand, adding or removing a line sets `differenceVisible: false`; confirming, choosing, creating a product and merging do not.
+- **"Save draft" and "Post":** both buttons save through `saveDraft`. If `pendingLines` is not empty — `notifyError('Confirm the products in the lines marked "Check" and "Not found"')`, no request, and for "Post" even the confirmation window does not open (AC-27). The check is in `saveDraft` before `draftProblem`, so lines cannot silently disappear from a posted receipt. Otherwise — as now, plus `itemMatches` from the lines' `itemNos` (AC-28).
+- **After saving** the draft is rebuilt from the server response, as now: `recognition`, `itemNos` and `fromMemory` disappear, that is, the difference row and the "From memory" badge are visible only until the first save. The memory is already written, so nothing is lost.
+- **In `PendingInvoiceLines` the quantity and the price are not edited:** a line first gets a product and moves to `lines`, where the fields are edited as now (including the empty ones from AC-13).
 
-## Стани
-- Обробка: кнопка «Розпізнати» з `loading`, поля вікна неактивні.
-- Порожньо: `PendingInvoiceLines` не показується, коли рядків немає.
-- Помилка: `notifyError(error)` з текстом API (AC-12, AC-30, AC-31); вікно лишається відкритим з файлами.
-- Попередження: `notifyWarning(...)` — нова функція в `utils/notify.ts` (жовте, закривається само через 15 с або хрестиком; постійне сповіщення перекривало кнопку «Зберегти чернетку», рішення власника 2026-12-12).
-- Успіх розпізнавання: `notifySuccess('Розпізнано рядків: 16')`. Збереження приходу — наявне повідомлення.
+## States
+- Processing: the "Recognise" button with `loading`, the window fields are disabled.
+- Empty: `PendingInvoiceLines` is not shown when there are no lines.
+- Error: `notifyError(error)` with the API text (AC-12, AC-30, AC-31); the window stays open with the files.
+- Warning: `notifyWarning(...)` — a new function in `utils/notify.ts` (yellow, closes by itself after 15 s or with the cross; a permanent notification covered the "Save draft" button, the owner's decision of 2026-12-12).
+- Recognition success: `notifySuccess('Lines recognised: 16')`. Saving the receipt — the existing message.
 
 ## Handoff
-Нові компоненти `RecognizeInvoiceModal`, `PendingInvoiceLines`; нова функція `notifyWarning`; `ReceiptEditor` отримує `onRecognize`. Після реалізації додати їх у `docs/design-system.md`.
+New components `RecognizeInvoiceModal`, `PendingInvoiceLines`; a new function `notifyWarning`; `ReceiptEditor` gets `onRecognize`. After the implementation add them to `docs/design-system.md`.

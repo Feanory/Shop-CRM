@@ -1,46 +1,46 @@
-# Triage: Авторизація «власник / продавець»
+# Triage: Owner / seller authorization
 
-Дата: 2026-11-30 · Гілка: `feature/owner-seller-auth`
+Date: 2026-11-30 · Branch: `feature/owner-seller-auth`
 
-## Задача
-Зараз CRM публічна через Tailscale Funnel, і від чужих її захищає лише basic auth у nginx; сам API не перевіряє нічого. Потрібен вхід за паролем для власника і продавців, guard на всіх `/api/*`, крім `/api/health`, і дві ролі. Продавець не бачить собівартість, прибуток і звіти прибутку, не проводить приходи й ревізії і не змінює ціни. Власник бачить усе й керує користувачами. Продаж і повернення запам'ятовують, хто їх провів. Basic auth лишається другим шаром, а MCP-сервер має й далі читати дані, тож йому потрібен свій спосіб автентифікації.
+## Task
+The CRM is now public through Tailscale Funnel, and only basic auth in nginx protects it from strangers; the API itself checks nothing. We need a password login for the owner and the sellers, a guard on all `/api/*` except `/api/health`, and two roles. A seller does not see cost, profit and profit reports, does not post receipts and stocktakes, and does not change prices. The owner sees everything and manages users. A sale and a return remember who made them. Basic auth stays as a second layer, and the MCP server must still be able to read data, so it needs its own way to authenticate.
 
-## Що зачіпає (від scout)
-**API, каркас**
-- `apps/api/src/main.ts:8-10`: глобальний префікс, `ValidationPipe`, `enableCors()` без опцій. Немає guard, cookie-parser чи сесій.
-- `apps/api/src/app.module.ts:13-27`: немає `APP_GUARD`, `AuthModule`, `UsersModule`. `health.controller.ts:5` — єдиний роут, що має лишитись відкритим.
-- `apps/api/package.json`: немає жодної auth-залежності (passport, jwt, bcrypt/argon2, cookie-parser). Вибір схеми — для ADR.
+## What it touches (from scout)
+**API, the frame**
+- `apps/api/src/main.ts:8-10`: the global prefix, `ValidationPipe`, `enableCors()` without options. There is no guard, cookie-parser or sessions.
+- `apps/api/src/app.module.ts:13-27`: no `APP_GUARD`, `AuthModule`, `UsersModule`. `health.controller.ts:5` is the only route that must stay open.
+- `apps/api/package.json`: no auth dependency at all (passport, jwt, bcrypt/argon2, cookie-parser). The choice of scheme is for an ADR.
 
-**API, роути, що віддають собівартість** (Prisma повертає весь рядок, тож `purchasePrice` / `unitCost` їдуть у JSON навіть там, де їх не просили)
-- `products.controller.ts`: список `:17`, `:id` `:47`, `barcode/:code` `:42`, створення `:52` і зміна `:57` (DTO приймає `purchasePrice`, `products.dto.ts:35`), `write-off` `:32`, `inventory` `:37`, `:id/movements` `:27` (`unitCost`), швидкий прихід `POST /products/receipts` `:62` (`unitCost`, `products.dto.ts:61`).
-- `receipts.controller.ts`: усі 6 роутів (`:11`–`:36`) — приходи, лише власник.
-- `stocktakes.controller.ts`: усі 8 роутів (`:11`–`:50`), `shortageCost` / `surplusCost` / `unitCost` — ревізії, лише власник.
-- `reports.controller.ts`: `sales-by-day` `:28`, `sales-by-group` `:40`, `stock-value` `:46`, `movements` `:52`, `dead-stock` `:58` віддають собівартість або прибуток. Без собівартості: `low-stock` `:17`, `summary` `:23`, `discounts` `:34`.
-- `sales.controller.ts`: `POST /sales` `:19` і `GET /sales/:id` `:29` (`SaleItem.unitCost`, `product.purchasePrice`), `POST /sales/:id/returns` `:14` (`SaleReturnItem.unitCost`). `GET /sales` `:24` собівартості не має. Каса і повернення потрібні продавцю, тож тут треба прибирати поля з відповіді, а не закривати роут.
-- `suppliers.controller.ts` (`:10`–`:25`): собівартості немає; чи потрібні постачальники продавцю — питання для spec.
+**API, routes that return the cost** (Prisma returns the whole row, so `purchasePrice` / `unitCost` go into the JSON even where nobody asked for them)
+- `products.controller.ts`: the list `:17`, `:id` `:47`, `barcode/:code` `:42`, create `:52` and update `:57` (the DTO accepts `purchasePrice`, `products.dto.ts:35`), `write-off` `:32`, `inventory` `:37`, `:id/movements` `:27` (`unitCost`), the quick receipt `POST /products/receipts` `:62` (`unitCost`, `products.dto.ts:61`).
+- `receipts.controller.ts`: all 6 routes (`:11`–`:36`) — receipts, owner only.
+- `stocktakes.controller.ts`: all 8 routes (`:11`–`:50`), `shortageCost` / `surplusCost` / `unitCost` — stocktakes, owner only.
+- `reports.controller.ts`: `sales-by-day` `:28`, `sales-by-group` `:40`, `stock-value` `:46`, `movements` `:52`, `dead-stock` `:58` return cost or profit. Without cost: `low-stock` `:17`, `summary` `:23`, `discounts` `:34`.
+- `sales.controller.ts`: `POST /sales` `:19` and `GET /sales/:id` `:29` (`SaleItem.unitCost`, `product.purchasePrice`), `POST /sales/:id/returns` `:14` (`SaleReturnItem.unitCost`). `GET /sales` `:24` has no cost. A seller needs the till and returns, so here the fields must be removed from the response instead of closing the route.
+- `suppliers.controller.ts` (`:10`–`:25`): no cost; whether a seller needs suppliers is a question for the spec.
 
 **Prisma** (`apps/api/prisma/schema.prisma`)
-- Моделі `User` немає. `Sale` `:203` (`customerId` `:207`) і `SaleReturn` `:242` — сюди піде `userId`. Наявні продажі й повернення (зокрема імпорт Torgsoft) лишаться без автора, тож поле nullable або з бекфілом — рішення для contracts.
-- Остання міграція `20261201120000_sale_returns`.
+- There is no `User` model. `Sale` `:203` (`customerId` `:207`) and `SaleReturn` `:242` — `userId` goes here. Existing sales and returns (including the Torgsoft import) stay without an author, so the field is nullable or gets a backfill — a decision for contracts.
+- The last migration is `20261201120000_sale_returns`.
 
 **Web** (`apps/web/src`)
-- `api/request.ts:6-9`: голий `fetch` без credentials чи заголовка; немає обробки 401. Сторінки входу немає.
-- `App.tsx:26-32`: навігація без перевірки ролі (Каса, Продажі, Товари, Прихід, Ревізія, Постачальники, Звіти).
-- Собівартість на екранах: `ProductCard.tsx:51-57,109-110`, `ProductsTable.tsx:107,126`, `ProductPicker.tsx:52`, `StockOperationForm.tsx:25,54,85-86,119`, `MovementsTable.tsx:12,82`, `ReportsPage.tsx:15-43` і `pages/reports/*` (`SalesReport`, `StockReport`, `DeadStockReport`, `SalesByDayChart`, `SalesSummary`), `ReceiptsPage` / `ReceiptLinesTable`, `StocktakesPage` / `StocktakesTable` / `StocktakeReviewTable` / `StocktakeSummary`.
+- `api/request.ts:6-9`: a bare `fetch` without credentials or a header; 401 is not handled. There is no login page.
+- `App.tsx:26-32`: navigation without a role check (Till, Sales, Products, Receipts, Stocktakes, Suppliers, Reports).
+- Cost on the screens: `ProductCard.tsx:51-57,109-110`, `ProductsTable.tsx:107,126`, `ProductPicker.tsx:52`, `StockOperationForm.tsx:25,54,85-86,119`, `MovementsTable.tsx:12,82`, `ReportsPage.tsx:15-43` and `pages/reports/*` (`SalesReport`, `StockReport`, `DeadStockReport`, `SalesByDayChart`, `SalesSummary`), `ReceiptsPage` / `ReceiptLinesTable`, `StocktakesPage` / `StocktakesTable` / `StocktakeReviewTable` / `StocktakeSummary`.
 
 **MCP** (`apps/mcp/src`)
-- `crm-api.ts:6`: `fetch` без заголовків; `index.ts:13` бере лише `CRM_API_URL`. Потрібен токен з env. `search_products` (`server.ts:12-19`) ходить у `GET /products`, який віддає `purchasePrice`, тож треба вирішити, з якою роллю читає MCP.
+- `crm-api.ts:6`: `fetch` without headers; `index.ts:13` takes only `CRM_API_URL`. A token from env is needed. `search_products` (`server.ts:12-19`) goes to `GET /products`, which returns `purchasePrice`, so we must decide with which role MCP reads.
 
-**Інфра**
-- `apps/web/nginx/default.conf:6-8`: basic auth на весь сайт (коментар «The API has no auth yet» застаріє), `/healthz` відкритий `:11-16`, `/api/` проксі `:21-34`. Лишається як є.
-- `docker-compose.prod.yml:24-27`: в `api` немає змінних для секрету сесій / JWT і першого власника. Тут же з'явиться токен MCP.
+**Infrastructure**
+- `apps/web/nginx/default.conf:6-8`: basic auth for the whole site (the comment "The API has no auth yet" becomes outdated), `/healthz` is open `:11-16`, the `/api/` proxy `:21-34`. Stays as is.
+- `docker-compose.prod.yml:24-27`: `api` has no variables for a session / JWT secret and the first owner. The MCP token will appear here too.
 
-## Шлях: hard
-Причина: перше правило — задача змінює автентифікацію і авторизацію; крім того, потрібна нова міграція (`User`, `userId` у `Sale` і `SaleReturn`).
+## Path: hard
+Reason: the first rule — the task changes authentication and authorization; a new migration is also needed (`User`, `userId` in `Sale` and `SaleReturn`).
 
-Обсяг великий: зачіпає всі 7 модулів API, більшість екранів веба, MCP і прод-конфіг. На етапі `/tasks` варто подумати про поділ на дві поставки: (1) вхід, guard, користувачі, автор продажу, MCP-токен; (2) ролі й приховування собівартості.
+The scope is large: it touches all 7 API modules, most web screens, MCP and the production config. At the `/tasks` stage it is worth thinking about two deliveries: (1) login, guard, users, the sale author, the MCP token; (2) roles and hiding the cost.
 
 ## Handoff
-Далі: /spec owner-seller-auth. Питання для інтерв'ю: як створюється перший власник (env-змінні при старті чи CLI-скрипт); скільки живе сесія і чи виходить продавець сам; чи бачить продавець постачальників, залишки, журнал рухів, звіт продажів без прибутку; чи може продавець списувати товар; з якою роллю читає MCP і чи бачить собівартість; що робити з наявними продажами без автора.
+Next: /spec owner-seller-auth. Questions for the interview: how the first owner is created (env variables at startup or a CLI script); how long a session lives and whether a seller logs out themselves; whether a seller sees suppliers, stock, the movement log, the sales report without profit; whether a seller can write off products; with which role MCP reads and whether it sees the cost; what to do with existing sales without an author.
 
-`docs/architecture-map.md` застаріла: її написано проти коміту `64970e0`, відтоді 23 коміти змінили `apps/` (повернення, нові роути). Оновити разом із `/design`.
+`docs/architecture-map.md` is stale: it was written against the commit `64970e0`, since then 23 commits changed `apps/` (returns, new routes). Update it together with `/design`.

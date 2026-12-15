@@ -1,90 +1,90 @@
-# Пошук товару на касі і продаж у мінус
+# Product search at the till and selling below zero
 
-## Проблема і для кого
-Зараз каса додає товар у кошик лише сканером штрихкоду. Якщо наклейки немає або штрихкод не читається, продавцю доводиться йти на екран «Товари», шукати артикул і повертатися. Друга проблема: якщо в системі залишок 0, а товар фізично лежить на прилавку (прихід не провели, ревізія показала менше), каса відхиляє весь чек незрозумілим англійським повідомленням. Покупець чекає, а продати товар неможливо.
+## Problem and audience
+The till now adds a product to the cart only with a barcode scanner. If there is no label or the barcode cannot be read, the seller has to go to the "Products" screen, look up the SKU and come back. The second problem: if the system says stock 0 but the product is physically on the counter (a receipt was not posted, a stocktake counted less), the till rejects the whole sale with an unclear English message. The customer waits, and the product cannot be sold.
 
-Хто: продавець або власник на касі, під час обслуговування покупця.
+Who: a seller or the owner at the till, while serving a customer.
 
-## Цілі / Поза скоупом
-- Цілі:
-  - знайти товар на касі за назвою, брендом або артикулом і додати його в кошик одним кліком;
-  - продавати товар, навіть коли залишку в системі не вистачає: залишок стає від'ємним, а власник бачить це у списку товарів і вирівнює приходом або ревізією.
-- Поза скоупом:
-  - вибір результату пошуку стрілками і Enter (вибір кліком; кнопки результатів досяжні через Tab, як і зараз у приходах і ревізіях);
-  - пошук за нотою аромату на касі окремим полем (API і так шукає за точною нотою в тому самому тексті, але критеріїв для цього немає);
-  - списання в мінус: списання, як і зараз, не може бути більшим за залишок;
-  - окремий звіт або журнал «продажі в мінус» і позначка в рядку продажу;
-  - собівартість продажу в мінус: позиція бере поточну закупівельну ціну товару, як і зараз (якщо товар ще не приходив, це 0,00 грн);
-  - замовлення з Хорошопу (своя фіча).
+## Goals / Out of scope
+- Goals:
+  - find a product at the till by name, brand or SKU and add it to the cart with one click;
+  - sell a product even when the system does not have enough stock: the stock becomes negative, and the owner sees it in the product list and corrects it with a receipt or a stocktake.
+- Out of scope:
+  - choosing a search result with the arrow keys and Enter (the choice is by click; result buttons can be reached with Tab, as now in receipts and stocktakes);
+  - searching by scent note at the till in a separate field (the API already searches by exact note in the same text, but there are no criteria for it);
+  - writing off below zero: as now, a write-off cannot be larger than the stock;
+  - a separate report or log of "sales below zero" and a mark on the sale line;
+  - the cost of a sale below zero: the line takes the product's current purchase price, as now (if the product was never received, it is 0.00 UAH);
+  - orders from Horoshop (a separate feature).
 
-## Терміни
-- **Поле сканера** — наявне поле «Скануйте штрихкод або введіть вручну».
-- **Поле пошуку** — нове поле під ним, «Або знайдіть за назвою чи артикулом».
-- **Нестача в кошику** — кількість товару в рядку кошика більша за залишок, який каса знала на момент, коли товар уперше потрапив у кошик.
-- **Продаж у мінус** — продаж, після якого залишок товару стає меншим за 0.
-- **Від'ємні числа** в цьому документі записані як «−1»; на екрані вони показуються звичайним мінусом, як їх виводить число («-1»).
-- **Архівний товар** — товар з `isActive = false` («Архів» у фільтрі статусу).
+## Terms
+- **Scanner field** — the existing field "Scan a barcode or type it in".
+- **Search field** — a new field below it, "Or find by name or SKU".
+- **Shortage in the cart** — the quantity in the cart line is larger than the stock the till knew when the product first got into the cart.
+- **Sale below zero** — a sale after which the product's stock becomes less than 0.
+- **Negative numbers** are written as "−1" in this document; on the screen they are shown with an ordinary minus, as a number prints ("-1").
+- **Archived product** — a product with `isActive = false` ("Archived" in the status filter).
 
 ## User stories
-- Як продавець, я набираю «мусс» і вибираю товар зі списку, щоб продати товар без штрихкоду, не виходячи з каси.
-- Як продавець, я продаю товар, який лежить на прилавку, навіть якщо система каже, що його немає, щоб покупець не пішов без покупки.
-- Як власник, я бачу товари з від'ємним залишком у списку товарів, щоб провести прихід або ревізію.
+- As a seller, I type "мусс" and choose a product from the list, so that I sell a product without a barcode and do not leave the till.
+- As a seller, I sell a product that is on the counter even if the system says there is none, so that the customer does not leave without it.
+- As the owner, I see products with negative stock in the product list, so that I post a receipt or run a stocktake.
 
-## Критерії приймання
+## Acceptance criteria
 
-### Пошук на касі
-- AC-1. Дано: я на касі. Тоді: під полем сканера є поле пошуку з підказкою «Або знайдіть за назвою чи артикулом»; курсор, як і раніше, стоїть у полі сканера.
-- AC-2. Дано: активні товари «Мус для волосся Kallos» (бренд Kallos, артикул KL-101, залишок 4, ціна 189,00 грн) і «Шампунь Kallos» (KL-205), архівний «Мус Old» (артикул OLD-1). Коли: я вводжу в поле пошуку «мус». Тоді: поки я друкую, запит не надсилається; через 300 мс без натискань надсилається один запит з текстом «мус», і після відповіді бачу «Мус для волосся Kallos» і не бачу «Мус Old» та «Шампунь Kallos».
-- AC-3. Дано: ті самі товари. Коли: я вводжу «kallos» (бренд) або «kl-205» (артикул, інший регістр). Тоді: бачу відповідно обидва товари Kallos або лише «Шампунь Kallos».
-- AC-4. Дано: знайдено «Мус для волосся Kallos». Тоді: у рядку результату бачу назву і під нею «Kallos · KL-101 · залишок 4», а праворуч роздрібну ціну «189,00 грн». Закупівельної ціни на касі не бачить ніхто, ні продавець, ні власник. Для товару без бренду рядок під назвою — «KL-101 · залишок 4» (без бренду і без зайвого «·»).
-- AC-5. Дано: під запит підходить 30 активних товарів. Коли: я вводжу запит. Тоді: бачу не більше 8 результатів, відсортованих за назвою.
-- AC-6. Дано: жоден активний товар не містить «xyz». Коли: я вводжу «xyz». Тоді: бачу «Нічого не знайдено», кошик не змінюється.
-- AC-7. Дано: поле пошуку порожнє або містить лише пробіли. Тоді: запит до сервера не надсилається і список результатів не показується.
-- AC-8. Дано: кошик порожній. Коли: я знаходжу «Мус для волосся Kallos» і клікаю його. Тоді: у кошику з'являється рядок «Мус для волосся Kallos», 1 шт., 189,00 грн; поле пошуку очищується, список результатів зникає, курсор переходить у поле сканера.
-- AC-9. Дано: у кошику вже є «Мус для волосся Kallos», 1 шт. Коли: я знаходжу його пошуком і клікаю. Тоді: у тому самому рядку стає 2 шт. (нового рядка немає), так само, як після повторного сканування.
-- AC-10a. Дано: я ввів «мус», запит надіслано, але відповідь ще не прийшла. Коли: я клікаю результат попереднього пошуку або очищую поле. Тоді: відповідь, що прийде пізніше, не показує список знову; поки поле порожнє, список і «Нічого не знайдено» не видно. «Нічого не знайдено» показується лише для відповіді на поточний текст поля.
-- AC-10. Дано: сервер повертає помилку (наприклад, 500) або запит не вдається через мережу під час пошуку. Тоді: показується сповіщення про помилку через `notifyError`, кошик не змінюється, касою можна далі користуватися через сканер.
+### Search at the till
+- AC-1. Given I am at the till. Then below the scanner field there is a search field with the hint "Or find by name or SKU"; the cursor is in the scanner field, as before.
+- AC-2. Given the active products "Мус для волосся Kallos" (brand Kallos, SKU KL-101, stock 4, price 189.00 UAH) and "Шампунь Kallos" (KL-205), and the archived "Мус Old" (SKU OLD-1). When I type "мус" into the search field. Then while I type no request is sent; after 300 ms without key presses one request with the text "мус" is sent, and after the response I see "Мус для волосся Kallos" and do not see "Мус Old" and "Шампунь Kallos".
+- AC-3. Given the same products. When I type "kallos" (brand) or "kl-205" (SKU, another case). Then I see both Kallos products or only "Шампунь Kallos", respectively.
+- AC-4. Given "Мус для волосся Kallos" is found. Then in the result row I see the name and below it "Kallos · KL-101 · in stock 4", and on the right the retail price "189.00 UAH". Nobody sees the purchase price at the till, neither a seller nor the owner. For a product without a brand the line below the name is "KL-101 · in stock 4" (no brand and no extra "·").
+- AC-5. Given 30 active products match the query. When I type the query. Then I see at most 8 results, sorted by name.
+- AC-6. Given no active product contains "xyz". When I type "xyz". Then I see "Nothing found", the cart does not change.
+- AC-7. Given the search field is empty or has only spaces. Then no request is sent to the server and the result list is not shown.
+- AC-8. Given the cart is empty. When I find "Мус для волосся Kallos" and click it. Then the cart gets the line "Мус для волосся Kallos", 1 pc, 189.00 UAH; the search field is cleared, the result list disappears, the cursor moves to the scanner field.
+- AC-9. Given the cart already has "Мус для волосся Kallos", 1 pc. When I find it by search and click it. Then the same line becomes 2 pcs (no new line), just as after a second scan.
+- AC-10a. Given I typed "мус", the request was sent, but the response has not come yet. When I click a result of the previous search or clear the field. Then the response that comes later does not show the list again; while the field is empty, the list and "Nothing found" are not visible. "Nothing found" is shown only for a response to the current text of the field.
+- AC-10. Given the server returns an error (for example, 500) or the request fails because of the network during a search. Then an error notification is shown through `notifyError`, the cart does not change, and the till can still be used with the scanner.
 
-### Нестача в кошику
-- AC-11. Дано: «Крем Nivea» з залишком 0. Коли: я додаю його в кошик (пошуком або сканером). Тоді: товар додається; у рядку кошика жовта позначка «на складі 0». Кнопки оплати доступні.
-- AC-12. Дано: «Мус для волосся Kallos» із залишком 2 у кошику, 2 шт. Тоді: позначки немає. Коли: я натискаю «+» і стає 3 шт. Тоді: з'являється позначка «на складі 2». Коли: я натискаю кнопку зменшення і знову 2 шт. Тоді: позначка зникає.
-- AC-12a. Дано: «Крем Nivea» із залишком −1. Коли: я додаю його в кошик. Тоді: у рядку позначка «на складі −1».
+### Shortage in the cart
+- AC-11. Given "Крем Nivea" with stock 0. When I add it to the cart (by search or scanner). Then the product is added; the cart line has a yellow badge "in stock 0". The payment buttons are available.
+- AC-12. Given "Мус для волосся Kallos" with stock 2 in the cart, 2 pcs. Then there is no badge. When I press "+" and it becomes 3 pcs. Then the badge "in stock 2" appears. When I press the decrease button and it is 2 pcs again. Then the badge disappears.
+- AC-12a. Given "Крем Nivea" with stock −1. When I add it to the cart. Then the line has the badge "in stock −1".
 
-### Продаж у мінус
-- AC-13. Дано: «Крем Nivea» з залишком 0, ціна 120,00 грн. Коли: продавець продає 1 шт. готівкою. Тоді: продаж проводиться, як звичайний (сповіщення «Чек №… на 120,00 грн, …»); залишок крему стає −1; у журналі рухів є рух `SALE` −1 для цього чека.
-- AC-14. Дано: «Мус для волосся Kallos» із залишком 1. Коли: власник продає 3 шт. Тоді: залишок стає −2, рух `SALE` −3.
-- AC-15. Дано: залишок товару 1. Коли: дві каси одночасно продають по 1 шт. цього товару. Тоді: обидва продажі проводяться, залишок стає рівно −1, рухів `SALE` два, по −1 (жодне списання не губиться).
-- AC-16. Дано: у кошику «Крем Nivea» (залишок 0) і «Шампунь Kallos» (залишок 5), по 1 шт. Коли: я оплачую. Тоді: проводиться один чек з обома позиціями; залишки −1 і 4.
+### Sale below zero
+- AC-13. Given "Крем Nivea" with stock 0, price 120.00 UAH. When a seller sells 1 pc for cash. Then the sale goes through as a normal one (the notification "Sale #… for 120.00 UAH, …"); the cream's stock becomes −1; the movement log has a `SALE` −1 movement for this sale.
+- AC-14. Given "Мус для волосся Kallos" with stock 1. When the owner sells 3 pcs. Then the stock becomes −2, a `SALE` −3 movement.
+- AC-15. Given a product's stock is 1. When two tills sell 1 pc of this product at the same time. Then both sales go through, the stock becomes exactly −1, there are two `SALE` movements of −1 each (no decrease is lost).
+- AC-16. Given the cart has "Крем Nivea" (stock 0) and "Шампунь Kallos" (stock 5), 1 pc each. When I take the payment. Then one sale with both lines goes through; the stocks are −1 and 4.
 
-### Що бачить власник після продажу в мінус
-- AC-17. Дано: залишок «Крему Nivea» −1. Коли: власник відкриває «Товари». Тоді: залишок показано як «−1» червоною позначкою; товар є у фільтрі залишку «Немає» і нема у фільтрі «Мало»; у звітах, вкладка «Склад», він є в блоці «Закінчується» (мін. залишок 0).
-- AC-18. Дано: залишок «Крему Nivea» −1, закупівельна ціна 60,00 грн. Коли: власник відкриває звіти, вкладка «Склад», блок «Вартість складу». Тоді: цей товар у ньому не враховується (ні −1 шт., ні −60,00 грн), як і товари з залишком 0.
-- AC-19. Дано: залишок «Крему Nivea» −2, закупівельна ціна 60,00 грн. Коли: власник проводить прихід 10 шт. по 70,00 грн. Тоді: залишок стає 8, закупівельна ціна стає 70,00 грн (ціна нової поставки, бо до приходу на складі нічого не було).
-- AC-20. Дано: залишок «Крему Nivea» −2. Коли: ревізія фіксує фактичну кількість 3 і проводиться. Тоді: залишок стає 3, рух `ADJUSTMENT` +5.
-- AC-21. Дано: залишок «Крему Nivea» −1. Коли: покупець повертає 1 шт. із чека з AC-13. Тоді: залишок стає 0, рух `RETURN` +1.
+### What the owner sees after a sale below zero
+- AC-17. Given the stock of "Крем Nivea" is −1. When the owner opens "Products". Then the stock is shown as "−1" in a red badge; the product is in the "Out of stock" filter and not in the "Low" filter; in the reports, the "Stock" tab, it is in the "Running out" block (min. stock 0).
+- AC-18. Given the stock of "Крем Nivea" is −1, the purchase price is 60.00 UAH. When the owner opens the reports, the "Stock" tab, the "Stock value" block. Then this product is not counted there (neither −1 pc nor −60.00 UAH), like products with stock 0.
+- AC-19. Given the stock of "Крем Nivea" is −2, the purchase price is 60.00 UAH. When the owner posts a receipt of 10 pcs at 70.00 UAH. Then the stock becomes 8 and the purchase price becomes 70.00 UAH (the price of the new delivery, because there was nothing in stock before it).
+- AC-20. Given the stock of "Крем Nivea" is −2. When a stocktake records the actual quantity 3 and is posted. Then the stock becomes 3, an `ADJUSTMENT` +5 movement.
+- AC-21. Given the stock of "Крем Nivea" is −1. When the customer returns 1 pc from the sale in AC-13. Then the stock becomes 0, a `RETURN` +1 movement.
 
-### Архівні товари
-- AC-24. Дано: «Мус Old» в архіві, штрихкод 4820000000011. Коли: я сканую цей штрихкод на касі. Тоді: показується сповіщення про помилку «Товар «Мус Old» в архіві», кошик не змінюється, курсор лишається в полі сканера.
-- AC-25. Дано: «Мус Old» в архіві, залишок 0. Коли: на `POST /api/sales` приходить позиція з цим товаром (наприклад, кошик зібрали до архівації). Тоді: продаж відхиляється з повідомленням «Товар «Мус Old» в архіві», чек не створюється, залишки й рухи не змінюються.
+### Archived products
+- AC-24. Given "Мус Old" is archived, barcode 4820000000011. When I scan this barcode at the till. Then the error notification 'Product "Мус Old" is archived' is shown, the cart does not change, the cursor stays in the scanner field.
+- AC-25. Given "Мус Old" is archived, stock 0. When `POST /api/sales` receives a line with this product (for example, the cart was filled before archiving). Then the sale is rejected with the message 'Product "Мус Old" is archived', no sale is created, stock and movements do not change.
 
-### Ревізія з від'ємним залишком
-- AC-26. Дано: залишок «Крему Nivea» 3; у ревізії нараховано 1 шт.; після підрахунку, до проведення ревізії, продано 2 шт. (залишок 1). Коли: ревізію проводять. Тоді: залишок стає −1 (нараховано 1 мінус 2 продані після підрахунку), рух `ADJUSTMENT` −2. Залишок більше не обрізається до 0.
+### Stocktake with negative stock
+- AC-26. Given the stock of "Крем Nivea" is 3; the stocktake counted 1 pc; after the count, before the stocktake is posted, 2 pcs were sold (stock 1). When the stocktake is posted. Then the stock becomes −1 (1 counted minus 2 sold after the count), an `ADJUSTMENT` −2 movement. The stock is no longer cut off at 0.
 
-### Що не змінюється
-- AC-22. Дано: залишок «Крему Nivea» 0. Коли: власник списує 1 шт. (брак). Тоді: форма показує «На складі лише 0», списання не проводиться, залишок лишається 0.
-- AC-27. Дано: я шукаю товар через поле пошуку на приході або в ревізії. Тоді: рядок результату виглядає як і до цієї фічі: на приході — «артикул · залишок N» і закупівельна ціна праворуч; у ревізії — лише артикул, без залишку і ціни. Сканування штрихкоду на приході, як і раніше, знаходить і архівний товар. Зміни для каси ці екрани не зачіпають.
-- AC-23. Дано: товар з id 999 не існує. Коли: на `POST /api/sales` приходить позиція з `productId` 999. Тоді: продаж відхиляється з помилкою, залишки і рухи не змінюються (як і зараз).
+### What does not change
+- AC-22. Given the stock of "Крем Nivea" is 0. When the owner writes off 1 pc (damaged). Then the form shows "Only 0 in stock", the write-off does not go through, the stock stays 0.
+- AC-27. Given I look for a product through the search field in a receipt or a stocktake. Then the result row looks as before this feature: in a receipt — "SKU · in stock N" and the purchase price on the right; in a stocktake — only the SKU, without stock and price. Scanning a barcode in a receipt still finds an archived product too. The changes for the till do not affect these screens.
+- AC-23. Given a product with id 999 does not exist. When `POST /api/sales` receives a line with `productId` 999. Then the sale is rejected with an error, stock and movements do not change (as now).
 
-## Нефункційні вимоги
-- Пошук не повинен гальмувати касу: запит надсилається після паузи ~300 мс у введенні, повертає не більше 8 товарів, і поле сканера весь час працює.
-- Пошук використовує наявний `GET /api/products?q=` (доступний продавцю, собівартість для продавця вирізає `CostRedactionInterceptor`). Нового маршруту не потрібно.
-- Продаж і зменшення залишку, як і раніше, в одній транзакції з рухом `StockMovement`; зменшення залишку атомарне (`decrement`), без перевірки «залишок ≥ кількості». Таких перевірок зараз дві, прибрати треба обидві: `sale-totals.ts:64-66` («Not enough stock…») і `sales.service.ts:107-113` (`updateMany … stock: { gte }`).
-- Ревізія: правило «не нижче 0» в `stocktake-math.ts` `adjustment()` прибирається (AC-26).
-- Фіскалізація не змінюється.
-- MCP-інструменти не змінюються; від'ємний залишок вони показують як є.
+## Non-functional requirements
+- Search must not slow the till down: the request is sent after a pause of ~300 ms in typing, returns at most 8 products, and the scanner field works all the time.
+- Search uses the existing `GET /api/products?q=` (open to sellers, `CostRedactionInterceptor` cuts out the cost for a seller). No new route is needed.
+- The sale and the stock decrease stay in one transaction with the `StockMovement`; the decrease is atomic (`decrement`), without the "stock ≥ quantity" check. There are two such checks now and both must go: `sale-totals.ts:64-66` ("Not enough stock…") and `sales.service.ts:107-113` (`updateMany … stock: { gte }`).
+- Stocktake: the "not below 0" rule in `stocktake-math.ts` `adjustment()` is removed (AC-26).
+- Fiscalization does not change.
+- MCP tools do not change; they show negative stock as is.
 
-## Відкриті питання
-- (немає)
+## Open questions
+- (none)
 
 ## Handoff
-29 критеріїв (AC-1…AC-27, AC-10a, AC-12a). Відкритих питань немає. Шлях змінився на hard (продаж у мінус змінює рухи залишків), тож далі /design pos-name-search.
+29 criteria (AC-1…AC-27, AC-10a, AC-12a). No open questions. The path changed to hard (selling below zero changes stock movements), so next is /design pos-name-search.

@@ -1,45 +1,45 @@
-# Triage: Збір помилок у GlitchTip
+# Triage: Error tracking in GlitchTip
 
-Дата: 2026-12-07 · Гілка: `feature/error-tracking`
+Date: 2026-12-07 · Branch: `feature/error-tracking`
 
-## Задача
-Зараз про помилку власник дізнається, лише коли поскаржиться продавець або коли сам прочитає лог по SSH. Лог зникає при кожному деплої, а помилки в браузері продавця не видно взагалі. Необроблені помилки API (NestJS) і вебу (React) мають потрапляти у власний GlitchTip (сумісний із Sentry) на тому ж сервері в Coolify. Браузер надсилає їх в API CRM, а не напряму. Лише помилки, без трасування й запису сесій, без персональних даних. Сповіщення приходять через вебхук.
+## Task
+The owner now learns about an error only when a seller complains or when they read the log over SSH themselves. The log disappears on every deploy, and errors in the seller's browser are not visible at all. Unhandled errors of the API (NestJS) and the web app (React) must reach our own GlitchTip (Sentry-compatible) on the same server in Coolify. The browser sends them to the CRM API, not directly. Errors only: no tracing, no session replay, no personal data. Alerts come through a webhook.
 
-## Що зачіпає (від scout)
-- **API зараз:** немає власного фільтра винятків і обробників `process.on` (`apps/api/src/main.ts:6-15`). Необроблені помилки логує лише стандартний фільтр Nest.
-- **Помилки, які вже обробляються навмисно** і не мають рахуватися збоями (рішення в /spec):
-  - фіскалізація після коміту: `sales/sales.service.ts:134-141`, `sales/sale-returns.service.ts:207-225`;
-  - заглушка PRRO: `sales/fiscal.service.ts:25-40`;
+## What it touches (from scout)
+- **API now:** there is no exception filter of our own and no `process.on` handlers (`apps/api/src/main.ts:6-15`). Only the default Nest filter logs unhandled errors.
+- **Errors that are already handled on purpose** and must not count as failures (decided in /spec):
+  - fiscalization after the commit: `sales/sales.service.ts:134-141`, `sales/sale-returns.service.ts:207-225`;
+  - the PRRO stub: `sales/fiscal.service.ts:25-40`;
   - Gemini: `report-questions/gemini-client.ts:64-118`;
-  - інструменти AI: `report-questions/ai-tools.ts:64-70`.
-- **Персональні й секретні дані:**
-  - телефон клієнта: `sales/sales.dto.ts:31`, `sales/sale-view.ts:58`;
-  - телефон постачальника;
-  - тексти питань до AI: `report-questions/report-questions.dto.ts:4-15`;
-  - логін і пароль: `auth/auth.controller.ts:35-42`, `:61-63`;
-  - cookie `crm_session`, `X-Api-Token`, ключі в env.
-- **Веб:**
-  - немає error boundary і глобальних обробників (`apps/web/src/main.tsx:12-21`);
-  - збірка не має змінних оточення під час виконання;
-  - source maps вимкнені (`apps/web/vite.config.ts`);
-  - nginx не задає CSP (`apps/web/nginx/default.conf`).
-- **Новий маршрут прийому помилок:**
-  - глобальні guards: `auth/auth.module.ts:25-27`;
-  - CSRF вимагає `X-Requested-With: crm` навіть для `@Public` (`auth/csrf.guard.ts:11-23`);
-  - Nest розбирає лише JSON і форми, до 100 КБ, а SDK шле `application/x-sentry-envelope`;
-  - браузер іде через nginx з basic auth.
-- **Конфігурація:** нові змінні оточення — за зразком `report-questions/gemini-config.ts` і `.env.example`, `docker-compose.prod.yml:24-34`. CI секретів не має (`.github/workflows/ci.yml`).
-- **Поза кодом:** GlitchTip встановлює власник у Coolify. Його база має потрапити в бекапи, а вебхук сповіщень налаштовується в самому GlitchTip.
+  - AI tools: `report-questions/ai-tools.ts:64-70`.
+- **Personal and secret data:**
+  - customer phone: `sales/sales.dto.ts:31`, `sales/sale-view.ts:58`;
+  - supplier phone;
+  - texts of questions to AI: `report-questions/report-questions.dto.ts:4-15`;
+  - login and password: `auth/auth.controller.ts:35-42`, `:61-63`;
+  - the `crm_session` cookie, `X-Api-Token`, keys in env.
+- **Web:**
+  - no error boundary and no global handlers (`apps/web/src/main.tsx:12-21`);
+  - the build has no runtime environment variables;
+  - source maps are off (`apps/web/vite.config.ts`);
+  - nginx sets no CSP (`apps/web/nginx/default.conf`).
+- **New route that receives errors:**
+  - global guards: `auth/auth.module.ts:25-27`;
+  - CSRF requires `X-Requested-With: crm` even for `@Public` (`auth/csrf.guard.ts:11-23`);
+  - Nest parses only JSON and forms, up to 100 KB, while the SDK sends `application/x-sentry-envelope`;
+  - the browser goes through nginx with basic auth.
+- **Configuration:** new environment variables follow the pattern of `report-questions/gemini-config.ts` and `.env.example`, `docker-compose.prod.yml:24-34`. CI has no secrets (`.github/workflows/ci.yml`).
+- **Outside the code:** the owner installs GlitchTip in Coolify. Its database must be included in the backups, and the alert webhook is configured in GlitchTip itself.
 
-## Шлях: hard
-Причина: додає зовнішню інтеграцію (GlitchTip через Sentry SDK) і новий маршрут поза звичайним входом, тобто змінює авторизацію.
+## Path: hard
+Reason: it adds an external integration (GlitchTip through the Sentry SDK) and a new route outside the normal login, that is, it changes authorization.
 
 ## Handoff
-Далі: /spec error-tracking. Питання для інтерв'ю:
-- які помилки рахувати збоями (5xx, помилки браузера, невдала фіскалізація, збої Gemini);
-- чи приймати помилки з екрана входу, де ще немає сесії;
-- куди слати сповіщення (Telegram, Discord) і як часто;
-- як довго зберігати події;
-- чи вантажити source maps.
+Next: /spec error-tracking. Questions for the interview:
+- which errors count as failures (5xx, browser errors, failed fiscalization, Gemini failures);
+- whether to accept errors from the login screen, where there is no session yet;
+- where to send alerts (Telegram, Discord) and how often;
+- how long to keep events;
+- whether to upload source maps.
 
-`docs/architecture-map.md` відстає: після `4ecfb0d` було 22 коміти в `apps/`, а модулів `report-questions/` і `reports/order-list` у мапі немає.
+`docs/architecture-map.md` is stale: there were 22 commits in `apps/` after `4ecfb0d`, and the modules `report-questions/` and `reports/order-list` are not on the map.

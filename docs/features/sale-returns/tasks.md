@@ -1,250 +1,250 @@
-# Задачі: Повернення товару
+# Tasks: Sale returns
 
-Порядок: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 → T-13 → T-14 → T-15.
-Після кожної задачі `npm run typecheck`, `npm test` і (для задач API з БД) `npm run test:int -w api` зелені.
+Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 → T-13 → T-14 → T-15.
+After every task `npm run typecheck`, `npm test` and (for API tasks with the DB) `npm run test:int -w api` are green.
 
 ---
 
 ### [x] T-01 Schema, migration and shared types for returns
-Залежить від: — · Закриває: основа для AC-4, AC-10, AC-14 (обмеження в БД)
-Файли:
+Depends on: — · Closes: the base for AC-4, AC-10, AC-14 (DB constraints)
+Files:
 - `apps/api/prisma/schema.prisma`
 - `apps/api/prisma/migrations/<timestamp>_sale_returns/migration.sql`
 - `packages/shared/src/index.ts`
-- тест: `apps/api/src/sales/sale-returns-schema.int.test.ts`
+- test: `apps/api/src/sales/sale-returns-schema.int.test.ts`
 
-Контекст (скопійовано, з джерелом):
-- [contracts.md#Схема БД] Нові моделі `SaleReturn` (saleId, total Decimal(10,2), paymentMethod, comment VarChar(500)?, fiscalStatus default PENDING, fiscalId?, createdAt; індекси createdAt, saleId) і `SaleReturnItem` (returnId → SaleReturn onDelete Cascade, saleItemId → SaleItem, quantity Int, amount Decimal(10,2), unitCost Decimal(10,2); індекс saleItemId).
-- [contracts.md#Зміни в наявних моделях] `SaleItem.returnedQuantity Int @default(0)` + `CHECK ("returnedQuantity" >= 0 AND "returnedQuantity" <= quantity)` вручну в migration.sql; `StockMovement.returnId Int?` + зв'язок і індекс; зворотні зв'язки `Sale.returns`, `SaleItem.returnItems`.
-- [contracts.md#Спільні типи] `SaleSource`, `ReturnStatus`, `SaleListItem`, `SaleDetailItem`, `SaleReturnItem`, `SaleReturn`, `SaleDetail`, `CreateSaleReturnRequest`; `StockMovement.returnId: number | null`.
+Context (copied, with its source):
+- [contracts.md#DB schema] New models `SaleReturn` (saleId, total Decimal(10,2), paymentMethod, comment VarChar(500)?, fiscalStatus default PENDING, fiscalId?, createdAt; indexes createdAt, saleId) and `SaleReturnItem` (returnId → SaleReturn onDelete Cascade, saleItemId → SaleItem, quantity Int, amount Decimal(10,2), unitCost Decimal(10,2); index saleItemId).
+- [contracts.md#Changes in existing models] `SaleItem.returnedQuantity Int @default(0)` + `CHECK ("returnedQuantity" >= 0 AND "returnedQuantity" <= quantity)` by hand in migration.sql; `StockMovement.returnId Int?` + the relation and an index; back relations `Sale.returns`, `SaleItem.returnItems`.
+- [contracts.md#Shared types] `SaleSource`, `ReturnStatus`, `SaleListItem`, `SaleDetailItem`, `SaleReturnItem`, `SaleReturn`, `SaleDetail`, `CreateSaleReturnRequest`; `StockMovement.returnId: number | null`.
 
-Чек-ліст: міграцію згенерувати через `prisma migrate dev --create-only`, дописати CHECK вручну · наявні дані не змінюються · `prisma generate` після схеми · типи — тільки в `packages/shared`.
-Definition of done: інтеграційний тест застосовує всі міграції; новий `SaleItem` має `returnedQuantity = 0`; запис `returnedQuantity > quantity` або `< 0` падає на CHECK.
+Checklist: generate the migration with `prisma migrate dev --create-only`, add the CHECK by hand · existing data does not change · `prisma generate` after the schema · types only in `packages/shared`.
+Definition of done: an integration test applies all migrations; a new `SaleItem` has `returnedQuantity = 0`; writing `returnedQuantity > quantity` or `< 0` fails on the CHECK.
 
 ---
 
 ### [x] T-02 Refund amount helper
-Залежить від: T-01 · Закриває: AC-5, AC-6, AC-7, AC-8 (розрахунок)
-Файли: `apps/api/src/sales/return-amount.ts`, `apps/api/src/sales/return-amount.test.ts`
+Depends on: T-01 · Closes: AC-5, AC-6, AC-7, AC-8 (the calculation)
+Files: `apps/api/src/sales/return-amount.ts`, `apps/api/src/sales/return-amount.test.ts`
 
-Контекст:
-- [spec.md#AC-5] `сума = округлити(S × (повернено раніше + q) / n) − округлити(S × повернено раніше / n)`, до копійки, половина вгору. S = 440,00, n = 3: 146,67 → 146,66 → 146,67, разом 440,00.
-- [spec.md#AC-6] S = 1,00 ₴, n = 150, по 1 шт. 150 разів: жодне не від'ємне, разом рівно 1,00.
-- [spec.md#AC-7] А 200,00 зі знижкою 20,00 і Б 100,00 зі знижкою 10,00 → повернення Б = 90,00 (S беремо з `price × quantity − discount` позиції).
+Context:
+- [spec.md#AC-5] `sum = round(S × (returned before + q) / n) − round(S × returned before / n)`, to a kopeck, half up. S = 440.00, n = 3: 146.67 → 146.66 → 146.67, 440.00 in total.
+- [spec.md#AC-6] S = 1.00 UAH, n = 150, 1 pc at a time 150 times: none is negative, exactly 1.00 in total.
+- [spec.md#AC-7] A 200.00 with a discount of 20.00 and B 100.00 with a discount of 10.00 → the return of B = 90.00 (S comes from the line's `price × quantity − discount`).
 - [spec.md#AC-8] S = 0,00 → 0,00.
 
-Чек-ліст: лише `Prisma.Decimal`, без `Number()` · чиста функція `refundAmount({ lineAmount, sold, returnedBefore, quantity })` + `lineAmount(price, quantity, discount)` · `ROUND_HALF_UP`.
-Definition of done: unit-тести на всі чотири приклади і на інваріант (Σ по всіх кроках = S, кожен крок ≥ 0) зелені.
+Checklist: only `Prisma.Decimal`, no `Number()` · a pure function `refundAmount({ lineAmount, sold, returnedBefore, quantity })` + `lineAmount(price, quantity, discount)` · `ROUND_HALF_UP`.
+Definition of done: unit tests for all four examples and for the invariant (Σ over all steps = S, every step ≥ 0) are green.
 
 ---
 
 ### [x] T-03 Return request shape validation
-Залежить від: T-01 · Закриває: AC-11, AC-12, AC-18 (етап 1 перевірок)
-Файли: `apps/api/src/sales/return-request.ts`, `apps/api/src/sales/return-request.test.ts`
+Depends on: T-01 · Closes: AC-11, AC-12, AC-18 (stage 1 of the checks)
+Files: `apps/api/src/sales/return-request.ts`, `apps/api/src/sales/return-request.test.ts`
 
-Контекст:
-- [contracts.md#POST /api/sales/:id/returns, рядки 1–4, у цьому порядку] `400` «Виберіть хоча б одну позицію» (items порожній/відсутній/не масив) → `400` «Кількість має бути цілим числом від 1» → `400` «Позиція повторюється» → `400` «Коментар — до 500 символів». Додатково: `saleItemId` не ціле → «Позиція не з цього чека»; `comment` не рядок → «Коментар — до 500 символів».
-- Функція кидає `BadRequestException` з одним рядком; повертає нормалізований `{ items: { saleItemId, quantity }[], comment: string | null }` (порожній коментар → null).
+Context:
+- [contracts.md#POST /api/sales/:id/returns, rows 1–4, in this order] `400` "Choose at least one line" (items empty/missing/not an array) → `400` "Quantity must be a whole number from 1" → `400` "This line is repeated" → `400` "Comment: up to 500 characters". Also: `saleItemId` is not an integer → "This line is not from this sale"; `comment` is not a string → "Comment: up to 500 characters".
+- The function throws a `BadRequestException` with one string; returns a normalized `{ items: { saleItemId, quantity }[], comment: string | null }` (an empty comment → null).
 
-Чек-ліст: чиста функція, без БД · повідомлення дослівно як у контракті · порядок перевірок фіксований.
-Definition of done: unit-тести на кожен рядок, на порядок (наприклад, порожні items і довгий коментар → перше повідомлення) і на нормалізацію зелені.
+Checklist: a pure function, no DB · messages word for word as in the contract · the order of checks is fixed.
+Definition of done: unit tests for every row, for the order (for example, empty items and a long comment → the first message) and for normalization are green.
 
 ---
 
 ### [x] T-04 Fiscalize a return (stub)
-Залежить від: — · Закриває: AC-19 (на рівні сервісу)
-Файли: `apps/api/src/sales/fiscal.service.ts`, `apps/api/src/sales/fiscal.service.test.ts`
+Depends on: — · Closes: AC-19 (at the service level)
+Files: `apps/api/src/sales/fiscal.service.ts`, `apps/api/src/sales/fiscal.service.test.ts`
 
-Контекст:
-- [contracts.md#POST, крок 3] `FiscalService.fiscalizeReturn({ id })` повертає `FiscalResult`: без `CHECKBOX_LICENSE_KEY` → `{ status: 'SKIPPED', fiscalId: null }`; з ключем → кидає «Checkbox integration not implemented yet» (як `fiscalize`).
+Context:
+- [contracts.md#POST, step 3] `FiscalService.fiscalizeReturn({ id })` returns a `FiscalResult`: without `CHECKBOX_LICENSE_KEY` → `{ status: 'SKIPPED', fiscalId: null }`; with the key → throws "Checkbox integration not implemented yet" (like `fiscalize`).
 
-Чек-ліст: той самий стиль, що `fiscalize`, з TODO для Checkbox `/receipts/sell` з `is_return`.
-Definition of done: unit-тести на SKIPPED і на виняток зелені.
+Checklist: the same style as `fiscalize`, with a TODO for Checkbox `/receipts/sell` with `is_return`.
+Definition of done: unit tests for SKIPPED and for the exception are green.
 
 ---
 
 ### [x] T-05 Create a return: transaction, stock, movements, fiscalization
-Залежить від: T-01, T-02, T-03, T-04 · Закриває: AC-4, AC-5, AC-8, AC-10, AC-12 (позиція не з чека), AC-14, AC-15, AC-16, AC-17, AC-18 (збереження), AC-19, AC-20
-Файли:
+Depends on: T-01, T-02, T-03, T-04 · Closes: AC-4, AC-5, AC-8, AC-10, AC-12 (a line not from the sale), AC-14, AC-15, AC-16, AC-17, AC-18 (saving), AC-19, AC-20
+Files:
 - `apps/api/src/sales/sale-returns.service.ts`
 - `apps/api/src/sales/sales.module.ts`
-- тести: `apps/api/src/sales/sale-returns.service.test.ts` (мок Prisma для гілок фіскалізації), `apps/api/src/sales/sale-returns.int.test.ts`
+- tests: `apps/api/src/sales/sale-returns.service.test.ts` (mocked Prisma for the fiscalization branches), `apps/api/src/sales/sale-returns.int.test.ts`
 
-Контекст:
-- [contracts.md#POST] Кроки: `validateReturnRequest` (T-03) → транзакція: чек (404 «Чек №N не знайдено») → `source ≠ POS` → 400 «Повернення можливе лише для чеків каси» → `SELECT ... FROM "SaleItem" WHERE "saleId" = $1 FOR UPDATE` → позиція не з чека → 400 «Позиція не з цього чека» → n − r = 0 → 409 «Товар "X" уже повернено повністю» → q > n − r → 409 «Можна повернути не більше N шт. товару "X"» → створити `SaleReturn` (+ items з `amount` за T-02, `unitCost` з `SaleItem`), `returnedQuantity += q`, `Product.stock += q`, `StockMovement { type: RETURN, quantity: +q, saleId, returnId, unitCost, note: comment }` → коміт → `fiscalizeReturn`; виняток → `fiscalStatus FAILED`, повернення лишається.
-- [spec.md#AC-4] крем 150,00 × 2, CARD, залишок 5 → повернення 300,00 CARD, залишок 7, рух RETURN +2 з saleId.
-- [spec.md#AC-14] два паралельні повернення останньої штуки → одне проходить, друге 409 «уже повернено повністю», залишок +1 один раз, один рух.
-- [spec.md#AC-16, AC-17] статус фіскалізації чека і архівний товар (`isActive = false`) не заважають; товар лишається архівним.
+Context:
+- [contracts.md#POST] Steps: `validateReturnRequest` (T-03) → transaction: the sale (404 "Sale #N not found") → `source ≠ POS` → 400 "Only till sales can be returned" → `SELECT ... FROM "SaleItem" WHERE "saleId" = $1 FOR UPDATE` → a line not from the sale → 400 "This line is not from this sale" → n − r = 0 → 409 '"X" has already been fully returned' → q > n − r → 409 'You can return at most N pcs of "X"' → create `SaleReturn` (+ items with `amount` by T-02, `unitCost` from `SaleItem`), `returnedQuantity += q`, `Product.stock += q`, `StockMovement { type: RETURN, quantity: +q, saleId, returnId, unitCost, note: comment }` → commit → `fiscalizeReturn`; an exception → `fiscalStatus FAILED`, the return stays.
+- [spec.md#AC-4] cream 150.00 × 2, CARD, stock 5 → a return of 300.00 CARD, stock 7, a RETURN +2 movement with saleId.
+- [spec.md#AC-14] two parallel returns of the last piece → one goes through, the other gets 409 "has already been fully returned", stock +1 once, one movement.
+- [spec.md#AC-16, AC-17] the sale's fiscal status and an archived product (`isActive = false`) are not obstacles; the product stays archived.
 
-Чек-ліст: одна транзакція для всіх записів · `Decimal` · `purchasePrice` не змінюється · фіскалізація після коміту · сервіс лише робить роботу з БД, без HTTP.
-Definition of done: інтеграційні тести на Postgres для AC-4, AC-5 (три послідовні повернення), AC-10, AC-14, AC-15, AC-16, AC-17, AC-18 зелені; unit-тести на AC-19/AC-20 (SKIPPED і FAILED) зелені.
+Checklist: one transaction for all writes · `Decimal` · `purchasePrice` does not change · fiscalization after the commit · the service only does DB work, no HTTP.
+Definition of done: integration tests on Postgres for AC-4, AC-5 (three returns in a row), AC-10, AC-14, AC-15, AC-16, AC-17, AC-18 are green; unit tests for AC-19/AC-20 (SKIPPED and FAILED) are green.
 
 ---
 
 ### [x] T-06 POST /api/sales/:id/returns endpoint
-Залежить від: T-05 · Закриває: AC-11, AC-12 (через HTTP-шар)
-Файли: `apps/api/src/sales/sales.controller.ts`, `apps/api/src/sales/sales.dto.ts`, тести `sales.controller.test.ts`, `sales.dto.test.ts`
+Depends on: T-05 · Closes: AC-11, AC-12 (through the HTTP layer)
+Files: `apps/api/src/sales/sales.controller.ts`, `apps/api/src/sales/sales.dto.ts`, tests `sales.controller.test.ts`, `sales.dto.test.ts`
 
-Контекст:
-- [contracts.md#POST] DTO `CreateSaleReturnDto` з `@Allow()` на `items` і `comment` (щоб глобальний `whitelist` не відкинув їх); перевіряє `return-request.ts` у сервісі. `@Post(':id/returns')` з `ParseIntPipe`, відповідь `201` `SaleReturn`.
+Context:
+- [contracts.md#POST] The DTO `CreateSaleReturnDto` with `@Allow()` on `items` and `comment` (so that the global `whitelist` does not drop them); `return-request.ts` in the service validates. `@Post(':id/returns')` with `ParseIntPipe`, response `201` `SaleReturn`.
 
-Чек-ліст: контролер лише HTTP · глобальний `ValidationPipe` не змінюється.
-Definition of done: тест контролера викликає сервіс з id і тілом; тест DTO: `items`/`comment` переживають `whitelist`, зайві поля відкидаються.
+Checklist: the controller is HTTP only · the global `ValidationPipe` does not change.
+Definition of done: the controller test calls the service with the id and the body; the DTO test: `items`/`comment` survive `whitelist`, extra fields are dropped.
 
 ---
 
 ### [x] T-07 Sales list by day and sale detail with returns
-Залежить від: T-01, T-02 · Закриває: AC-1, AC-2, AC-3, AC-13, AC-15 (`returnable`)
-Файли:
-- `apps/api/src/sales/sale-view.ts` (чисте перетворення: `returnStatus`, `returnable`, `amount`)
+Depends on: T-01, T-02 · Closes: AC-1, AC-2, AC-3, AC-13, AC-15 (`returnable`)
+Files:
+- `apps/api/src/sales/sale-view.ts` (a pure transformation: `returnStatus`, `returnable`, `amount`)
 - `apps/api/src/sales/sales.service.ts` (`list(date)`, `get(id)`)
-- `apps/api/src/sales/sales.controller.ts` (`@Query('date')`, 400 «Дата має бути у форматі РРРР-ММ-ДД»)
-- тести: `sale-view.test.ts`, `sales.service.test.ts`, `sales.controller.test.ts`, `sales.int.test.ts` (межі дня Europe/Kyiv)
+- `apps/api/src/sales/sales.controller.ts` (`@Query('date')`, 400 "Date must be in YYYY-MM-DD format")
+- tests: `sale-view.test.ts`, `sales.service.test.ts`, `sales.controller.test.ts`, `sales.int.test.ts` (Europe/Kyiv day boundaries)
 
-Контекст:
-- [contracts.md#GET /api/sales] `SaleListItem[]` за день магазину (Europe/Kyiv), новіші зверху, без обмеження кількості; без `date` — сьогодні; `from`/`to` прибрати.
-- [contracts.md#GET /api/sales/:id] `SaleDetail`: позиції з `returnedQuantity` і `amount = price × quantity − discount`, `returns` від старих до нових (з `saleId` і позиціями з `productName`), `returnStatus` NONE/PARTIAL/FULL, `returnable = source = POS && returnStatus ≠ FULL`; 404 «Чек №N не знайдено».
-- [spec.md#AC-3] шампунь 3 / 1, 440,00; крем 2 / 0, 300,00.
+Context:
+- [contracts.md#GET /api/sales] `SaleListItem[]` for a store day (Europe/Kyiv), newest first, without a limit on the number; without `date` — today; remove `from`/`to`.
+- [contracts.md#GET /api/sales/:id] `SaleDetail`: lines with `returnedQuantity` and `amount = price × quantity − discount`, `returns` from old to new (with `saleId` and lines with `productName`), `returnStatus` NONE/PARTIAL/FULL, `returnable = source = POS && returnStatus ≠ FULL`; 404 "Sale #N not found".
+- [spec.md#AC-3] shampoo 3 / 1, 440.00; cream 2 / 0, 300.00.
 
-Чек-ліст: гроші рядками · межі дня — та сама логіка часового поясу, що в `reports.service.ts` (`STORE_TIME_ZONE`) · без N+1 запитів.
-Definition of done: unit-тести `sale-view` на три статуси і `returnable` для POS/IMPORT/HOROSHOP; інтеграційний тест: чек о 23:30 за Києвом потрапляє в свій день, а не в наступний за UTC.
+Checklist: money as strings · day boundaries use the same time zone logic as `reports.service.ts` (`STORE_TIME_ZONE`) · no N+1 queries.
+Definition of done: `sale-view` unit tests for three statuses and `returnable` for POS/IMPORT/HOROSHOP; an integration test: a sale at 23:30 Kyiv time falls into its own day, not the next one by UTC.
 
 ---
 
 ### [x] T-08 Summary report with returns
-Залежить від: T-05 · Закриває: AC-23, AC-24 (дані)
-Файли: `apps/api/src/reports/reports.service.ts` (`summary`), тести `reports.service.test.ts`, `apps/api/src/reports/reports-returns.int.test.ts`
+Depends on: T-05 · Closes: AC-23, AC-24 (the data)
+Files: `apps/api/src/reports/reports.service.ts` (`summary`), tests `reports.service.test.ts`, `apps/api/src/reports/reports-returns.int.test.ts`
 
-Контекст:
-- [contracts.md#summary] `revenue` = Σ Sale.total − Σ SaleReturn.total за період (завжди рядок); `returns` = Σ SaleReturn.total (рядок); `receipts` — лише продажі; `topProducts.quantity` = продано − повернено за період, ≤ 0 відкидаються, далі топ-10.
-- [spec.md#AC-21/23] 1 грудня крем 150 × 2, 5 грудня повернення 1 шт.: за 1–5 грудня revenue 150,00, returns 150,00, receipts 1, крем 1 шт.
+Context:
+- [contracts.md#summary] `revenue` = Σ Sale.total − Σ SaleReturn.total for the period (always a string); `returns` = Σ SaleReturn.total (a string); `receipts` — sales only; `topProducts.quantity` = sold − returned in the period, ≤ 0 are dropped, then the top 10.
+- [spec.md#AC-21/23] 1 December cream 150 × 2, 5 December a return of 1 pc: for 1–5 December revenue 150.00, returns 150.00, receipts 1, cream 1 pc.
 
-Чек-ліст: `Decimal`/SQL-суми, без float · повернення за `SaleReturn.createdAt`.
-Definition of done: інтеграційний тест зі сценарієм AC-21 для `summary` за 1–5 і за 5 грудня зелений.
+Checklist: `Decimal`/SQL sums, no float · returns by `SaleReturn.createdAt`.
+Definition of done: an integration test with the AC-21 scenario for `summary` for 1–5 and for 5 December is green.
 
 ---
 
 ### [x] T-09 Sales by day and by group with returns
-Залежить від: T-05 · Закриває: AC-21, AC-22
-Файли: `apps/api/src/reports/reports.service.ts` (`salesByDay`, `salesByGroup`), тести `reports-returns.int.test.ts`
+Depends on: T-05 · Closes: AC-21, AC-22
+Files: `apps/api/src/reports/reports.service.ts` (`salesByDay`, `salesByGroup`), tests `reports-returns.int.test.ts`
 
-Контекст:
-- [contracts.md#sales-by-day] день = продажі + повернення: receipts і discount лише з продажів; revenue −= Σ SaleReturn.total; cost −= Σ SaleReturnItem.unitCost × quantity; profit = revenue − cost; день лише з поверненнями з'являється (receipts 0, discount 0).
-- [contracts.md#sales-by-group] quantity −= q, discount без змін, revenue −= amount, cost −= unitCost × q; від'ємні як є.
-- [spec.md#AC-21] 1 грудня 300 / 160 / 140, 5 грудня −150 / −80 / −70.
+Context:
+- [contracts.md#sales-by-day] a day = sales + returns: receipts and discount only from sales; revenue −= Σ SaleReturn.total; cost −= Σ SaleReturnItem.unitCost × quantity; profit = revenue − cost; a day with only returns appears (receipts 0, discount 0).
+- [contracts.md#sales-by-group] quantity −= q, discount unchanged, revenue −= amount, cost −= unitCost × q; negative values as is.
+- [spec.md#AC-21] 1 December 300 / 160 / 140, 5 December −150 / −80 / −70.
 
-Чек-ліст: сирий SQL лише з параметрами · той самий `STORE_TIME_ZONE` · колонки й типи відповіді не змінюються.
-Definition of done: інтеграційні тести для AC-21 (обидва дні й підсумок) і AC-22 зелені; наявні тести звітів зелені.
+Checklist: raw SQL only with parameters · the same `STORE_TIME_ZONE` · the columns and types of the response do not change.
+Definition of done: integration tests for AC-21 (both days and the total) and AC-22 are green; the existing report tests are green.
 
 ---
 
 ### [x] T-10 Web API module, types, refund preview, MCP description
-Залежить від: T-01 · Закриває: AC-9 (розрахунок у формі), AC-24 (опис інструмента)
-Файли:
+Depends on: T-01 · Closes: AC-9 (the calculation in the form), AC-24 (the tool description)
+Files:
 - `apps/web/src/api/sales.ts` (`getSales(date)`, `getSale(id)`, `createSaleReturn(id, request)`)
 - `apps/web/src/types/reports.ts` (`Summary.returns`, `revenue: string`, `MovementWithProduct.saleId`)
-- `apps/web/src/utils/returnAmount.ts` (той самий розрахунок цілими копійками, лише для показу)
-- `apps/mcp/src/server.ts` (опис `sales_summary`)
-- тести: `api/sales.test.ts`, `utils/returnAmount.test.ts`, `apps/mcp/src/server.test.ts`
+- `apps/web/src/utils/returnAmount.ts` (the same calculation in whole kopecks, only for display)
+- `apps/mcp/src/server.ts` (the `sales_summary` description)
+- tests: `api/sales.test.ts`, `utils/returnAmount.test.ts`, `apps/mcp/src/server.test.ts`
 
-Контекст:
-- [ux-flow.md#Поведінка] сума до видачі перераховується за правилом AC-5; сервер рахує сам.
-- [contracts.md#MCP] «Net revenue (after returns), returns total, receipt count and top products for a period…».
+Context:
+- [ux-flow.md#Behaviour] the sum to pay out is recalculated by the AC-5 rule; the server calculates by itself.
+- [contracts.md#MCP] "Net revenue (after returns), returns total, receipt count and top products for a period…".
 
-Чек-ліст: усі запити через `request.ts` · гроші рядками з API, `Number` лише для показу · MCP лишається read-only.
-Definition of done: unit-тести `returnAmount` на приклади AC-5/AC-6/AC-7/AC-8 (ті самі числа, що на сервері) і на модуль API зелені.
+Checklist: all requests through `request.ts` · money as strings from the API, `Number` only for display · MCP stays read-only.
+Definition of done: `returnAmount` unit tests for the AC-5/AC-6/AC-7/AC-8 examples (the same numbers as on the server) and tests for the API module are green.
 
 ---
 
 ### [x] T-11 SalesTable and SaleCard components
-Залежить від: T-10 · Закриває: AC-1, AC-3, AC-13, AC-15 (UI)
-Файли: `apps/web/src/components/SalesTable.tsx`, `apps/web/src/components/SaleCard.tsx`, `apps/web/src/utils/returnStatus.ts`, `apps/web/src/utils/saleSource.ts` + тести поруч
+Depends on: T-10 · Closes: AC-1, AC-3, AC-13, AC-15 (UI)
+Files: `apps/web/src/components/SalesTable.tsx`, `apps/web/src/components/SaleCard.tsx`, `apps/web/src/utils/returnStatus.ts`, `apps/web/src/utils/saleSource.ts` + tests next to them
 
-Контекст:
-- [ux-flow.md#Поведінка] список: «№», «Час», «Сума», «Оплата», «Джерело» (Каса / Імпорт / Хорошоп), «Повернення» (`Badge`: нічого / «Частково» / «Повернено повністю»), рядок відкриває картку; порожньо — «За цей день чеків немає».
-- картка: позиції «Товар», «Продано / Повернено», «Ціна», «Знижка», «Сума»; список повернень (дата, сума, спосіб, `fiscalStatusLabel`, коментар); кнопка «Повернення» лише при `returnable`, при FULL — `Badge` «Повернено повністю».
+Context:
+- [ux-flow.md#Behaviour] the list: "№", "Time", "Total", "Payment", "Source" (Till / Import / Horoshop), "Returns" (`Badge`: nothing / "Partly returned" / "Fully returned"), a row opens the card; empty — "No sales on this day".
+- the card: lines "Product", "Sold / Returned", "Price", "Discount", "Total"; the list of returns (date, sum, method, `fiscalStatusLabel`, comment); the "Return" button only when `returnable`, for FULL — a `Badge` "Fully returned".
 
-Чек-ліст: презентаційні, без API · Mantine і style props, без CSS · гроші через `utils/money.ts` · підписи статусів у `utils/` (як `receiptStatus.ts`).
-Definition of done: тести Testing Library: рядки й клік у `SalesTable`; у `SaleCard` числа AC-3, кнопка для POS, її відсутність для FULL та IMPORT.
+Checklist: presentational, no API · Mantine and style props, no CSS · money through `utils/money.ts` · status labels in `utils/` (like `receiptStatus.ts`).
+Definition of done: Testing Library tests: rows and a click in `SalesTable`; in `SaleCard` the AC-3 numbers, the button for POS, its absence for FULL and IMPORT.
 
 ---
 
 ### [x] T-12 ReturnForm component
-Залежить від: T-10 · Закриває: AC-9, AC-10, AC-11, AC-12, AC-18 (UI)
-Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
+Depends on: T-10 · Closes: AC-9, AC-10, AC-11, AC-12, AC-18 (UI)
+Files: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
 
-Контекст:
-- [ux-flow.md#Форма] `NumberInput` на позицію від 0 до `quantity − returnedQuantity`, лише цілі; повністю повернені позиції неактивні; «Повернути все» ставить максимуми; `Textarea` коментаря `maxLength={500}`; сума до видачі (`utils/returnAmount.ts`); «Спосіб повернення: Картка/Готівка» не редагується; «Підтвердити» неактивна при всіх 0 або під час запиту; в `onSubmit` лише позиції з кількістю > 0.
+Context:
+- [ux-flow.md#Form] a `NumberInput` per line from 0 to `quantity − returnedQuantity`, integers only; lines returned in full are disabled; "Return all" sets the maximums; a comment `Textarea` with `maxLength={500}`; the sum to pay out (`utils/returnAmount.ts`); "Refund method: Card/Cash" is not editable; "Confirm" is disabled when all are 0 or during a request; `onSubmit` gets only the lines with a quantity > 0.
 
-Чек-ліст: презентаційний, `onSubmit(request)` повертає `Promise<boolean>` · `@mantine/form` · без CSS.
-Definition of done: тести з `userEvent`: «Повернути все» і сума 300,00; поле не приймає більше залишку; «Підтвердити» неактивна при нулях; коментар обрізається на 500; `onSubmit` отримує лише ненульові позиції.
+Checklist: presentational, `onSubmit(request)` returns `Promise<boolean>` · `@mantine/form` · no CSS.
+Definition of done: tests with `userEvent`: "Return all" and the sum 300.00; the field does not accept more than is left; "Confirm" is disabled with zeros; the comment is cut at 500; `onSubmit` gets only non-zero lines.
 
 ---
 
 ### [x] T-13 SalesPage and navigation
-Залежить від: T-11, T-12 · Закриває: AC-1, AC-2, AC-4 (повідомлення), AC-20 (попередження)
-Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/App.tsx`, тести `pages/SalesPage.test.tsx`, `App.test.tsx`
+Depends on: T-11, T-12 · Closes: AC-1, AC-2, AC-4 (the message), AC-20 (the warning)
+Files: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/App.tsx`, tests `pages/SalesPage.test.tsx`, `App.test.tsx`
 
-Контекст:
-- [ux-flow.md] вкладка «Продажі» (`IconReceipt`) між «Каса» і «Товари»; дата `TextInput type="date"`, за замовчуванням сьогодні; пошук за номером (лише цифри, Enter або «Знайти») → `getSale` → картка, дата не змінюється; «← До списку»; `ReturnForm` у `Modal`.
-- Після 201: закрити модалку, перезавантажити картку і список; `notifySuccess("Повернення на 300,00 ₴ проведено")`, при `fiscalStatus FAILED` — `"... проведено. Чек повернення не фіскалізовано"`. Помилки → `notifyError(error)`, форма лишається відкритою.
+Context:
+- [ux-flow.md] the "Sales" tab (`IconReceipt`) between "Till" and "Products"; the date `TextInput type="date"`, today by default; search by number (digits only, Enter or "Find") → `getSale` → the card, the date does not change; "← Back to the list"; `ReturnForm` in a `Modal`.
+- After 201: close the modal, reload the card and the list; `notifySuccess("Return of 300.00 UAH completed")`, with `fiscalStatus FAILED` — `"... completed. The return receipt was not fiscalized"`. Errors → `notifyError(error)`, the form stays open.
 
-Чек-ліст: сторінка вантажить дані через `useLoad` і `src/api/*` · мок `src/api/sales` і `utils/notify` у тесті · стрілкові функції, без `useMemo`.
-Definition of done: тест сторінки: список за датою, пошук → картка, «Чек №999 не знайдено» через `notifyError`, успішне повернення → `notifySuccess` з текстом AC-4, FAILED → текст AC-20.
+Checklist: the page loads data through `useLoad` and `src/api/*` · mock `src/api/sales` and `utils/notify` in the test · arrow functions, no `useMemo`.
+Definition of done: a page test: the list by date, search → the card, "Sale #999 not found" through `notifyError`, a successful return → `notifySuccess` with the AC-4 text, FAILED → the AC-20 text.
 
 ---
 
 ### [x] T-14 Reports UI: returns card, average receipt, receipt link in movements
-Залежить від: T-10 · Закриває: AC-4 (журнал), AC-23 (UI)
-Файли: `apps/web/src/components/SalesSummary.tsx`, `apps/web/src/components/MovementsTable.tsx`, тести поруч
+Depends on: T-10 · Closes: AC-4 (the log), AC-23 (UI)
+Files: `apps/web/src/components/SalesSummary.tsx`, `apps/web/src/components/MovementsTable.tsx`, tests next to them
 
-Контекст:
-- [ux-flow.md#Звіти] `SalesSummary`: картка «Повернення»; «Середній чек» = (revenue + returns) / receipts (затверджено власником).
-- [contracts.md#movements] `MovementsTable` у колонці «Коментар» показує «Чек №101» перед `note`, коли є `saleId`; `MovementRow.saleId?`.
+Context:
+- [ux-flow.md#Reports] `SalesSummary`: the "Returns" card; "Average receipt" = (revenue + returns) / receipts (approved by the owner).
+- [contracts.md#movements] `MovementsTable` in the "Comment" column shows "Sale #101" before `note` when there is a `saleId`; `MovementRow.saleId?`.
 
-Чек-ліст: гроші через `utils/money.ts` · презентаційні компоненти.
-Definition of done: тести: картка «Повернення» з сумою; середній чек 300,00 при revenue 150, returns 150, receipts 1; рядок руху з `saleId: 101` і `note: "Алергія"` показує «Чек №101 · Алергія».
+Checklist: money through `utils/money.ts` · presentational components.
+Definition of done: tests: the "Returns" card with the sum; the average receipt 300.00 with revenue 150, returns 150, receipts 1; a movement row with `saleId: 101` and `note: "Алергія"` shows "Sale #101 · Алергія".
 
 ---
 
 ### [x] T-15 End-to-end: sale, partial return, stock and report (Playwright)
-Залежить від: T-13, T-14 · Закриває: AC-4, AC-5, AC-21 (наскрізно)
-Файли: `e2e/playwright.config.ts`, `e2e/sale-returns.spec.ts`, `package.json` (скрипт `test:e2e`, devDependency `@playwright/test`), `.github/workflows/ci.yml` (job `e2e`), `README.md`, `CLAUDE.md` (команда)
+Depends on: T-13, T-14 · Closes: AC-4, AC-5, AC-21 (end to end)
+Files: `e2e/playwright.config.ts`, `e2e/sale-returns.spec.ts`, `package.json` (the `test:e2e` script, devDependency `@playwright/test`), `.github/workflows/ci.yml` (the `e2e` job), `README.md`, `CLAUDE.md` (the command)
 
-Контекст:
-- Перший e2e у проєкті. Стенд: Postgres через `docker compose up -d db` (у CI — service container), API з `prisma migrate deploy` на чистій БД і Vite; сценарій створює товар і продаж через API, далі все через UI.
-- Сценарій: товар 150,00 залишок 5 → продаж 3 шт. зі знижкою позиції 10,00 через касу → «Продажі» → картка → повернути 1 шт. → повідомлення «Повернення на 146,67 ₴ проведено» → залишок товару 3 → звіт за сьогодні: виручка 293,33 ₴, «Повернення: 146,67 ₴».
+Context:
+- The first e2e in the project. The stand: Postgres through `docker compose up -d db` (a service container in CI), the API with `prisma migrate deploy` on a clean DB, and Vite; the scenario creates a product and a sale through the API, everything else goes through the UI.
+- Scenario: a product 150.00, stock 5 → a sale of 3 pcs with a line discount of 10.00 at the till → "Sales" → the card → return 1 pc → the message "Return of 146.67 UAH completed" → the product's stock 3 → the report for today: revenue 293.33 UAH, "Returns: 146.67 UAH".
 
-Чек-ліст: e2e не чіпає dev-БД (окрема БД або schema) · `npm install-scripts approve` для Playwright, якщо потрібно (`allowScripts`) · job `e2e` входить у `needs` job `promote`.
-Definition of done: `npm run test:e2e` зелений локально і в CI.
+Checklist: the e2e does not touch the dev DB (a separate DB or schema) · `npm install-scripts approve` for Playwright if needed (`allowScripts`) · the `e2e` job is in the `needs` of the `promote` job.
+Definition of done: `npm run test:e2e` is green locally and in CI.
 
 ---
 
-## Після рев'ю (ітерація 1)
+## After the review (iteration 1)
 
 ### [x] T-16 (review 1.1) Strict quantity clamp in ReturnForm
-Залежить від: T-12 · Закриває: AC-10 (UI), AC-9
-Файли: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
-Контекст: [review.md#Ітерація 1, 1] поле кількості поки у фокусі приймає більше за залишок, сума до видачі завищується, Enter відправляє завелике значення. [spec.md#AC-10] «у формі поле не дає ввести більше 1».
-Definition of done: тест вводить у поле більше за залишок без зняття фокусу і бачить у полі максимум і правильну суму; `clampBehavior="strict"`.
+Depends on: T-12 · Closes: AC-10 (UI), AC-9
+Files: `apps/web/src/components/ReturnForm.tsx`, `apps/web/src/components/ReturnForm.test.tsx`
+Context: [review.md#Iteration 1, 1] while the quantity field is focused, it accepts more than is left, the sum to pay out is too high, and Enter sends the too large value. [spec.md#AC-10] "the field in the form does not let me type more than 1".
+Definition of done: the test types more than is left into the field without removing the focus and sees the maximum in the field and the right sum; `clampBehavior="strict"`.
 
 ### [x] T-17 (review 1.2) Success notice must not depend on reloading the card
-Залежить від: T-13 · Закриває: AC-4 (повідомлення), AC-20
-Файли: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/pages/SalesPage.test.tsx`
-Контекст: [review.md#Ітерація 1, 2] якщо `createSaleReturn` успішний, а `getSale` після нього падає, продавець бачить `notifyError` замість успіху і може провести повернення вдруге.
-Definition of done: тест — `createSaleReturn` ок, `getSale` падає → модалка закрита, `notifySuccess` з текстом AC-4 показано, помилку перезавантаження показано окремо (`notifyError`), `handleReturn` повертає `true`.
+Depends on: T-13 · Closes: AC-4 (the message), AC-20
+Files: `apps/web/src/pages/SalesPage.tsx`, `apps/web/src/pages/SalesPage.test.tsx`
+Context: [review.md#Iteration 1, 2] if `createSaleReturn` succeeds and `getSale` after it fails, the seller sees `notifyError` instead of success and may make the return a second time.
+Definition of done: a test — `createSaleReturn` is ok, `getSale` fails → the modal is closed, `notifySuccess` with the AC-4 text is shown, the reload error is shown separately (`notifyError`), `handleReturn` returns `true`.
 
 ### [x] T-18 (review 1.3) Check that all lines belong to the sale before stock checks
-Залежить від: T-05 · Закриває: AC-12, порядок перевірок із contracts.md
-Файли: `apps/api/src/sales/sale-returns.service.ts`, `apps/api/src/sales/sale-returns.int.test.ts`
-Контекст: [review.md#Ітерація 1, 3] [contracts.md#POST, таблиця] рядок 7 («Позиція не з цього чека») перевіряється для всіх позицій раніше за рядки 8–9 (409).
-Definition of done: інтеграційний тест `[позиція з надлишком, чужа позиція]` → 400 «Позиція не з цього чека», нічого не записано.
+Depends on: T-05 · Closes: AC-12, the order of checks from contracts.md
+Files: `apps/api/src/sales/sale-returns.service.ts`, `apps/api/src/sales/sale-returns.int.test.ts`
+Context: [review.md#Iteration 1, 3] [contracts.md#POST, the table] row 7 ("This line is not from this sale") is checked for all lines before rows 8–9 (409).
+Definition of done: an integration test `[a line with too many, a foreign line]` → 400 "This line is not from this sale", nothing is written.
 
 ### [x] T-19 (review 1.4) One store time zone constant
-Залежить від: T-07, T-09 · Закриває: —
-Файли: `apps/api/src/sales/kyiv-day.ts`, `apps/api/src/reports/reports.service.ts`, за потреби новий `apps/api/src/store-time-zone.ts`
-Контекст: [review.md#Ітерація 1, 4] `KYIV_TIME_ZONE` у `kyiv-day.ts` дублює `STORE_TIME_ZONE` у `reports.service.ts:12`.
-Definition of done: часовий пояс магазину заданий в одному місці й використаний обома; поведінка й наявні тести без змін (рефакторинг, нових тестів не потрібно, крім тесту нового файлу, якщо він має логіку).
+Depends on: T-07, T-09 · Closes: —
+Files: `apps/api/src/sales/kyiv-day.ts`, `apps/api/src/reports/reports.service.ts`, if needed a new `apps/api/src/store-time-zone.ts`
+Context: [review.md#Iteration 1, 4] `KYIV_TIME_ZONE` in `kyiv-day.ts` duplicates `STORE_TIME_ZONE` in `reports.service.ts:12`.
+Definition of done: the store time zone is set in one place and used by both; the behaviour and the existing tests do not change (a refactoring; no new tests are needed, except a test for a new file if it has logic).
 
 ## Handoff
-19 задач (15 + 4 після рев'ю). Далі: `/implement sale-returns T-01`.
+19 tasks (15 + 4 after the review). Next: `/implement sale-returns T-01`.
