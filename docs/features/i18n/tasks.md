@@ -209,6 +209,24 @@ Files: CLAUDE.md, docs/design-system.md, docs/architecture-map.md
 Context: CLAUDE.md "UI language: Ukrainian" → English by default, Ukrainian on demand; texts live in `apps/web/src/i18n/`; API errors via `CodedException`; formatters through `useFormat()`. Design system: `LanguageSwitch`. Architecture map: `i18n/`, `common/` in the API, `app-setup.ts`, header commit.
 Definition of done: docs updated; typecheck and tests green.
 
+### [ ] T-27 Delete the unused recognition note (review 1.1)
+Depends on: T-26 · Closes: AC-21
+Files: apps/api/src/receipts/invoice-recognition/{recognition-note.ts,recognition-note.test.ts} (delete), apps/api/src/no-cyrillic.test.ts (drop the temporary allow-list entry)
+Context: [contracts.md] "`recognition-note.ts` is deleted"; the web builds the note since T-11.
+Definition of done: the API guard is green without the extra entry; nothing imports the file.
+
+### [ ] T-28 Dictionary fixes (review 1.2, 1.3, 1.5)
+Depends on: T-26 · Closes: —
+Files: apps/web/src/i18n/{en.ts,uk.ts}, apps/web/src/pages/reports/DiscountsReport.tsx (+ tests), apps/web/src/components/ProductForm.test.tsx
+Context: the "Min. stock" hint names the report “Running out”, as its heading does; the sale number in the discounts report comes from the dictionary (en `#5`, uk `№5`); the unused `confirm.currency` key is removed.
+Definition of done: ProductForm and DiscountsReport tests in both languages.
+
+### [ ] T-29 Long user name does not push the menu off a phone screen (review 1.4)
+Depends on: T-26 · Closes: —
+Files: apps/web/src/components/UserMenu.tsx, apps/web/src/App.tsx if needed (+ tests)
+Context: at 375 px a 29-character name ends at 435 px; names can have 50 characters. The name is truncated with an ellipsis; the language switch stays visible.
+Definition of done: UserMenu test with a 50-character name; checked in the browser at 375 px.
+
 ## Handoff
-26 tasks. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 (live check) → T-13 … T-23 → T-24 → T-25 → T-26.
+26 tasks. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09 → T-10 → T-11 → T-12 (live check) → T-13 … T-23 → T-24 → T-25 → T-26 → T-27 … T-29 (review 1).
 Next: /implement i18n T-01
