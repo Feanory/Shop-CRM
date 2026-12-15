@@ -141,7 +141,7 @@ Files: apps/web/src/pages/ProductsPage.tsx, components/{ProductsTable.tsx,Produc
 Context: [spec.md#AC-12] "Крем ваніль", category "Креми", brand "Bioderma" shown as stored in English UI.
 Definition of done: AC-12 page test; markup cell "60.0%" / "60,0 %" test.
 
-### [ ] T-15 Web: stock operations and movement history (system notes)
+### [x] T-15 Web: stock operations and movement history (system notes)
 Depends on: T-01, T-05, T-06 · Closes: AC-22, AC-23
 Files: apps/web/src/components/{StockOperationForm.tsx,MovementsTable.tsx}, utils/movementType.ts, pages/reports/MovementsReport.tsx (+ tests)
 Context: [spec.md#AC-22] translations "Stock correction", "Stocktake #5", "Torgsoft stock import", "Damaged", "Expired", "Tester", "Lost / shortage", "Gift to a customer", "Other"; [AC-23] English write-off "Tester" + "for the shop window" stores "Тестер: for the shop window"; reason list translated; ADJUSTMENT label "Stock correction" / "Інвентаризація"; sale prefix "Sale #{id}" / "Чек №{id}".

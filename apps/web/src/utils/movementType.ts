@@ -1,25 +1,32 @@
-import type { MovementType } from '@crm/shared';
+import type { Language, MovementType } from '@crm/shared';
+import { i18n } from '../i18n';
 
 interface MovementTypeInfo {
   label: string;
   color: string;
 }
 
-const movementTypes: Record<MovementType, MovementTypeInfo> = {
-  RECEIPT: { label: 'Прихід', color: 'green' },
-  SALE: { label: 'Продаж', color: 'blue' },
-  WRITE_OFF: { label: 'Списання', color: 'red' },
-  ADJUSTMENT: { label: 'Інвентаризація', color: 'orange' },
-  RETURN: { label: 'Повернення', color: 'teal' },
+const movementColors: Record<MovementType, string> = {
+  RECEIPT: 'green',
+  SALE: 'blue',
+  WRITE_OFF: 'red',
+  ADJUSTMENT: 'orange',
+  RETURN: 'teal',
 };
 
-export const movementTypeInfo = (type: MovementType): MovementTypeInfo => movementTypes[type];
+const movementTypeKeys = Object.keys(movementColors) as MovementType[];
 
-/** For a Select: every movement type with its Ukrainian label. */
-export const movementTypeOptions = Object.entries(movementTypes).map(([value, info]) => ({
-  value,
-  label: info.label,
-}));
+export const movementTypeInfo = (type: MovementType, language: Language): MovementTypeInfo => ({
+  label: i18n.getFixedT(language)(`movementType.${type}`),
+  color: movementColors[type],
+});
+
+/** For a Select: every movement type with its label in the given language. */
+export const movementTypeOptions = (language: Language) =>
+  movementTypeKeys.map((value) => ({
+    value,
+    label: movementTypeInfo(value, language).label,
+  }));
 
 /** "+5" / "-2" for the signed quantity of a movement. */
 export const formatQuantityChange = (quantity: number): string => {

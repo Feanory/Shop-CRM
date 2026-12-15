@@ -155,11 +155,11 @@ describe('ProductsPage', () => {
     const dialog = await screen.findByRole('dialog');
 
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Write off' }));
-    await userEvent.type(within(dialog).getByLabelText(/Кількість/), '2');
-    await userEvent.click(within(dialog).getByRole('combobox', { name: /Причина/ }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Тестер' }));
-    await userEvent.type(within(dialog).getByLabelText('Коментар'), 'for the window');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Списати' }));
+    await userEvent.type(within(dialog).getByLabelText(/quantity/i), '2');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Reason/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Tester' }));
+    await userEvent.type(within(dialog).getByLabelText('Comment'), 'for the window');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Write off' }));
 
     expect(await screen.findByText('Balm: 2 pcs (Tester: for the window)')).toBeInTheDocument();
     expect(writeOffProduct).not.toHaveBeenCalled();
@@ -199,8 +199,8 @@ describe('ProductsPage', () => {
     await userEvent.click(await screen.findByText('Мило'));
     let dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Receive' }));
-    await userEvent.type(within(dialog).getByLabelText(/Кількість/), '3');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Оприбуткувати' }));
+    await userEvent.type(within(dialog).getByLabelText(/quantity/i), '3');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Receive' }));
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Stock received'));
     unmount();
 
@@ -218,7 +218,7 @@ describe('ProductsPage', () => {
     await userEvent.click(await screen.findByText('Мило'));
     let dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Stock count' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Зберегти залишок' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save stock' }));
     await vi.waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Stock updated'));
     unmount();
 
@@ -411,7 +411,7 @@ describe('ProductsPage', () => {
     expect(within(dialog).queryByRole('tab', { name: 'Stock count' })).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Виправити залишок/)).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Write off' }));
-    expect(within(dialog).getByRole('button', { name: 'Списати' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Write off' })).toBeInTheDocument();
   });
 
   it('AC-12: seller creates a product without purchasePrice', async () => {

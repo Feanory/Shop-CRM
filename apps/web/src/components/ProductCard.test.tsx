@@ -44,8 +44,8 @@ describe('ProductCard', () => {
     const props = renderCard();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Receive' }));
-    await userEvent.type(screen.getByLabelText(/Кількість/), '3');
-    await userEvent.click(screen.getByRole('button', { name: 'Оприбуткувати' }));
+    await userEvent.type(screen.getByLabelText(/quantity/i), '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Receive' }));
 
     expect(props.onStockOperation).toHaveBeenCalledWith('receipt', { quantity: 3, unitCost: 30, note: '' });
   });
@@ -105,10 +105,10 @@ describe('ProductCard', () => {
     expect(screen.queryByText(/Виправити залишок/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Write off' }));
-    await userEvent.type(screen.getByLabelText(/Кількість/), '2');
-    await userEvent.click(screen.getByRole('combobox', { name: /Причина/ }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Тестер' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Списати' }));
+    await userEvent.type(screen.getByLabelText(/quantity/i), '2');
+    await userEvent.click(screen.getByRole('combobox', { name: /Reason/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Tester' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Write off' }));
 
     expect(props.onStockOperation).toHaveBeenCalledWith('writeOff', expect.objectContaining({ quantity: 2 }));
   });
