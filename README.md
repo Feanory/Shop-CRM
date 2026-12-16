@@ -82,19 +82,22 @@ If a merge does not redeploy, check the App's "Recent Deliveries" on GitHub firs
 
 - **Products:** CRUD, archive, search by name, brand, SKU, barcode or scent note, filters, sortable paged list.
 - **Checkout:** barcode scanning, cart, line and receipt discounts (amount or percent), cash or card, customer by phone.
-- **Sales in one DB transaction:** stock check, stock decrease and a `StockMovement` record per line.
+- **Sales in one DB transaction:** stock decrease and a `StockMovement` record per line. Stock may go below zero, so a wrong stock count never blocks a sale ([ADR 0004](docs/adr/0004-negative-stock.md)).
 - **Sales list and returns:**
   - receipts by day, search by receipt number, receipt card;
   - full or partial returns, with the refund calculated across every discount;
   - stock comes back with a `RETURN` movement.
 - **Goods receipts:** draft documents that post to stock and update the weighted average cost; suppliers.
+- **Invoice recognition (Gemini):** photos or a PDF of a supplier invoice become a draft goods receipt. The owner confirms the products and saves it. See [ADR 0007](docs/adr/0007-invoice-recognition.md).
 - **Stocktakes:** blind count, review of differences, posting.
 - **Reports:**
   - revenue, cost and profit by day and by brand or category;
   - top products, discounts, stock value, low stock, dead stock, stock movements journal;
   - returns are counted on the day they happen.
+- **Report questions (Gemini):** the owner asks about sales and stock in plain words and gets a list of what to order. See [ADR 0005](docs/adr/0005-report-questions-ai.md).
 - **Torgsoft import:** products, stock and sales history from Torgsoft exports.
 - **Authorization (owner / seller):** cookie sessions, owner-only screens and routes, cost and profit hidden from sellers, user management, API token for MCP. See [ADR 0003](docs/adr/0003-auth.md).
+- **Error tracking:** API and browser errors go to a self-hosted GlitchTip, with Telegram alerts. See [ADR 0006](docs/adr/0006-error-tracking.md).
 - **Fiscalization:** a stub for Checkbox PRRO (`FiscalService`). A sale or return is saved even when the PRRO is down.
 - **MCP server:** read-only tools `search_products`, `low_stock` and `sales_summary`.
 
@@ -105,11 +108,10 @@ If a merge does not redeploy, check the App's "Recent Deliveries" on GitHub firs
 - [ ] Customer bonus program
 
 **Horoshop (online store)**
-- [ ] Push stock and prices to the website (cron)
+- [ ] Export stock and prices to a file for the Horoshop import
 - [ ] Import website orders as `Sale` with `source = HOROSHOP`
 
-**AI (Claude)**
-- [ ] Invoice recognition: photo/PDF → draft goods receipt → confirmed by a person
+**AI**
 - [ ] Owner's chat assistant in the admin (Agent SDK + the MCP server)
 - [ ] Product descriptions for Horoshop
 - [ ] Recommendations for customers from their purchase history
