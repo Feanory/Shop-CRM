@@ -32,6 +32,22 @@ export interface Product {
   createdAt: string;
 }
 
+/** Body of POST /api/products and PATCH /api/products/:id. Prices are numbers here; the API answers with strings. */
+export interface NewProduct {
+  sku: string;
+  name: string;
+  barcode: string | null;
+  brand: string | null;
+  category: string | null;
+  /** Left out when the user may not see costs (seller). */
+  purchasePrice?: number;
+  retailPrice: number;
+  minStock: number;
+  scentNotes: string[];
+  /** Invoice line this product was made from; the API remembers the type translation. */
+  invoiceLine?: { type: string; scent: string };
+}
+
 /** One page of a list endpoint, e.g. GET /api/products. */
 export interface Page<T> {
   items: T[];
@@ -189,6 +205,14 @@ export interface Supplier {
   note: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+/** Body of POST /api/suppliers and PATCH /api/suppliers/:id. */
+export interface NewSupplier {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  note: string | null;
 }
 
 export type SupplierStatus = 'active' | 'archived' | 'all';
