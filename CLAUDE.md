@@ -24,7 +24,7 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
   - Money, dates, percents and plurals go through `useFormat()` in components; never format inline.
   - No `useMemo`/`useCallback`/`memo`: the React Compiler handles memoization.
 - `apps/mcp` — MCP server over the REST API (read-only tools). `server.ts` defines tools, `index.ts` only starts it.
-- `packages/shared` — shared TS types.
+- `packages/shared` — shared TS types. A request body or query has a shared type and a DTO: add the pair to `apps/api/src/common/request-contracts.ts`, where typecheck compares them.
 
 ## Commands
 npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`, `mcp`, `@crm/shared`.

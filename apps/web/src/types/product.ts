@@ -1,18 +1,4 @@
-/** Body of POST /api/products and PATCH /api/products/:id. Prices are numbers here; the API answers with strings. */
-export interface NewProduct {
-  sku: string;
-  name: string;
-  barcode: string | null;
-  brand: string | null;
-  category: string | null;
-  /** Left out when the user may not see costs (seller). */
-  purchasePrice?: number;
-  retailPrice: number;
-  minStock: number;
-  scentNotes: string[];
-  /** Invoice line this product was made from; the API remembers the type translation. */
-  invoiceLine?: { type: string; scent: string };
-}
+export type { NewProduct } from '@crm/shared';
 
 /** Stock operations available in the product card. */
 export type StockOperation = 'receipt' | 'writeOff' | 'inventory';
