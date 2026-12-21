@@ -1,6 +1,8 @@
 import type { Supplier } from '@crm/shared';
 import { Badge, Group, ScrollArea, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { useIsCompact } from '../hooks/useIsCompact';
+import { CompactList } from './CompactList';
 
 interface SuppliersTableProps {
   suppliers: Supplier[];
@@ -12,12 +14,33 @@ interface SuppliersTableProps {
 /** Supplier list. Click a row to edit the supplier. */
 export const SuppliersTable = ({ suppliers, onOpen, canEdit = true }: SuppliersTableProps) => {
   const { t } = useTranslation();
+  const isCompact = useIsCompact();
 
   if (suppliers.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
         {t('suppliers.empty')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={suppliers.map((supplier) => ({
+          key: supplier.id,
+          title: supplier.name,
+          details: (
+            <>
+              {supplier.phone && <div>{supplier.phone}</div>}
+              {supplier.email && <div>{supplier.email}</div>}
+              {supplier.note && <div>{supplier.note}</div>}
+            </>
+          ),
+          extra: !supplier.isActive && <Badge color="gray">{t('suppliers.archivedBadge')}</Badge>,
+          onClick: canEdit ? () => onOpen(supplier) : undefined,
+        }))}
+      />
     );
   }
 

@@ -1,4 +1,4 @@
-import { AppShell, Burger, Group, LoadingOverlay, Modal, Title } from '@mantine/core';
+import { AppShell, Box, Burger, Group, LoadingOverlay, Modal, Text, ThemeIcon } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconBuildingStore,
@@ -34,31 +34,61 @@ import { SalesPage } from './pages/SalesPage';
 import { StocktakesPage } from './pages/StocktakesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { UsersPage } from './pages/UsersPage';
+import { DISPLAY_FONT, PAGE_BACKGROUND } from './theme';
 import { notifyError, notifySuccess } from './utils/notify';
 
 type PageId = 'pos' | 'sales' | 'products' | 'receipts' | 'stocktakes' | 'suppliers' | 'reports' | 'users';
 
 type NavLabelKey = `nav.${PageId}`;
 
-type AppNavItem = Omit<NavItem<PageId>, 'label'> & { labelKey: NavLabelKey; ownerOnly?: boolean };
+type NavGroup = 'selling' | 'stock' | 'analytics' | 'admin';
+
+type AppNavItem = Omit<NavItem<PageId>, 'label' | 'group'> & {
+  labelKey: NavLabelKey;
+  group: NavGroup;
+  ownerOnly?: boolean;
+};
 
 const navItems: AppNavItem[] = [
-  { id: 'pos', labelKey: 'nav.pos', icon: <IconCash size={20} /> },
-  { id: 'sales', labelKey: 'nav.sales', icon: <IconReceipt size={20} /> },
-  { id: 'products', labelKey: 'nav.products', icon: <IconPackage size={20} /> },
-  { id: 'receipts', labelKey: 'nav.receipts', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
-  { id: 'stocktakes', labelKey: 'nav.stocktakes', icon: <IconClipboardCheck size={20} />, ownerOnly: true },
-  { id: 'suppliers', labelKey: 'nav.suppliers', icon: <IconTruck size={20} /> },
-  { id: 'reports', labelKey: 'nav.reports', icon: <IconChartBar size={20} /> },
-  { id: 'users', labelKey: 'nav.users', icon: <IconUsers size={20} />, ownerOnly: true },
+  { id: 'pos', labelKey: 'nav.pos', group: 'selling', icon: <IconCash size={20} /> },
+  { id: 'sales', labelKey: 'nav.sales', group: 'selling', icon: <IconReceipt size={20} /> },
+  { id: 'products', labelKey: 'nav.products', group: 'stock', icon: <IconPackage size={20} /> },
+  { id: 'receipts', labelKey: 'nav.receipts', group: 'stock', icon: <IconTruckDelivery size={20} />, ownerOnly: true },
+  {
+    id: 'stocktakes',
+    labelKey: 'nav.stocktakes',
+    group: 'stock',
+    icon: <IconClipboardCheck size={20} />,
+    ownerOnly: true,
+  },
+  { id: 'suppliers', labelKey: 'nav.suppliers', group: 'stock', icon: <IconTruck size={20} /> },
+  { id: 'reports', labelKey: 'nav.reports', group: 'analytics', icon: <IconChartBar size={20} /> },
+  { id: 'users', labelKey: 'nav.users', group: 'admin', icon: <IconUsers size={20} />, ownerOnly: true },
 ];
+
+/** Store icon and name in the header; phones show the icon only. */
+const Wordmark = ({ iconOnly = false }: { iconOnly?: boolean }) => {
+  const { t } = useTranslation();
+  return (
+    <Group gap="xs" wrap="nowrap">
+      <ThemeIcon size={32} radius="md">
+        <IconBuildingStore size={20} />
+      </ThemeIcon>
+      {!iconOnly && (
+        <Text ff={DISPLAY_FONT} fw={600} fz="sm" lineClamp={1}>
+          {t('app.title')}
+        </Text>
+      )}
+    </Group>
+  );
+};
 
 type ShellProps = {
   user: CurrentUser;
   onLoggedOut: () => void;
 };
 
-/** Layout: header, side menu (a burger on phones) and the current page. */
+/** Layout: header, side menu (a burger on phones and upright tablets) and the current page. */
 const Shell = ({ user, onLoggedOut }: ShellProps) => {
   const { t } = useTranslation();
   const { language, changeLanguage } = useLanguage();
@@ -89,7 +119,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
 
   const visibleNavItems = navItems
     .filter((item) => !item.ownerOnly || user.role === 'OWNER')
-    .map((item) => ({ id: item.id, icon: item.icon, label: t(item.labelKey) }));
+    .map((item) => ({ id: item.id, icon: item.icon, label: t(item.labelKey), group: t(`nav.groups.${item.group}`) }));
 
   const openPage = (id: PageId) => {
     setPage(id);
@@ -98,17 +128,22 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
 
   return (
     <AppShell
-      header={{ height: 56 }}
-      navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !menuOpened } }}
-      padding="md"
+      header={{ height: 60 }}
+      navbar={{ width: 232, breakpoint: 'md', collapsed: { mobile: !menuOpened } }}
+      padding={{ base: 'md', sm: 'lg' }}
+      styles={{
+        main: { background: PAGE_BACKGROUND },
+      }}
     >
       <AppShell.Header>
         <Group h="100%" px="md" wrap="nowrap">
-          <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="sm" size="sm" aria-label={t('shell.menu')} />
-          <IconBuildingStore />
-          <Title order={4} lineClamp={1} visibleFrom="sm">
-            {t('app.title')}
-          </Title>
+          <Burger opened={menuOpened} onClick={menu.toggle} hiddenFrom="md" size="sm" aria-label={t('shell.menu')} />
+          <Box hiddenFrom="sm">
+            <Wordmark iconOnly />
+          </Box>
+          <Box visibleFrom="sm">
+            <Wordmark />
+          </Box>
           <Group ml="auto" gap="xs" wrap="nowrap">
             <LanguageSwitch value={language} onChange={changeLanguage} />
             <UserMenu name={user.name} onChangePassword={passwordModal.open} onLogout={handleLogout} />
@@ -116,7 +151,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="xs">
+      <AppShell.Navbar p="sm">
         <AppNav items={visibleNavItems} activeId={page} onChange={openPage} />
       </AppShell.Navbar>
 

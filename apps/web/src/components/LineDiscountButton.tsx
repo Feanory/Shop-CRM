@@ -2,6 +2,7 @@ import { ActionIcon, Group, Popover, Text } from '@mantine/core';
 import { IconDiscount } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import type { CartDiscount, CartLine } from '../types/cart';
 import { isLineDiscountValid } from '../utils/cart';
 import { DiscountInput } from './DiscountInput';
@@ -17,6 +18,7 @@ interface LineDiscountButtonProps {
 export const LineDiscountButton = ({ line, onChange }: LineDiscountButtonProps) => {
   const { t } = useTranslation();
   const { formatDiscount } = useFormat();
+  const isCompact = useIsCompact();
   const discount = line.discount ?? NO_DISCOUNT;
   const valid = isLineDiscountValid(line);
   const hasDiscount = discount.value > 0;
@@ -31,6 +33,7 @@ export const LineDiscountButton = ({ line, onChange }: LineDiscountButtonProps) 
       <Popover position="bottom-start" withArrow shadow="md" trapFocus>
         <Popover.Target>
           <ActionIcon
+            size={isCompact ? 44 : 'md'}
             variant={hasDiscount ? 'light' : 'default'}
             color={valid ? undefined : 'red'}
             aria-label={t('pos.discount.onProduct', { name: line.product.name })}

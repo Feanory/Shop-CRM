@@ -2,8 +2,10 @@ import type { ReceiptSummary } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { useLanguage } from '../hooks/useLanguage';
 import { receiptStatusColor, receiptStatusLabel } from '../utils/receiptStatus';
+import { CompactList } from './CompactList';
 
 interface ReceiptsTableProps {
   receipts: ReceiptSummary[];
@@ -15,12 +17,36 @@ export const ReceiptsTable = ({ receipts, onOpen }: ReceiptsTableProps) => {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   if (receipts.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
         {t('receipts.empty')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={receipts.map((receipt) => ({
+          key: receipt.id,
+          title: receipt.supplier?.name ?? '—',
+          details: (
+            <>
+              <div>{`${t('common.number')}${receipt.id}, ${formatDateTime(receipt.postedAt ?? receipt.createdAt)}`}</div>
+              {receipt.invoiceNumber && <div>{`${t('receipts.supplierInvoice')}: ${receipt.invoiceNumber}`}</div>}
+              <div>{`${t('receipts.items')}: ${receipt.itemCount}`}</div>
+            </>
+          ),
+          value: formatMoney(receipt.total),
+          extra: (
+            <Badge color={receiptStatusColor(receipt.status)}>{receiptStatusLabel(receipt.status, language)}</Badge>
+          ),
+          onClick: () => onOpen(receipt),
+        }))}
+      />
     );
   }
 

@@ -4,9 +4,29 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '@crm/shared';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
+import { mockSmallScreen } from '../test/smallScreen';
 import { ProductsTable, type ProductSort } from './ProductsTable';
 
 const byName: ProductSort = { field: 'name', order: 'asc' };
+
+describe('ProductsTable on a small screen', () => {
+  it('opens a product, and changes the sort field and direction', async () => {
+    mockSmallScreen();
+    const onSortChange = vi.fn();
+    const onOpen = vi.fn();
+    const product = makeProduct();
+    render(<ProductsTable products={[product]} sort={byName} onSortChange={onSortChange} onOpen={onOpen} />);
+
+    await userEvent.click(screen.getByText(product.name));
+    await userEvent.click(screen.getByRole('button', { name: 'Reverse order' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Stock' }));
+
+    expect(onOpen).toHaveBeenCalledWith(product);
+    expect(onSortChange).toHaveBeenNthCalledWith(1, { field: 'name', order: 'desc' });
+    expect(onSortChange).toHaveBeenNthCalledWith(2, { field: 'stock', order: 'asc' });
+  });
+});
 
 describe('ProductsTable', () => {
   it('shows product rows', () => {

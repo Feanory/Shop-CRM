@@ -376,9 +376,10 @@ export const StocktakesPage = () => {
     <Stack>
       <Group justify="space-between">
         <Title order={2}>{t('stocktakes.title')}</Title>
-        <Group gap="sm">
+        <Group gap="sm" wrap="nowrap" w={{ base: '100%', sm: 'auto' }}>
           <Select
-            w={180}
+            flex={1}
+            w={{ sm: 180 }}
             aria-label={t('stocktakes.statusLabel')}
             placeholder={t('stocktakes.allStocktakes')}
             data={stocktakeStatusOptions(language)}
@@ -386,7 +387,12 @@ export const StocktakesPage = () => {
             onChange={handleStatusChange}
             clearable
           />
-          <Button leftSection={<IconPlus size={18} />} onClick={startModal.open} disabled={activeStocktake !== null}>
+          <Button
+            style={{ flexShrink: 0 }}
+            leftSection={<IconPlus size={18} />}
+            onClick={startModal.open}
+            disabled={activeStocktake !== null}
+          >
             {t('stocktakes.start')}
           </Button>
         </Group>

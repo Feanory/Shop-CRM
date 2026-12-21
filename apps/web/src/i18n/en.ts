@@ -20,6 +20,12 @@ export const en = {
     suppliers: 'Suppliers',
     reports: 'Reports',
     users: 'Users',
+    groups: {
+      selling: 'Selling',
+      stock: 'Stock',
+      analytics: 'Analytics',
+      admin: 'Administration',
+    },
   },
   shell: {
     menu: 'Menu',
@@ -176,6 +182,9 @@ export const en = {
       cost: 'Cost',
       price: 'Price',
       stock: 'Stock',
+      pieces: '{{stock}} pcs',
+      sortBy: 'Sort by',
+      flipOrder: 'Reverse order',
     },
     filters: {
       search: 'Search',
