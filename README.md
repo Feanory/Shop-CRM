@@ -78,6 +78,15 @@ The push reaches Coolify through its GitHub App webhook (`https://<funnel-host>/
 `tailscale funnel --bg --https=443 --set-path=/webhooks/source/github/events http://127.0.0.1:8000/webhooks/source/github/events`.
 If a merge does not redeploy, check the App's "Recent Deliveries" on GitHub first.
 
+### Missed deploys
+
+GitHub sends the webhook once, so a merge while the server is off is never deployed. [`ops/deploy-catch-up.sh`](ops/deploy-catch-up.sh) closes that gap: every 10 minutes it compares the running commit with the `production` branch and, if they still differ a round later, asks Coolify to deploy. It gives up after three attempts per commit, so a broken build does not loop. Setup on the server:
+
+1. In Coolify, enable the API (Settings → Advanced) and create an API token with only the `deploy` permission.
+2. Save the token to `~/.config/crm-deploy/token` with mode `600`.
+3. Copy the script to `~/deploy-catch-up.sh` and add to `crontab -e`:
+   `*/10 * * * * APP_UUID=<application uuid> $HOME/deploy-catch-up.sh >> $HOME/deploy-catch-up.log 2>&1`
+
 ## Features
 
 - **Products:** CRUD, archive, search by name, brand, SKU, barcode or scent note, filters, sortable paged list.
