@@ -2,8 +2,10 @@ import type { StocktakeSummary } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { useLanguage } from '../hooks/useLanguage';
 import { stocktakeScopeLabel, stocktakeStatusColor, stocktakeStatusLabel } from '../utils/stocktakeStatus';
+import { CompactList } from './CompactList';
 
 interface StocktakesTableProps {
   stocktakes: StocktakeSummary[];
@@ -15,6 +17,7 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   /** Money of a posted stocktake; nothing while it is still being counted. */
   const postedMoney = (stocktake: StocktakeSummary, value: string): string => {
@@ -29,6 +32,38 @@ export const StocktakesTable = ({ stocktakes, onOpen }: StocktakesTableProps) =>
       <Text c="dimmed" ta="center" py="xl">
         {t('stocktakes.none')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={stocktakes.map((stocktake) => ({
+          key: stocktake.id,
+          title: stocktakeScopeLabel(stocktake, language),
+          details: (
+            <>
+              <div>
+                {`${t('common.number')}${stocktake.id}, ${formatDateTime(stocktake.postedAt ?? stocktake.createdAt)}`}
+              </div>
+              {stocktake.note && <div>{stocktake.note}</div>}
+              {stocktake.status === 'POSTED' && (
+                <>
+                  <div>{`${t('stocktakes.columnShortage')}: ${formatMoney(stocktake.shortageCost)}`}</div>
+                  <div>{`${t('stocktakes.columnSurplus')}: ${formatMoney(stocktake.surplusCost)}`}</div>
+                </>
+              )}
+            </>
+          ),
+          value: t('stocktakes.countedOf', { counted: stocktake.countedCount, total: stocktake.itemCount }),
+          extra: (
+            <Badge color={stocktakeStatusColor(stocktake.status)}>
+              {stocktakeStatusLabel(stocktake.status, language)}
+            </Badge>
+          ),
+          onClick: () => onOpen(stocktake),
+        }))}
+      />
     );
   }
 

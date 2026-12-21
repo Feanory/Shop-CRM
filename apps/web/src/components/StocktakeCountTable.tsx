@@ -38,7 +38,7 @@ const CountInput = ({ item, onSetCount }: CountInputProps) => {
   return (
     <NumberInput
       aria-label={t('stocktakes.countedLabel', { name: item.product.name })}
-      w={110}
+      w={{ base: 88, sm: 110 }}
       min={0}
       allowDecimal={false}
       allowNegative={false}
@@ -74,7 +74,7 @@ export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText
   return (
     <Stack>
       <ScrollArea type="auto">
-        <Table striped verticalSpacing="xs" miw={520}>
+        <Table striped verticalSpacing="xs" miw={{ base: 0, sm: 520 }}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>{t('stocktakes.tableProduct')}</Table.Th>
@@ -98,6 +98,7 @@ export const StocktakeCountTable = ({ items, onSetCount, onRemoveLine, emptyText
                 </Table.Td>
                 <Table.Td>
                   <ActionIcon
+                    size="lg"
                     variant="subtle"
                     color="red"
                     aria-label={t('stocktakes.removeLabel', {

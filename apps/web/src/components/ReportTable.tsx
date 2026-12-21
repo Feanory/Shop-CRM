@@ -1,6 +1,8 @@
-import { ScrollArea, Table, Text } from '@mantine/core';
+import { Group, ScrollArea, Table, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsCompact } from '../hooks/useIsCompact';
+import { CompactList } from './CompactList';
 
 export interface ReportColumn<Row> {
   label: string;
@@ -18,9 +20,20 @@ interface ReportTableProps<Row> {
   maxHeight?: number | string;
 }
 
+/** One column of a row on a small screen: its name on the left, the value on the right. */
+const LabelledValue = ({ label, value }: { label: string; value: ReactNode }) => (
+  <Group justify="space-between" gap="sm" wrap="nowrap" align="flex-start">
+    <span>{label}</span>
+    <Text component="div" size="sm" c="var(--mantine-color-text)" ta="right">
+      {value}
+    </Text>
+  </Group>
+);
+
 /** Plain report table: header, rows and an optional totals row at the bottom. */
 export const ReportTable = <Row,>({ rows, columns, rowKey, emptyText, maxHeight = 520 }: ReportTableProps<Row>) => {
   const { t } = useTranslation();
+  const isCompact = useIsCompact();
 
   if (rows.length === 0) {
     return (
@@ -31,6 +44,27 @@ export const ReportTable = <Row,>({ rows, columns, rowKey, emptyText, maxHeight 
   }
 
   const hasTotals = columns.some((column) => column.total !== undefined);
+
+  if (isCompact) {
+    const [titleColumn, ...otherColumns] = columns;
+    const items = rows.map((row) => ({
+      key: rowKey(row),
+      title: titleColumn.render(row),
+      details: otherColumns.map((column) => (
+        <LabelledValue key={column.label} label={column.label} value={column.render(row)} />
+      )),
+    }));
+    if (hasTotals) {
+      items.push({
+        key: 'total',
+        title: t('reports.total'),
+        details: otherColumns
+          .filter((column) => column.total !== undefined)
+          .map((column) => <LabelledValue key={column.label} label={column.label} value={column.total?.(rows)} />),
+      });
+    }
+    return <CompactList items={items} />;
+  }
 
   return (
     <ScrollArea.Autosize mah={maxHeight} type="auto">

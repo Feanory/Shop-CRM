@@ -9,22 +9,25 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '../auth/CurrentUserContext';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { DeadStockReport } from './reports/DeadStockReport';
 import { DiscountsReport } from './reports/DiscountsReport';
 import { MovementsReport } from './reports/MovementsReport';
 import { QuestionsReport } from './reports/QuestionsReport';
 import { SalesReport } from './reports/SalesReport';
 import { StockReport } from './reports/StockReport';
+import { COMPACT_TABS } from '../theme';
 
 /** Reports split into tabs; each tab loads its own data only when opened. Sellers only get the sales tab. */
 export const ReportsPage = () => {
   const { t } = useTranslation();
+  const isCompact = useIsCompact();
   const isOwner = useCurrentUser().role === 'OWNER';
 
   return (
     <Stack>
       <Title order={2}>{t('reports.title')}</Title>
-      <Tabs defaultValue="sales" keepMounted={false}>
+      <Tabs defaultValue="sales" keepMounted={false} styles={isCompact ? COMPACT_TABS : undefined}>
         <Tabs.List mb="md">
           <Tabs.Tab value="sales" leftSection={<IconChartBar size={18} />}>
             {t('reports.tabSales')}

@@ -17,11 +17,11 @@ interface StatCardProps {
 }
 
 export const StatCard = ({ label, value }: StatCardProps) => (
-  <Paper withBorder p="md" radius="md" aria-label={label}>
-    <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+  <Paper withBorder p={{ base: 'sm', sm: 'md' }} radius="md" aria-label={label}>
+    <Text size="sm" c="dimmed" fw={500}>
       {label}
     </Text>
-    <Text size="xl" fw={700}>
+    <Text fz={{ base: 'lg', sm: 'xl' }} fw={700}>
       {value}
     </Text>
   </Paper>
@@ -41,7 +41,7 @@ export const SalesSummary = ({ summary, averageMarkup, showCost = true }: SalesS
   const { formatMoney } = useFormat();
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
+    <SimpleGrid cols={{ base: 2, md: 3, lg: 5 }} spacing={{ base: 'sm', sm: 'md' }}>
       <StatCard label={t('reports.revenue')} value={formatMoney(summary.revenue)} />
       <StatCard label={t('reports.returns')} value={formatMoney(summary.returns)} />
       <StatCard label={t('reports.receipts')} value={String(summary.receipts)} />

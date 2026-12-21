@@ -37,11 +37,23 @@ color palettes).
 
 | Token | Value | Why |
 |---|---|---|
-| `primaryColor` | `grape` | Brand color for buttons, active nav, links |
+| `primaryColor` | `berry` (shade 7, `#86356a`) | Brand color for buttons, active nav, links |
+| `sage` | `#3e7055` | Cash payment button |
+| `fontFamily` | Onest | All text; good Cyrillic, bundled via `@fontsource-variable` |
+| `DISPLAY_FONT` | Unbounded | Store name and the till total only |
+| `PAGE_BACKGROUND` | `#f4f5f7` | Page behind white panels; panels have a border, no shadow |
+| `COMPACT_TABS` | - | `styles` for `Tabs` on small screens: no icons, tighter padding |
 | `Table` defaults | `fz: 'md'`, `verticalSpacing: 'sm'` | Tables are the main working area; slightly larger text than Mantine's `sm` |
 | `Badge` defaults | `size: 'lg'` | Status badges readable at the till |
 | `Modal` defaults | `centered: true`, `radius: 'md'` | Consistent dialogs |
 | `InputWrapper` defaults | `inputWrapperOrder: ['label', 'input', 'description', 'error']` | Hints sit under the input, so inputs in one form row stay aligned |
+
+### Small screens
+
+Below `md` (992px) `useIsCompact()` is true: the menu hides behind a burger and tables render as
+`CompactList` (title, details, value on the right). A new table needs both layouts; nothing important
+may sit behind sideways scrolling. Buttons used by thumb are 44px, input text is 16px (iPhones zoom
+into smaller text).
 
 Status colors are not tokens; they come from the helpers in `utils/` (`receiptStatus.ts`,
 `stocktakeStatus.ts`, `movementType.ts`; `fiscalStatus.ts` gives labels only). The label helpers take the
@@ -55,6 +67,7 @@ Status colors are not tokens; they come from the helpers in `utils/` (`receiptSt
 | `AppNav` | Side menu, one link per page | `items`, `activeId`, `onChange` |
 | `BarcodeForm` | Barcode input; a USB scanner types the code and presses Enter | `onScan`, `ref` (refocus after payment) |
 | `CartTable` | POS cart lines with quantity buttons and line discounts | `cart`, `onChangeQuantity`, `onChangeDiscount` |
+| `CompactList` | Table rows as a list for small screens | `items` |
 | `CheckoutBar` | Customer phone, receipt discount, total and payment buttons | `phone`, `onPhoneChange`, `subtotal`, `discount`, `onDiscountChange`, `disabled`, `paying`, `onPay` |
 | `ChangePasswordForm` | Change own password: current, new (8+ chars) and repeat | `onSubmit` |
 | `DiscountInput` | Discount value with a percent / hryvnias switch | `discount`, `onChange`, `error?`, `label?` |

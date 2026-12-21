@@ -3,9 +3,11 @@ import { Badge, ScrollArea, Table, Text } from '@mantine/core';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatQuantityChange, movementTypeInfo } from '../utils/movementType';
 import { systemNoteText } from '../utils/systemNote';
+import { CompactList } from './CompactList';
 
 /** The fields this table needs; fits both product history and the movements journal. */
 export interface MovementRow {
@@ -51,12 +53,43 @@ export const MovementsTable = ({
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   if (movements.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="lg">
         {t('movements.empty')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={movements.map((movement) => {
+          const info = movementTypeInfo(movement.type, language);
+          const comment = movementComment(movement, language, t);
+          return {
+            key: movement.id,
+            title: withProduct ? movement.product?.name : info.label,
+            details: (
+              <>
+                {withProduct && <div>{`${info.label}, ${movement.product?.sku}`}</div>}
+                <div>{formatDateTime(movement.createdAt)}</div>
+                {showCost && movement.unitCost && (
+                  <div>{`${t('movements.cost')}: ${formatMoney(movement.unitCost)}`}</div>
+                )}
+                {comment && <div>{comment}</div>}
+              </>
+            ),
+            value: (
+              <Text span inherit c={movement.quantity < 0 ? 'red' : 'green'}>
+                {formatQuantityChange(movement.quantity)}
+              </Text>
+            ),
+          };
+        })}
+      />
     );
   }
 

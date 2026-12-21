@@ -2,11 +2,13 @@ import type { SaleDetail } from '@crm/shared';
 import { Badge, Button, Card, Group, ScrollArea, Stack, Table, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { useLanguage } from '../hooks/useLanguage';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnStatusColor, returnStatusLabel } from '../utils/returnStatus';
 import { saleSourceLabel } from '../utils/saleSource';
+import { CompactList } from './CompactList';
 
 interface SaleCardProps {
   sale: SaleDetail;
@@ -18,6 +20,7 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   return (
     <Stack gap="md">
@@ -44,36 +47,53 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
         {sale.returnable && <Button onClick={onReturn}>{t('sales.returnAction')}</Button>}
       </Group>
 
-      <ScrollArea type="auto">
-        <Table striped miw={640}>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t('sales.product')}</Table.Th>
-              <Table.Th ta="right">{t('sales.soldReturned')}</Table.Th>
-              <Table.Th ta="right">{t('sales.price')}</Table.Th>
-              <Table.Th ta="right">{t('sales.discount')}</Table.Th>
-              <Table.Th ta="right">{t('sales.total')}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sale.items.map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td>{item.productName}</Table.Td>
-                <Table.Td ta="right">{`${item.quantity} / ${item.returnedQuantity}`}</Table.Td>
-                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                  {formatMoney(item.price)}
-                </Table.Td>
-                <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                  {formatMoney(item.discount)}
-                </Table.Td>
-                <Table.Td ta="right" fw={500} style={{ whiteSpace: 'nowrap' }}>
-                  {formatMoney(item.amount)}
-                </Table.Td>
+      {isCompact ? (
+        <CompactList
+          items={sale.items.map((item) => ({
+            key: item.id,
+            title: item.productName,
+            details: (
+              <>
+                <div>{`${t('sales.price')}: ${formatMoney(item.price)}`}</div>
+                {Number(item.discount) > 0 && <div>{`${t('sales.discount')}: ${formatMoney(item.discount)}`}</div>}
+                <div>{`${t('sales.soldReturned')}: ${item.quantity} / ${item.returnedQuantity}`}</div>
+              </>
+            ),
+            value: formatMoney(item.amount),
+          }))}
+        />
+      ) : (
+        <ScrollArea type="auto">
+          <Table striped miw={640}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t('sales.product')}</Table.Th>
+                <Table.Th ta="right">{t('sales.soldReturned')}</Table.Th>
+                <Table.Th ta="right">{t('sales.price')}</Table.Th>
+                <Table.Th ta="right">{t('sales.discount')}</Table.Th>
+                <Table.Th ta="right">{t('sales.total')}</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </ScrollArea>
+            </Table.Thead>
+            <Table.Tbody>
+              {sale.items.map((item) => (
+                <Table.Tr key={item.id}>
+                  <Table.Td>{item.productName}</Table.Td>
+                  <Table.Td ta="right">{`${item.quantity} / ${item.returnedQuantity}`}</Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                    {formatMoney(item.price)}
+                  </Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                    {formatMoney(item.discount)}
+                  </Table.Td>
+                  <Table.Td ta="right" fw={500} style={{ whiteSpace: 'nowrap' }}>
+                    {formatMoney(item.amount)}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
+      )}
 
       {sale.returns.length > 0 && (
         <Stack gap="xs">

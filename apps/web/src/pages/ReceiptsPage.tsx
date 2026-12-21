@@ -24,6 +24,7 @@ import { TablePager } from '../components/TablePager';
 import { useFormat } from '../hooks/useFormat';
 import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { i18n } from '../i18n';
 import type { NewProduct } from '../types/product';
 import type { ReceiptDraft } from '../types/receipt';
@@ -70,6 +71,7 @@ const toOpened = (receipt: Receipt): OpenedReceipt => ({
 
 /** Goods receipts: the list of documents, and the editor of one of them. */
 export const ReceiptsPage = () => {
+  const isCompact = useIsCompact();
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatMoney } = useFormat();
@@ -427,7 +429,13 @@ export const ReceiptsPage = () => {
           />
         </Paper>
 
-        <Modal opened={productOpened} onClose={productModal.close} title={t('receipts.newProduct')} size="xl">
+        <Modal
+          opened={productOpened}
+          onClose={productModal.close}
+          title={t('receipts.newProduct')}
+          size="xl"
+          fullScreen={isCompact}
+        >
           <ProductForm
             key={productFormKey}
             initialValues={productInitialValues}
@@ -453,9 +461,10 @@ export const ReceiptsPage = () => {
     <Stack>
       <Group justify="space-between">
         <Title order={2}>{t('nav.receipts')}</Title>
-        <Group gap="sm">
+        <Group gap="sm" wrap="nowrap" w={{ base: '100%', sm: 'auto' }}>
           <Select
-            w={180}
+            flex={1}
+            w={{ sm: 180 }}
             aria-label={t('receipts.status')}
             placeholder={t('receipts.allReceipts')}
             data={receiptStatusOptions(language)}
@@ -463,7 +472,7 @@ export const ReceiptsPage = () => {
             onChange={handleStatusChange}
             clearable
           />
-          <Button leftSection={<IconPlus size={18} />} onClick={() => setOpened(newReceipt)}>
+          <Button style={{ flexShrink: 0 }} leftSection={<IconPlus size={18} />} onClick={() => setOpened(newReceipt)}>
             {t('receipts.newReceipt')}
           </Button>
         </Group>

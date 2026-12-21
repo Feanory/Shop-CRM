@@ -1,5 +1,5 @@
 import type { PaymentMethod, Product } from '@crm/shared';
-import { Paper, Stack, Title } from '@mantine/core';
+import { Grid, Paper, Stack, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -114,32 +114,40 @@ export const PosPage = () => {
   return (
     <Stack>
       <Title order={2}>{t('pos.title')}</Title>
-      <BarcodeForm ref={barcodeInput} onScan={handleScan} />
-      <ProductPicker
-        search={search}
-        onSearchChange={setSearch}
-        results={results}
-        loading={searching}
-        answered={answered}
-        onPick={handlePick}
-        price="retail"
-        showBrand
-      />
-      <Paper withBorder p="md" radius="md">
-        <Stack>
-          <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} onChangeDiscount={handleChangeDiscount} />
-          <CheckoutBar
-            phone={phone}
-            onPhoneChange={setPhone}
-            subtotal={cartTotal(cart)}
-            discount={discount}
-            onDiscountChange={setDiscount}
-            disabled={cart.length === 0 || hasInvalidLineDiscount(cart)}
-            paying={paying}
-            onPay={handlePay}
-          />
-        </Stack>
-      </Paper>
+      <Grid gap="lg" align="flex-start">
+        <Grid.Col span={{ base: 12, md: 8 }}>
+          <Stack>
+            <BarcodeForm ref={barcodeInput} onScan={handleScan} />
+            <ProductPicker
+              search={search}
+              onSearchChange={setSearch}
+              results={results}
+              loading={searching}
+              answered={answered}
+              onPick={handlePick}
+              price="retail"
+              showBrand
+            />
+            <Paper withBorder p="md">
+              <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} onChangeDiscount={handleChangeDiscount} />
+            </Paper>
+          </Stack>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 4 }} pos={{ md: 'sticky' }} top={84}>
+          <Paper withBorder p="lg">
+            <CheckoutBar
+              phone={phone}
+              onPhoneChange={setPhone}
+              subtotal={cartTotal(cart)}
+              discount={discount}
+              onDiscountChange={setDiscount}
+              disabled={cart.length === 0 || hasInvalidLineDiscount(cart)}
+              paying={paying}
+              onPay={handlePay}
+            />
+          </Paper>
+        </Grid.Col>
+      </Grid>
     </Stack>
   );
 };

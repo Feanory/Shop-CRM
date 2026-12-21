@@ -67,7 +67,7 @@ export const StockReport = () => {
 
   return (
     <Stack>
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 5 }}>
+      <SimpleGrid cols={{ base: 2, md: 3, lg: 5 }} spacing={{ base: 'sm', sm: 'md' }}>
         <StatCard label={t('reports.unitsInStock')} value={String(sumBy(rows, (row) => row.units))} />
         <StatCard label={t('reports.stockAtCost')} value={format.formatMoney(costValue)} />
         <StatCard label={t('reports.stockAtRetail')} value={format.formatMoney(retailValue)} />

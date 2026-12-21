@@ -21,6 +21,12 @@ export const uk = {
     suppliers: 'Постачальники',
     reports: 'Звіти',
     users: 'Користувачі',
+    groups: {
+      selling: 'Продаж',
+      stock: 'Склад',
+      analytics: 'Аналітика',
+      admin: 'Адміністрування',
+    },
   },
   shell: {
     menu: 'Меню',
@@ -178,6 +184,9 @@ export const uk = {
       cost: 'Закупівля',
       price: 'Ціна',
       stock: 'Залишок',
+      pieces: '{{stock}} шт.',
+      sortBy: 'Сортувати за',
+      flipOrder: 'Змінити порядок',
     },
     filters: {
       search: 'Пошук',

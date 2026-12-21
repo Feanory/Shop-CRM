@@ -41,7 +41,8 @@ const createSale = async (request: APIRequestContext, productId: number, quantit
 
 /** Reads a money card on the reports page ("Revenue1,413.33 UAH" -> 1413.33). */
 const readReportMoney = async (page: Page, label: string): Promise<number> => {
-  const text = (await page.getByLabel(label, { exact: true }).textContent()) ?? '';
+  // innerText, not textContent: Mantine puts <style> tags with numbers next to responsive elements.
+  const text = await page.getByLabel(label, { exact: true }).innerText();
   const amount = text.replace(label, '').replace(/[^\d.-]/g, '');
   return Number(amount);
 };

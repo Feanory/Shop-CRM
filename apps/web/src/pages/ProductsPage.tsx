@@ -17,6 +17,7 @@ import {
 } from '../api/products';
 import { useCurrentUser } from '../auth/CurrentUserContext';
 import { useLanguage } from '../hooks/useLanguage';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { ProductCard } from '../components/ProductCard';
 import { emptyProductFilters, ProductFilters, type ProductFilterValues } from '../components/ProductFilters';
 import { ProductForm } from '../components/ProductForm';
@@ -51,6 +52,7 @@ const successKeys = {
 } as const satisfies Record<StockOperation, string>;
 
 export const ProductsPage = () => {
+  const isCompact = useIsCompact();
   const { t } = useTranslation();
   const { language } = useLanguage();
   const showCost = useCurrentUser().role === 'OWNER';
@@ -287,11 +289,23 @@ export const ProductsPage = () => {
         )}
       </Paper>
 
-      <Modal opened={createOpened} onClose={createModal.close} title={t('products.newProduct')} size="xl">
+      <Modal
+        opened={createOpened}
+        onClose={createModal.close}
+        title={t('products.newProduct')}
+        size="xl"
+        fullScreen={isCompact}
+      >
         <ProductForm onSubmit={handleCreate} brands={brandNames} categories={categoryNames} showCost={showCost} />
       </Modal>
 
-      <Modal opened={selected !== null} onClose={() => setSelected(null)} title={selected?.name} size="xl">
+      <Modal
+        opened={selected !== null}
+        onClose={() => setSelected(null)}
+        title={selected?.name}
+        size="xl"
+        fullScreen={isCompact}
+      >
         {selected && (
           <ProductCard
             product={selected}

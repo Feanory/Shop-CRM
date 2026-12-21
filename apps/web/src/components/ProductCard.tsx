@@ -11,6 +11,8 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
+import { COMPACT_TABS } from '../theme';
 import type { NewProduct, StockOperation, StockOperationValues } from '../types/product';
 import { productToFormValues } from '../utils/productForm';
 import { MovementsTable } from './MovementsTable';
@@ -38,7 +40,7 @@ interface StatProps {
 
 const Stat = ({ label, value, color }: StatProps) => (
   <Paper withBorder p="xs" radius="md" aria-label={label}>
-    <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+    <Text size="sm" c="dimmed" fw={500}>
       {label}
     </Text>
     <Text fz="lg" fw={700} c={color}>
@@ -71,6 +73,7 @@ export const ProductCard = ({
 }: ProductCardProps) => {
   const { t } = useTranslation();
   const { formatMoney, formatMarkup } = useFormat();
+  const isCompact = useIsCompact();
 
   const operationForm = (operation: StockOperation) => (
     <StockOperationForm
@@ -110,7 +113,7 @@ export const ProductCard = ({
         )}
       </SimpleGrid>
 
-      <Tabs defaultValue="edit" keepMounted={false}>
+      <Tabs defaultValue="edit" keepMounted={false} styles={isCompact ? COMPACT_TABS : undefined}>
         <Tabs.List>
           <Tabs.Tab value="edit" leftSection={<IconEdit size={16} />}>
             {t('products.card.details')}

@@ -1,9 +1,11 @@
 import type { Product, ProductSortField, SortOrder } from '@crm/shared';
-import { Badge, Group, ScrollArea, Table, Text, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Badge, Group, ScrollArea, Select, Stack, Table, Text, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconChevronUp, IconSelector } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
+import { CompactList } from './CompactList';
 
 export interface ProductSort {
   field: ProductSortField;
@@ -78,16 +80,76 @@ const SortableHeader = ({ field, sort, onSortChange, alignRight, children }: Sor
   );
 };
 
+/** Sorting for small screens, where the list has no column headers to click. */
+const CompactSort = ({
+  sort,
+  onSortChange,
+  showCost,
+}: Pick<ProductsTableProps, 'sort' | 'onSortChange' | 'showCost'>) => {
+  const { t } = useTranslation();
+  const fields: { value: ProductSortField; label: string }[] = [
+    { value: 'name', label: t('products.table.name') },
+    { value: 'sku', label: t('products.table.sku') },
+    { value: 'brand', label: t('products.table.brand') },
+    { value: 'category', label: t('products.table.category') },
+    { value: 'retailPrice', label: t('products.table.price') },
+    { value: 'stock', label: t('products.table.stock') },
+  ];
+  if (showCost) {
+    fields.push({ value: 'purchasePrice', label: t('products.table.cost') });
+  }
+
+  return (
+    <Group gap="xs" wrap="nowrap" align="flex-end">
+      <Select
+        flex={1}
+        label={t('products.table.sortBy')}
+        data={fields}
+        value={sort.field}
+        onChange={(field) => onSortChange({ field: field as ProductSortField, order: sort.order })}
+        allowDeselect={false}
+      />
+      <ActionIcon
+        variant="default"
+        size={36}
+        aria-label={t('products.table.flipOrder')}
+        onClick={() => onSortChange({ field: sort.field, order: sort.order === 'asc' ? 'desc' : 'asc' })}
+      >
+        {sortIcon(true, sort.order)}
+      </ActionIcon>
+    </Group>
+  );
+};
+
 /** Product list with sortable columns. Click a row to open the product card. */
 export const ProductsTable = ({ products, sort, onSortChange, onOpen, showCost = true }: ProductsTableProps) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   if (products.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
         {t('products.table.empty')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <Stack gap="xs">
+        <CompactSort sort={sort} onSortChange={onSortChange} showCost={showCost} />
+        <CompactList
+          items={products.map((product) => ({
+            key: product.id,
+            title: product.name,
+            details: [product.brand, product.sku].filter(Boolean).join(', '),
+            value: formatMoney(product.retailPrice),
+            extra: <Badge color={stockColor(product)}>{t('products.table.pieces', { stock: product.stock })}</Badge>,
+            onClick: () => onOpen(product),
+          }))}
+        />
+      </Stack>
     );
   }
 

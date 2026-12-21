@@ -56,7 +56,7 @@ export const ProductFilters = ({ values, options, onChange }: ProductFiltersProp
     <Group align="flex-end" gap="sm">
       <TextInput
         flex={1}
-        miw={240}
+        miw={{ base: '100%', sm: 240 }}
         leftSection={<IconSearch size={18} />}
         placeholder={t('products.filters.searchPlaceholder')}
         aria-label={t('products.filters.search')}
@@ -64,7 +64,7 @@ export const ProductFilters = ({ values, options, onChange }: ProductFiltersProp
         onChange={(event) => change({ q: event.currentTarget.value })}
       />
       <Select
-        w={{ base: '100%', sm: 200 }}
+        w={{ base: 'calc(50% - 6px)', sm: 200 }}
         placeholder={t('products.filters.brand')}
         aria-label={t('products.filters.brand')}
         data={toSelectData(options.brands)}
@@ -75,7 +75,7 @@ export const ProductFilters = ({ values, options, onChange }: ProductFiltersProp
         nothingFoundMessage={t('products.filters.nothingFound')}
       />
       <Select
-        w={{ base: '100%', sm: 200 }}
+        w={{ base: 'calc(50% - 6px)', sm: 200 }}
         placeholder={t('products.filters.category')}
         aria-label={t('products.filters.category')}
         data={toSelectData(options.categories)}
@@ -86,12 +86,14 @@ export const ProductFilters = ({ values, options, onChange }: ProductFiltersProp
         nothingFoundMessage={t('products.filters.nothingFound')}
       />
       <SegmentedControl
+        w={{ base: '100%', sm: 'auto' }}
         aria-label={t('products.filters.stock')}
         data={stockOptions}
         value={values.stock}
         onChange={(stock) => change({ stock: stock as StockFilter })}
       />
       <SegmentedControl
+        w={{ base: '100%', sm: 'auto' }}
         aria-label={t('products.filters.status')}
         data={statusOptions}
         value={values.status}

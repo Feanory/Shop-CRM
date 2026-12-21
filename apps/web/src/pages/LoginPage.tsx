@@ -5,6 +5,7 @@ import { login } from '../api/auth';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { LoginForm } from '../components/LoginForm';
 import { useLanguage } from '../hooks/useLanguage';
+import { PAGE_BACKGROUND } from '../theme';
 import { notifyError } from '../utils/notify';
 
 type LoginPageProps = {
@@ -29,12 +30,12 @@ export const LoginPage = ({ onLoggedIn, expired }: LoginPageProps) => {
   };
 
   return (
-    <Center mih="100vh" p="md">
+    <Center mih="100dvh" p="md" bg={PAGE_BACKGROUND}>
       <Box w={{ base: '100%', sm: 380 }}>
         <Group justify="flex-end" mb="xs">
           <LanguageSwitch value={language} onChange={changeLanguage} />
         </Group>
-        <Paper withBorder shadow="sm" p="xl">
+        <Paper withBorder p={{ base: 'lg', sm: 'xl' }}>
           <Stack>
             <Title order={3} ta="center">
               {t('app.title')}

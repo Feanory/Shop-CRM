@@ -2,10 +2,12 @@ import type { SaleListItem } from '@crm/shared';
 import { Badge, ScrollArea, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { useLanguage } from '../hooks/useLanguage';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnStatusColor, returnStatusLabel } from '../utils/returnStatus';
 import { saleSourceLabel } from '../utils/saleSource';
+import { CompactList } from './CompactList';
 
 interface SalesTableProps {
   sales: SaleListItem[];
@@ -17,12 +19,36 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
+  const isCompact = useIsCompact();
 
   if (sales.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
         {t('sales.empty')}
       </Text>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={sales.map((sale) => ({
+          key: sale.id,
+          title: `${t('common.number')}${sale.id}, ${formatDateTime(sale.createdAt)}`,
+          details: [
+            paymentMethodLabel(sale.paymentMethod, language),
+            saleSourceLabel(sale.source, language),
+            sale.sellerName,
+          ]
+            .filter(Boolean)
+            .join(', '),
+          value: formatMoney(sale.total),
+          extra: sale.returnStatus !== 'NONE' && (
+            <Badge color={returnStatusColor(sale.returnStatus)}>{returnStatusLabel(sale.returnStatus, language)}</Badge>
+          ),
+          onClick: () => onOpen(sale),
+        }))}
+      />
     );
   }
 

@@ -3,7 +3,9 @@ import { ScrollArea, Stack, Switch, Table, Text } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
+import { useIsCompact } from '../hooks/useIsCompact';
 import { formatDifference, lineDifference, lineDifferenceCost } from '../utils/stocktake';
+import { CompactList } from './CompactList';
 
 interface StocktakeReviewTableProps {
   items: StocktakeItem[];
@@ -29,6 +31,7 @@ const needsAttention = (item: StocktakeItem): boolean => lineDifference(item) !=
 export const StocktakeReviewTable = ({ items }: StocktakeReviewTableProps) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
+  const isCompact = useIsCompact();
   const [showAll, setShowAll] = useState(false);
 
   let shown = items;
@@ -43,11 +46,41 @@ export const StocktakeReviewTable = ({ items }: StocktakeReviewTableProps) => {
         checked={showAll}
         onChange={(event) => setShowAll(event.currentTarget.checked)}
       />
-      {shown.length === 0 ? (
+      {shown.length === 0 && (
         <Text c="dimmed" ta="center" py="xl">
           {t('stocktakes.noDifferences')}
         </Text>
-      ) : (
+      )}
+      {shown.length > 0 && isCompact && (
+        <CompactList
+          items={shown.map((item) => {
+            const difference = lineDifference(item);
+            const color = differenceColor(difference);
+            return {
+              key: item.productId,
+              title: item.product.name,
+              details: (
+                <>
+                  <div>{item.product.sku}</div>
+                  <div>{`${t('stocktakes.columnExpected')}: ${item.expected ?? '—'}`}</div>
+                  <div>{`${t('stocktakes.columnCountedShort')}: ${item.counted ?? t('stocktakes.notCountedYet')}`}</div>
+                </>
+              ),
+              value: (
+                <Text span inherit c={color}>
+                  {difference === null ? '—' : formatDifference(difference)}
+                </Text>
+              ),
+              extra: difference !== null && (
+                <Text size="sm" c={color}>
+                  {formatMoney(lineDifferenceCost(item))}
+                </Text>
+              ),
+            };
+          })}
+        />
+      )}
+      {shown.length > 0 && !isCompact && (
         <ScrollArea type="auto">
           <Table striped verticalSpacing="xs" miw={640}>
             <Table.Thead>

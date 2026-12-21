@@ -1,5 +1,6 @@
 import type { PaymentMethod } from '@crm/shared';
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Divider, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { DISPLAY_FONT } from '../theme';
 import { IconCash, IconCreditCard, IconPhone } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
@@ -23,7 +24,7 @@ interface CheckoutBarProps {
 
 /**
  * Customer phone, discount, cart total and the payment buttons.
- * On a phone each part takes its own full-width row.
+ * Stacked in one column: the till shows it as a side panel next to the cart.
  */
 export const CheckoutBar = ({
   phone,
@@ -49,30 +50,36 @@ export const CheckoutBar = ({
   }
 
   return (
-    <Group justify="space-between" align="center">
+    <Stack gap="md">
       <TextInput
-        w={{ base: '100%', sm: 280 }}
         leftSection={<IconPhone size={18} />}
         placeholder={t('pos.checkout.phone')}
         value={phone}
         onChange={(event) => onPhoneChange(event.currentTarget.value)}
       />
       <DiscountInput discount={discount} onChange={onDiscountChange} error={discountError} />
-      <Stack gap={0} ml={{ sm: 'auto' }} align="flex-end">
+      <Divider />
+      <Stack gap={4}>
         {hasDiscount && (
           <>
             <Text c="dimmed">{t('pos.checkout.subtotal', { sum: formatMoney(subtotal) })}</Text>
-            <Text c="red">{t('pos.checkout.discount', { sum: formatMoney(discountSum) })}</Text>
+            <Text c="red.8">{t('pos.checkout.discount', { sum: formatMoney(discountSum) })}</Text>
           </>
         )}
-        <Text size="xl" fw={700}>
+        <Text
+          ff={DISPLAY_FONT}
+          fz={22}
+          fw={600}
+          lh={1.3}
+          style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+        >
           {t('pos.checkout.total', { sum: formatMoney(total) })}
         </Text>
       </Stack>
-      <Group grow w={{ base: '100%', sm: 'auto' }}>
+      <SimpleGrid cols={2} spacing="sm">
         <Button
-          size="md"
-          color="green"
+          size="lg"
+          color="sage"
           leftSection={<IconCash />}
           disabled={payDisabled}
           loading={paying}
@@ -81,7 +88,7 @@ export const CheckoutBar = ({
           {t('paymentMethod.CASH')}
         </Button>
         <Button
-          size="md"
+          size="lg"
           leftSection={<IconCreditCard />}
           disabled={payDisabled}
           loading={paying}
@@ -89,7 +96,7 @@ export const CheckoutBar = ({
         >
           {t('paymentMethod.CARD')}
         </Button>
-      </Group>
-    </Group>
+      </SimpleGrid>
+    </Stack>
   );
 };

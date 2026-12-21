@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProduct } from '../test/fixtures';
 import { render } from '../test/render';
+import { mockSmallScreen } from '../test/smallScreen';
 import type { ReceiptLine } from '../types/receipt';
 import { updateLine } from '../utils/receiptDraft';
 import { ReceiptLinesTable } from './ReceiptLinesTable';
@@ -22,6 +23,24 @@ const Editable = ({ onRemoveLine = vi.fn() }: { onRemoveLine?: (productId: numbe
     />
   );
 };
+
+describe('ReceiptLinesTable on a small screen', () => {
+  it('writes each input to its own field', async () => {
+    mockSmallScreen();
+    const onChangeLine = vi.fn();
+    render(<ReceiptLinesTable lines={[soapLine]} onChangeLine={onChangeLine} onRemoveLine={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText('Quantity: Мило'), '5');
+    await userEvent.type(screen.getByLabelText('Purchase price: Мило'), '1');
+    await userEvent.type(screen.getByLabelText('Retail price: Мило'), '9');
+
+    expect(onChangeLine.mock.calls).toEqual([
+      [1, { quantity: 25 }],
+      [1, { unitCost: 301 }],
+      [1, { retailPrice: 9 }],
+    ]);
+  });
+});
 
 describe('ReceiptLinesTable', () => {
   it('shows a hint while the receipt is empty', () => {

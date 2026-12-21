@@ -2,6 +2,8 @@ import type { UserSummary } from '@crm/shared';
 import { ActionIcon, Badge, Group, Menu, ScrollArea, Table, Text } from '@mantine/core';
 import { IconDotsVertical } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { useIsCompact } from '../hooks/useIsCompact';
+import { CompactList } from './CompactList';
 
 interface UsersTableProps {
   users: UserSummary[];
@@ -22,12 +24,57 @@ export const UsersTable = ({
   onDelete,
 }: UsersTableProps) => {
   const { t } = useTranslation();
+  const isCompact = useIsCompact();
 
   if (users.length === 0) {
     return (
       <Text c="dimmed" ta="center" py="xl">
         {t('users.empty')}
       </Text>
+    );
+  }
+
+  const actionsMenu = (user: UserSummary) => {
+    const isSelf = user.id === currentUserId;
+    return (
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target>
+          <ActionIcon
+            size={isCompact ? 'xl' : 'md'}
+            variant="subtle"
+            color="gray"
+            aria-label={t('users.actions', { name: user.name })}
+          >
+            <IconDotsVertical size={18} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => onEdit(user)}>{t('users.edit')}</Menu.Item>
+          <Menu.Item disabled={isSelf} onClick={() => onSetPassword(user)}>
+            {t('users.newPassword')}
+          </Menu.Item>
+          <Menu.Item disabled={isSelf} onClick={() => onToggleActive(user)}>
+            {user.isActive ? t('users.disable') : t('users.enable')}
+          </Menu.Item>
+          <Menu.Item color="red" disabled={isSelf} onClick={() => onDelete(user)}>
+            {t('users.delete')}
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
+
+  if (isCompact) {
+    return (
+      <CompactList
+        items={users.map((user) => ({
+          key: user.id,
+          title: user.name,
+          details: `${user.login}, ${user.role === 'OWNER' ? t('users.owner') : t('users.seller')}`,
+          extra: !user.isActive && <Badge color="red">{t('users.disabled')}</Badge>,
+          action: actionsMenu(user),
+        }))}
+      />
     );
   }
 
@@ -44,7 +91,6 @@ export const UsersTable = ({
         </Table.Thead>
         <Table.Tbody>
           {users.map((user) => {
-            const isSelf = user.id === currentUserId;
             return (
               <Table.Tr key={user.id}>
                 <Table.Td>
@@ -59,31 +105,11 @@ export const UsersTable = ({
                 </Table.Td>
                 <Table.Td>{user.login}</Table.Td>
                 <Table.Td>
-                  <Badge color={user.role === 'OWNER' ? 'grape' : 'gray'} variant="light">
+                  <Badge color={user.role === 'OWNER' ? 'berry' : 'gray'} variant="light">
                     {user.role === 'OWNER' ? t('users.owner') : t('users.seller')}
                   </Badge>
                 </Table.Td>
-                <Table.Td w={50}>
-                  <Menu position="bottom-end" withinPortal>
-                    <Menu.Target>
-                      <ActionIcon variant="subtle" color="gray" aria-label={t('users.actions', { name: user.name })}>
-                        <IconDotsVertical size={18} />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item onClick={() => onEdit(user)}>{t('users.edit')}</Menu.Item>
-                      <Menu.Item disabled={isSelf} onClick={() => onSetPassword(user)}>
-                        {t('users.newPassword')}
-                      </Menu.Item>
-                      <Menu.Item disabled={isSelf} onClick={() => onToggleActive(user)}>
-                        {user.isActive ? t('users.disable') : t('users.enable')}
-                      </Menu.Item>
-                      <Menu.Item color="red" disabled={isSelf} onClick={() => onDelete(user)}>
-                        {t('users.delete')}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </Table.Td>
+                <Table.Td w={50}>{actionsMenu(user)}</Table.Td>
               </Table.Tr>
             );
           })}
