@@ -36,6 +36,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 - `npm run test:int -w api` — API integration tests (`*.int.test.ts`) against real PostgreSQL 16 via Testcontainers; needs Docker. Helpers in `apps/api/src/test/`.
 - `npm run test:e2e` — Playwright end-to-end (`e2e/`): own Postgres via Testcontainers, API on :3100, Vite on :5174; needs Docker, never touches the dev DB.
 - `npm run test:hooks` — tests for the Claude Code hooks in `.claude/hooks/` (`node:test`).
+- `npm run test:ops` — tests for the server scripts in `ops/` (`node:test`).
 - npm 11 runs dependency install scripts only if listed in root `allowScripts` (`npm install-scripts approve <pkg>`).
 
 ## Pipeline

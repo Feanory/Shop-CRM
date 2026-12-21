@@ -16,6 +16,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:hooks": "node --test \".claude/hooks/*.test.mjs\"",
+    "test:ops": "node --test \"ops/*.test.mjs\"",
     "format": "prettier --write \"**/*.{ts,tsx,mjs}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,mjs}\""
   },
