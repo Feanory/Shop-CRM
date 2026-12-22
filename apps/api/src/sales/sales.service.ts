@@ -12,6 +12,9 @@ import { CreateSaleDto } from './sales.dto.js';
 /** What we load together with a sale when returning it to the client. */
 const WITH_ITEMS = { items: { include: { product: true } } } satisfies Prisma.SaleInclude;
 
+/** Largest value of a PostgreSQL `integer` column. */
+const MAX_SALE_ID = 2147483647;
+
 @Injectable()
 export class SalesService {
   private readonly logger = new Logger(SalesService.name);
@@ -47,6 +50,10 @@ export class SalesService {
   }
 
   async get(id: number) {
+    // Sale ids are 32-bit integers in PostgreSQL; a larger id cannot exist and would make Prisma fail.
+    if (id > MAX_SALE_ID) {
+      throw new CodedException('SALE_NOT_FOUND', { id });
+    }
     const sale = await this.prisma.sale.findUnique({
       where: { id },
       include: {

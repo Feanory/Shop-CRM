@@ -410,5 +410,19 @@ describe('SalesService', () => {
 
       await expectCoded(() => service.get(5), 'SALE_NOT_FOUND', { id: 5 });
     });
+
+    it('AC-1: throws SALE_NOT_FOUND without querying the database for an id above the int4 range', async () => {
+      await expectCoded(() => service.get(4820000000017), 'SALE_NOT_FOUND', { id: 4820000000017 });
+
+      expect(prisma.sale.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('AC-2: still queries the database for the largest id inside the int4 range', async () => {
+      prisma.sale.findUnique.mockResolvedValue(null);
+
+      await expectCoded(() => service.get(2147483647), 'SALE_NOT_FOUND', { id: 2147483647 });
+
+      expect(prisma.sale.findUnique).toHaveBeenCalledTimes(1);
+    });
   });
 });
