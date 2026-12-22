@@ -88,7 +88,7 @@ Context:
 Checklist: page loads data and holds state, components stay presentational · no `function` declarations · all texts via `t()` · no new CSS
 Definition of done: `PosPage.test.tsx` new cases green (see test-plan.md) and the existing cases still green; typecheck and `npm test` green.
 
-### [ ] T-08 End-to-end: the receipt survives a reload and stays per user
+### [x] T-08 End-to-end: the receipt survives a reload and stays per user
 Depends on: T-07 · Closes: AC-1, AC-3 (real browser)
 Files: e2e/pos-saved-cart.spec.ts
 Context: follow `e2e/pos-name-search.spec.ts` and `e2e/auth.ts` (own Postgres, API :3100, Vite :5174). One test: owner adds a product to the receipt, reloads, sees the line; logs out, a seller logs in and sees an empty receipt; owner logs in again and sees the line.
