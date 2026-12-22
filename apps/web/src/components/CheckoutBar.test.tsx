@@ -14,6 +14,7 @@ const renderBar = (props: Partial<Parameters<typeof CheckoutBar>[0]> = {}, langu
     disabled: false,
     paying: false,
     onPay: vi.fn(),
+    onClear: vi.fn(),
     ...props,
   };
   render(<CheckoutBar {...allProps} />, { language });
@@ -75,6 +76,20 @@ describe('CheckoutBar', () => {
     await userEvent.type(screen.getByPlaceholderText(/phone/i), '0');
 
     expect(onPhoneChange).toHaveBeenCalledWith('0');
+  });
+
+  it('AC-13: calls onClear when Clear receipt is clicked', async () => {
+    const { onClear } = renderBar();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear receipt' }));
+
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-12: disables Clear receipt while paying', () => {
+    renderBar({ paying: true });
+
+    expect(screen.getByRole('button', { name: 'Clear receipt' })).toBeDisabled();
   });
 
   it('AC-3: shows the placeholder, the buttons and the breakdown in Ukrainian', () => {

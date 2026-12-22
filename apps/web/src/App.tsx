@@ -163,7 +163,7 @@ const Shell = ({ user, onLoggedOut }: ShellProps) => {
             <ErrorFallback actionLabel={t('shell.reopen')} onAction={resetErrorBoundary} />
           )}
         >
-          {page === 'pos' && <PosPage />}
+          {page === 'pos' && <PosPage key={user.id} userId={user.id} />}
           {page === 'sales' && <SalesPage />}
           {page === 'products' && <ProductsPage />}
           {page === 'receipts' && <ReceiptsPage />}

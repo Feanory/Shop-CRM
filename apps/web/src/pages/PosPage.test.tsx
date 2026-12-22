@@ -2,17 +2,20 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Page, Product } from '@crm/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getProductByBarcode, getProducts } from '../api/products';
+import { getProduct, getProductByBarcode, getProducts } from '../api/products';
 import { createSale } from '../api/sales';
 import { i18n } from '../i18n';
 import { makeProduct, makeSale } from '../test/fixtures';
 import { render } from '../test/render';
-import { notifyError, notifySuccess } from '../utils/notify';
+import type { CartDiscount, CartLine } from '../types/cart';
+import { kyivDay } from '../utils/date';
+import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
+import { toDraft, writeDraft } from '../utils/savedCart';
 import { PosPage } from './PosPage';
 
-vi.mock('../api/products', () => ({ getProductByBarcode: vi.fn(), getProducts: vi.fn() }));
+vi.mock('../api/products', () => ({ getProduct: vi.fn(), getProductByBarcode: vi.fn(), getProducts: vi.fn() }));
 vi.mock('../api/sales', () => ({ createSale: vi.fn() }));
-vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn() }));
 
 const soap = makeProduct({ id: 1, name: 'Мило', barcode: '111', retailPrice: '50.00' });
 
@@ -42,13 +45,17 @@ beforeEach(() => {
   vi.mocked(createSale)
     .mockReset()
     .mockResolvedValue(makeSale({ id: 42, total: '100.00', fiscalStatus: 'SKIPPED' }));
+  vi.mocked(getProduct)
+    .mockReset()
+    .mockImplementation((id) => Promise.resolve(id === mousse.id ? mousse : soap));
   vi.mocked(notifyError).mockReset();
   vi.mocked(notifySuccess).mockReset();
+  vi.mocked(notifyWarning).mockReset();
 });
 
 describe('PosPage', () => {
   it('adds scanned products to the cart and updates the total', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await scan('111');
     await scan('111');
@@ -61,7 +68,7 @@ describe('PosPage', () => {
   it('shows an error for an unknown barcode', async () => {
     const error = new Error('No product with barcode 999');
     vi.mocked(getProductByBarcode).mockRejectedValue(error);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await scan('999');
 
@@ -70,13 +77,13 @@ describe('PosPage', () => {
   });
 
   it('cannot pay with an empty cart', () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     expect(screen.getByRole('button', { name: /Cash/ })).toBeDisabled();
   });
 
   it('pays, clears the cart and shows the receipt', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
     await userEvent.type(screen.getByPlaceholderText(/phone/i), '0501234567');
 
@@ -93,7 +100,7 @@ describe('PosPage', () => {
   });
 
   it('sends a percent discount and resets it after the sale', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
     await scan('111');
 
@@ -111,7 +118,7 @@ describe('PosPage', () => {
   });
 
   it('sends a discount in hryvnias', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
     await scan('111');
 
@@ -123,7 +130,7 @@ describe('PosPage', () => {
   });
 
   it('sends a line discount and counts it in the total', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
     await scan('111');
 
@@ -138,7 +145,7 @@ describe('PosPage', () => {
   });
 
   it('blocks payment while a line discount is bigger than the line sum', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
 
     await userEvent.click(screen.getByRole('button', { name: 'Discount on Мило' }));
@@ -151,7 +158,7 @@ describe('PosPage', () => {
   it('keeps the cart when payment fails', async () => {
     const error = new Error('Not enough stock');
     vi.mocked(createSale).mockRejectedValue(error);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
 
     await userEvent.click(screen.getByRole('button', { name: /Cash/ }));
@@ -163,7 +170,7 @@ describe('PosPage', () => {
 
 describe('PosPage language', () => {
   it('AC-3: shows the page in Ukrainian', () => {
-    render(<PosPage />, { language: 'uk' });
+    render(<PosPage userId={1} />, { language: 'uk' });
 
     expect(screen.getByRole('heading', { name: 'Каса' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Скануйте штрихкод або введіть вручну')).toBeInTheDocument();
@@ -173,7 +180,7 @@ describe('PosPage language', () => {
   });
 
   it('AC-3: the cart, the phone and the discount survive a language switch', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('111');
     await scan('111');
     await userEvent.type(screen.getByPlaceholderText('Customer phone (optional)'), '0501234567');
@@ -192,7 +199,7 @@ describe('PosPage language', () => {
   });
 
   it('AC-3: the sale toast is in the language of the moment it fires', async () => {
-    render(<PosPage />, { language: 'uk' });
+    render(<PosPage userId={1} />, { language: 'uk' });
     await scan('111');
 
     await userEvent.click(screen.getByRole('button', { name: /Картка/ }));
@@ -203,14 +210,14 @@ describe('PosPage language', () => {
 
 describe('PosPage name search', () => {
   it('AC-1: shows the search field under the scanner and keeps the cursor in the scanner', () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     expect(screen.getByPlaceholderText('Or find by name or SKU')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/barcode/i)).toHaveFocus();
   });
 
   it('AC-2: sends no request while typing and one request after a 300 ms pause', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('мус');
     expect(getProducts).not.toHaveBeenCalled();
@@ -224,7 +231,7 @@ describe('PosPage name search', () => {
 
   it('AC-6: shows "Nothing found" when nothing matches and leaves the cart alone', async () => {
     vi.mocked(getProducts).mockResolvedValue(pageOf([]));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('xyz');
 
@@ -233,7 +240,7 @@ describe('PosPage name search', () => {
   });
 
   it('AC-7: sends no request and shows no list for empty or whitespace-only text', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('   ');
     await new Promise((resolve) => setTimeout(resolve, 450));
@@ -244,7 +251,7 @@ describe('PosPage name search', () => {
   });
 
   it('AC-8: a click adds the product to the cart, clears the search and focuses the scanner', async () => {
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await search('мус');
 
     await userEvent.click(await screen.findByText('Мус для волосся Kallos'));
@@ -259,7 +266,7 @@ describe('PosPage name search', () => {
 
   it('AC-9: picking a product that is already in the cart adds 1 to the same line', async () => {
     vi.mocked(getProductByBarcode).mockResolvedValue(mousse);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('4820000000007');
     await search('мус');
 
@@ -281,7 +288,7 @@ describe('PosPage name search', () => {
   it('AC-10: a search error is reported through notifyError and the cart stays the same', async () => {
     const error = new Error('500');
     vi.mocked(getProducts).mockRejectedValue(error);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('мус');
 
@@ -294,7 +301,7 @@ describe('PosPage name search', () => {
     vi.mocked(getProducts)
       .mockResolvedValueOnce(pageOf([mousse]))
       .mockReturnValueOnce(new Promise((resolve) => (answerSecond = resolve)));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await search('мус');
     await screen.findByText('Мус для волосся Kallos');
 
@@ -310,7 +317,7 @@ describe('PosPage name search', () => {
 
   it('AC-10a: after a failed search there is no "Nothing found"', async () => {
     vi.mocked(getProducts).mockRejectedValue(new Error('500'));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('мус');
 
@@ -323,7 +330,7 @@ describe('PosPage name search', () => {
     vi.mocked(getProducts)
       .mockResolvedValueOnce(pageOf([mousse, shampoo]))
       .mockResolvedValueOnce(pageOf([shampoo]));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await search('kallos');
     expect(await screen.findByText('Мус для волосся Kallos')).toBeInTheDocument();
@@ -340,7 +347,7 @@ describe('PosPage name search', () => {
 
   it('AC-10: after a failed search the scanner still adds a product to the cart', async () => {
     vi.mocked(getProducts).mockRejectedValue(new Error('500'));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await search('мус');
     await waitFor(() => expect(notifyError).toHaveBeenCalledTimes(1));
 
@@ -353,7 +360,7 @@ describe('PosPage name search', () => {
   it('AC-10a: a response that arrives after the field was cleared does not show the list again', async () => {
     let answer: (page: Page<Product>) => void = () => {};
     vi.mocked(getProducts).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await search('мус');
     await waitFor(() => expect(getProducts).toHaveBeenCalledTimes(1));
 
@@ -370,7 +377,7 @@ describe('PosPage name search', () => {
     vi.mocked(getProducts)
       .mockResolvedValueOnce(pageOf([mousse]))
       .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)));
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await search('мус');
     await screen.findByText('Мус для волосся Kallos');
     await search(' x');
@@ -390,7 +397,7 @@ describe('PosPage name search', () => {
   it('AC-24: scanning an archived product reports the error, keeps the cart and the scanner focus', async () => {
     const archived = makeProduct({ id: 8, name: 'Мус Old', barcode: '4820000000011', isActive: false });
     vi.mocked(getProductByBarcode).mockResolvedValue(archived);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
 
     await scan('4820000000011');
 
@@ -402,7 +409,7 @@ describe('PosPage name search', () => {
   it('AC-11: a product with stock 0 shows the badge and can be paid for (createSale is called)', async () => {
     const cream = makeProduct({ id: 9, name: 'Крем Nivea', barcode: '999', stock: 0, retailPrice: '120.00' });
     vi.mocked(getProductByBarcode).mockResolvedValue(cream);
-    render(<PosPage />);
+    render(<PosPage userId={1} />);
     await scan('999');
 
     expect(screen.getByText('in stock 0')).toBeInTheDocument();
@@ -411,5 +418,218 @@ describe('PosPage name search', () => {
     expect(createSale).toHaveBeenCalledWith(
       expect.objectContaining({ items: [{ productId: 9, quantity: 1 }], paymentMethod: 'CASH' }),
     );
+  });
+});
+
+describe('PosPage saved receipt', () => {
+  const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
+  const storedDraft = () => localStorage.getItem('crm.cart.1');
+
+  const seed = (cart: CartLine[], phone = '', discount: CartDiscount = NO_DISCOUNT) => {
+    writeDraft(1, toDraft(cart, phone, discount, kyivDay()));
+  };
+
+  const cashButton = () => screen.getByRole('button', { name: /Cash/ });
+
+  it('AC-1: a receipt with 2 lines, discounts and a phone comes back when the till is opened again', async () => {
+    vi.mocked(getProductByBarcode).mockResolvedValueOnce(soap).mockResolvedValueOnce(mousse);
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    await scan('4820000000007');
+    await userEvent.click(screen.getByRole('button', { name: 'Discount on Мило' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Discount on the product' }), '10');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Discount' }), '5');
+    await userEvent.type(screen.getByPlaceholderText(/phone/i), '0501234567');
+    expect(screen.getByText(/Total:/)).toHaveTextContent(/222.30 UAH/);
+
+    first.unmount();
+    render(<PosPage userId={1} />);
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(screen.getByText('Мус для волосся Kallos')).toBeInTheDocument();
+    expect(screen.getByText(/Total:/)).toHaveTextContent(/222.30 UAH/);
+    expect(screen.getByRole('textbox', { name: 'Discount' })).toHaveValue('5');
+    expect(screen.getByPlaceholderText(/phone/i)).toHaveValue('0501234567');
+  });
+
+  it('AC-2: the search text is not restored with the receipt', async () => {
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    await search('мус');
+
+    first.unmount();
+    render(<PosPage userId={1} />);
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it("AC-3: another user does not see the receipt, and the first user's receipt is still there", async () => {
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    first.unmount();
+
+    const second = render(<PosPage userId={2} />);
+    expect(screen.getByText(/The cart is empty/)).toBeInTheDocument();
+    second.unmount();
+
+    render(<PosPage userId={1} />);
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+  });
+
+  it('AC-7: stock that fell below the saved quantity keeps the line, shows the badge and does not block pay', async () => {
+    seed([{ product: { ...soap, stock: 4 }, quantity: 3 }]);
+    vi.mocked(getProduct).mockResolvedValue({ ...soap, stock: 1 });
+
+    render(<PosPage userId={1} />);
+
+    expect(await screen.findByText('in stock 1')).toBeInTheDocument();
+    await waitFor(() => expect(cashButton()).toBeEnabled());
+    expect(screen.getByRole('row', { name: /Мило/ })).toHaveTextContent('3');
+  });
+
+  it('AC-18: the stored receipt is visible and pay is disabled until the refresh ends', async () => {
+    seed([{ product: soap, quantity: 2 }]);
+    let finish: (product: Product) => void = () => {};
+    vi.mocked(getProduct).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+
+    render(<PosPage userId={1} />);
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(cashButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Card/ })).toBeDisabled();
+
+    await act(async () => finish(soap));
+
+    await waitFor(() => expect(cashButton()).toBeEnabled());
+  });
+
+  it('AC-19: the price-change notice of a restored receipt is in Ukrainian with Ukrainian prices', async () => {
+    seed([{ product: soap, quantity: 1 }]);
+    vi.mocked(getProduct).mockResolvedValue({ ...soap, retailPrice: '75.00' });
+
+    render(<PosPage userId={1} />, { language: 'uk' });
+
+    await waitFor(() => expect(notifyWarning).toHaveBeenCalledTimes(1));
+    expect(notifyWarning).toHaveBeenCalledWith(expect.stringMatching(/^Ціни змінились: Мило: 50,00 грн → 75,00 грн$/));
+  });
+
+  it('AC-12: the draft is removed before the sale request, and the till shows an empty receipt when reopened mid-payment', async () => {
+    let draftAtRequest: string | null = 'not called';
+    let finish: (sale: ReturnType<typeof makeSale>) => void = () => {};
+    vi.mocked(createSale).mockImplementation(() => {
+      draftAtRequest = storedDraft();
+      return new Promise((resolve) => (finish = resolve));
+    });
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    expect(storedDraft()).not.toBeNull();
+
+    await userEvent.click(cashButton());
+
+    expect(draftAtRequest).toBeNull();
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear receipt' })).toBeDisabled();
+
+    first.unmount();
+    render(<PosPage userId={1} />);
+    expect(screen.getByText(/The cart is empty/)).toBeInTheDocument();
+
+    await act(async () => finish(makeSale({ id: 42 })));
+
+    expect(storedDraft()).toBeNull();
+  });
+
+  it('AC-11: after a paid sale the receipt is empty and stays empty when the till is reopened', async () => {
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    expect(storedDraft()).not.toBeNull();
+
+    await userEvent.click(cashButton());
+    await waitFor(() => expect(notifySuccess).toHaveBeenCalled());
+
+    expect(storedDraft()).toBeNull();
+    first.unmount();
+    render(<PosPage userId={1} />);
+    expect(screen.getByText(/The cart is empty/)).toBeInTheDocument();
+  });
+
+  it('AC-12a: a failed payment writes the receipt back and the screen stays as it was', async () => {
+    vi.mocked(createSale).mockRejectedValue(new Error('Not enough stock'));
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+
+    await userEvent.click(cashButton());
+
+    expect(notifyError).toHaveBeenCalled();
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    first.unmount();
+    render(<PosPage userId={1} />);
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+  });
+
+  it('AC-12a: a payment that fails after the till was left writes the receipt back without changing the new screen', async () => {
+    let fail: (error: Error) => void = () => {};
+    vi.mocked(createSale).mockReturnValue(new Promise((_resolve, reject) => (fail = reject)));
+    const first = render(<PosPage userId={1} />);
+    await scan('111');
+    await userEvent.click(cashButton());
+    first.unmount();
+    render(<PosPage userId={1} />);
+
+    await act(async () => fail(new Error('offline')));
+
+    expect(screen.getByText(/The cart is empty/)).toBeInTheDocument();
+    expect(storedDraft()).not.toBeNull();
+  });
+
+  it('AC-13: "Clear receipt" asks first, then empties lines, discount and phone and removes the draft', async () => {
+    render(<PosPage userId={1} />);
+    await scan('111');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Discount' }), '10');
+    await userEvent.type(screen.getByPlaceholderText(/phone/i), '0501234567');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear receipt' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clear' }));
+
+    await waitFor(() => expect(screen.getByText(/The cart is empty/)).toBeInTheDocument());
+    expect(screen.getByRole('textbox', { name: 'Discount' })).toHaveValue('');
+    expect(screen.getByPlaceholderText(/phone/i)).toHaveValue('');
+    expect(storedDraft()).toBeNull();
+  });
+
+  it('AC-13: cancelling the confirmation changes nothing', async () => {
+    render(<PosPage userId={1} />);
+    await scan('111');
+    await userEvent.type(screen.getByPlaceholderText(/phone/i), '0501234567');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear receipt' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/phone/i)).toHaveValue('0501234567');
+    expect(storedDraft()).not.toBeNull();
+  });
+
+  it('AC-16: with blocked storage the receipt is built in memory and the sale is paid without an error', async () => {
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+
+    render(<PosPage userId={1} />);
+    await scan('111');
+    expect(screen.getByText('Мило')).toBeInTheDocument();
+    await userEvent.click(cashButton());
+
+    expect(createSale).toHaveBeenCalledTimes(1);
+    expect(notifySuccess).toHaveBeenCalled();
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(screen.queryByText('Мило')).not.toBeInTheDocument();
   });
 });

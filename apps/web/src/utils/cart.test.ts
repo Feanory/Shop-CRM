@@ -5,6 +5,7 @@ import {
   cartTotal,
   changeQuantity,
   hasInvalidLineDiscount,
+  hasReceiptContent,
   isLineDiscountValid,
   isShort,
   lineDiscount,
@@ -153,5 +154,21 @@ describe('isShort', () => {
 
   it('AC-12a: is true for 1 piece with stock -1', () => {
     expect(isShort(lineOf(-1, 1))).toBe(true);
+  });
+});
+
+describe('hasReceiptContent', () => {
+  const none = { mode: 'percent' as const, value: 0 };
+
+  it('AC-14: is false with no lines, no phone and a zero discount in either mode', () => {
+    expect(hasReceiptContent([], '', none)).toBe(false);
+    expect(hasReceiptContent([], '', { mode: 'amount', value: 0 })).toBe(false);
+  });
+
+  it('AC-14: is true with a line, a phone or a non-zero discount alone', () => {
+    expect(hasReceiptContent([{ product: soap, quantity: 1 }], '', none)).toBe(true);
+    expect(hasReceiptContent([], '0501234567', none)).toBe(true);
+    expect(hasReceiptContent([], '', { mode: 'percent', value: 5 })).toBe(true);
+    expect(hasReceiptContent([], '', { mode: 'amount', value: 10 })).toBe(true);
   });
 });

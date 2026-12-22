@@ -140,6 +140,18 @@ export const en = {
       onProduct: 'Discount on {{name}}',
       onTheProduct: 'Discount on the product',
     },
+    clear: {
+      button: 'Clear receipt',
+      confirmTitle: 'Clear the receipt?',
+      confirmMessage: 'All lines, discounts and the customer phone will be removed.',
+      confirmLabel: 'Clear',
+    },
+    restore: {
+      priceChanged: 'Prices changed: {{items}}',
+      priceChangedItem: '{{name}}: {{oldPrice}} → {{newPrice}}',
+      noLongerSold: 'No longer sold, removed from the receipt: {{names}}',
+      refreshFailed: 'Prices and stock could not be refreshed: {{names}}',
+    },
   },
   systemNotes: {
     stockCorrection: 'Stock correction',

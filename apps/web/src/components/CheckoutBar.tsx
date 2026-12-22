@@ -20,6 +20,9 @@ interface CheckoutBarProps {
   /** True while a payment is being sent: shows a spinner on the buttons. */
   paying: boolean;
   onPay: (method: PaymentMethod) => void;
+  onClear: () => void;
+  /** True while the receipt is empty: nothing to clear. */
+  clearDisabled?: boolean;
 }
 
 /**
@@ -35,6 +38,8 @@ export const CheckoutBar = ({
   disabled,
   paying,
   onPay,
+  onClear,
+  clearDisabled = false,
 }: CheckoutBarProps) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
@@ -97,6 +102,9 @@ export const CheckoutBar = ({
           {t('paymentMethod.CARD')}
         </Button>
       </SimpleGrid>
+      <Button variant="subtle" color="gray" disabled={paying || clearDisabled} onClick={onClear}>
+        {t('pos.clear.button')}
+      </Button>
     </Stack>
   );
 };
