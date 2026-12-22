@@ -39,7 +39,7 @@ Context:
 Checklist: `en.ts` defines the shape, `uk.ts` matches it (typecheck proves it) · Ukrainian text only in `uk.ts` (allow-listed) · lists are joined by the component, not stored in the dictionary
 Definition of done: typecheck green (typed keys); no dedicated test (no logic). Ukrainian rendering is proved by T-07.
 
-### [ ] T-04 `useSavedCart` hook: state, write-through, payment lifecycle
+### [x] T-04 `useSavedCart` hook: state, write-through, payment lifecycle
 Depends on: T-01 · Closes: AC-1 (restore), AC-2, AC-3, AC-4, AC-9 (clear phone/discount and remove draft), AC-10, AC-10a, AC-10b, AC-10c, AC-11, AC-12, AC-12a, AC-13 (data part), AC-18a (write-back keeps the stamp), AC-23, AC-22
 Files: apps/web/src/hooks/useSavedCart.ts, apps/web/src/hooks/useSavedCart.test.tsx
 Context:
