@@ -18,6 +18,7 @@ import {
   cartTotal,
   changeQuantity,
   hasInvalidLineDiscount,
+  hasReceiptContent,
   setLineDiscount,
   toSaleItems,
 } from '../utils/cart';
@@ -84,6 +85,13 @@ export const PosPage = () => {
     setCart((current) => setLineDiscount(current, productId, lineDiscount));
   };
 
+  // Interim: T-07 replaces this with a confirmation and useSavedCart.
+  const handleClear = () => {
+    setCart([]);
+    setPhone('');
+    setDiscount(NO_DISCOUNT);
+  };
+
   const handlePay = async (paymentMethod: PaymentMethod) => {
     setPaying(true);
     try {
@@ -144,6 +152,8 @@ export const PosPage = () => {
               disabled={cart.length === 0 || hasInvalidLineDiscount(cart)}
               paying={paying}
               onPay={handlePay}
+              onClear={handleClear}
+              clearDisabled={!hasReceiptContent(cart, phone, discount)}
             />
           </Paper>
         </Grid.Col>

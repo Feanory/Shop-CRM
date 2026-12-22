@@ -66,7 +66,7 @@ API: `useCartRefresh({ restored, cart, applyRefresh }) → { refreshing }`; the 
 Checklist: no API call in components (hook is fine) · notices through `utils/notify.ts` · prices through `useFormat()` · no `useMemo`/`useCallback`
 Definition of done: `useCartRefresh.test.tsx` green; typecheck and `npm test` green.
 
-### [ ] T-06 "Clear receipt" button in `CheckoutBar`
+### [x] T-06 "Clear receipt" button in `CheckoutBar`
 Depends on: T-03 · Closes: AC-14 (visibility rule), AC-13 (button)
 Files: apps/web/src/components/CheckoutBar.tsx, apps/web/src/components/CheckoutBar.test.tsx, apps/web/src/utils/cart.ts (add `hasReceiptContent(cart, phone, discount)`), apps/web/src/utils/cart.test.ts
 Context:

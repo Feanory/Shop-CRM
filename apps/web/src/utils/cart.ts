@@ -49,6 +49,10 @@ export const cartTotal = (cart: CartLine[]): number => cart.reduce((sum, line) =
 /** True when the cart asks for more pieces than the product has in stock. */
 export const isShort = (line: CartLine): boolean => line.quantity > line.product.stock;
 
+/** True if the receipt holds anything the seller could clear: a line, a phone or a discount. */
+export const hasReceiptContent = (cart: CartLine[], phone: string, discount: CartDiscount): boolean =>
+  cart.length > 0 || phone !== '' || discount.value !== 0;
+
 export const hasInvalidLineDiscount = (cart: CartLine[]): boolean => cart.some((line) => !isLineDiscountValid(line));
 
 /** Converts the cart into the `items` of a sale request. */
