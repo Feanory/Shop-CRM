@@ -20,4 +20,4 @@ Typing or scanning a 13-digit barcode such as `4820000000017` into the "sale num
 Reason: a fix in one or two API files plus a test; no migration, money, stock or auth change; the route and its JSON stay the same, only the status for an out-of-range id changes from 500 to the existing 404.
 
 ## Handoff
-Next: /implement long-sale-number T-01
+Next: /acceptline:implement long-sale-number T-01

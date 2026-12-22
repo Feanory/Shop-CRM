@@ -11,4 +11,4 @@ Checklist: `CodedException` with an existing code · no new error code, no contr
 Definition of done: a unit test in `sales.service.test.ts` for AC-1 (red first) and the existing unknown-sale test for AC-2 are green; typecheck and `npm test` are green. If the unit test cannot show the real Prisma behaviour, add one case to the existing HTTP integration test and run `npm run test:int -w api`.
 
 ## Handoff
-Next: /implement long-sale-number T-01
+Next: /acceptline:implement long-sale-number T-01
