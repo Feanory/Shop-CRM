@@ -1,6 +1,6 @@
 # Tasks: Sale lookup by a number outside the id range
 
-### [ ] T-01 Answer SALE_NOT_FOUND for a sale number above the id range
+### [x] T-01 Answer SALE_NOT_FOUND for a sale number above the id range
 Depends on: — · Closes: AC-1, AC-2
 Files: apps/api/src/sales/sales.service.ts, apps/api/src/sales/sales.service.test.ts (a controller change is allowed if it is simpler)
 Context (from triage.md):
