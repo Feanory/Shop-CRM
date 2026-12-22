@@ -9,10 +9,12 @@ import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
 import { CheckoutBar } from '../components/CheckoutBar';
 import { ProductPicker } from '../components/ProductPicker';
+import { useCartRefresh } from '../hooks/useCartRefresh';
 import { useFormat } from '../hooks/useFormat';
 import { useLanguage } from '../hooks/useLanguage';
 import { useLoad } from '../hooks/useLoad';
-import type { CartDiscount, CartLine } from '../types/cart';
+import { useSavedCart } from '../hooks/useSavedCart';
+import type { CartDiscount } from '../types/cart';
 import {
   addToCart,
   cartTotal,
@@ -23,21 +25,36 @@ import {
   toSaleItems,
 } from '../utils/cart';
 import { toSaleDiscount } from '../utils/discount';
+import { confirmAction } from '../utils/confirm';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
 import { notifyError, notifySuccess } from '../utils/notify';
 
-const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
+interface PosPageProps {
+  userId: number;
+}
+
 const SEARCH_DELAY_MS = 300;
 const SEARCH_RESULTS = 8;
 
 /** Checkout: scan products into the cart, optionally give a discount, then pay by cash or card. */
-export const PosPage = () => {
+export const PosPage = ({ userId }: PosPageProps) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
   const { language } = useLanguage();
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [phone, setPhone] = useState('');
-  const [discount, setDiscount] = useState<CartDiscount>(NO_DISCOUNT);
+  const {
+    cart,
+    phone,
+    discount,
+    restored,
+    setCart,
+    setPhone,
+    setDiscount,
+    clear,
+    startPayment,
+    finishPayment,
+    applyRefresh,
+  } = useSavedCart(userId);
+  const { refreshing } = useCartRefresh({ restored, cart, applyRefresh });
   const [paying, setPaying] = useState(false);
   const [search, setSearch] = useState('');
   const barcodeInput = useRef<HTMLInputElement>(null);
@@ -85,15 +102,21 @@ export const PosPage = () => {
     setCart((current) => setLineDiscount(current, productId, lineDiscount));
   };
 
-  // Interim: T-07 replaces this with a confirmation and useSavedCart.
-  const handleClear = () => {
-    setCart([]);
-    setPhone('');
-    setDiscount(NO_DISCOUNT);
+  const handleClear = async () => {
+    const confirmed = await confirmAction({
+      title: t('pos.clear.confirmTitle'),
+      message: t('pos.clear.confirmMessage'),
+      confirmLabel: t('pos.clear.confirmLabel'),
+      danger: true,
+    });
+    if (confirmed) {
+      clear();
+    }
   };
 
   const handlePay = async (paymentMethod: PaymentMethod) => {
     setPaying(true);
+    const ticket = startPayment();
     try {
       const sale = await createSale({
         items: toSaleItems(cart),
@@ -101,9 +124,7 @@ export const PosPage = () => {
         customerPhone: phone || undefined,
         ...toSaleDiscount(discount),
       });
-      setCart([]);
-      setPhone('');
-      setDiscount(NO_DISCOUNT);
+      finishPayment(ticket, true);
       notifySuccess(
         t('pos.saleDone', {
           id: sale.id,
@@ -112,6 +133,7 @@ export const PosPage = () => {
         }),
       );
     } catch (error) {
+      finishPayment(ticket, false);
       notifyError(error);
     } finally {
       setPaying(false);
@@ -149,7 +171,7 @@ export const PosPage = () => {
               subtotal={cartTotal(cart)}
               discount={discount}
               onDiscountChange={setDiscount}
-              disabled={cart.length === 0 || hasInvalidLineDiscount(cart)}
+              disabled={cart.length === 0 || hasInvalidLineDiscount(cart) || refreshing}
               paying={paying}
               onPay={handlePay}
               onClear={handleClear}

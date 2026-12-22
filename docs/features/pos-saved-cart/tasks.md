@@ -76,7 +76,7 @@ Context:
 Checklist: Mantine components and style props · `t()` keys from T-03 · presentational: props in, callbacks out
 Definition of done: `cart.test.ts` covers `hasReceiptContent`; `CheckoutBar.test.tsx` covers disabled while paying and `onClear` call; typecheck and `npm test` green.
 
-### [ ] T-07 Wire `PosPage` and `App`
+### [x] T-07 Wire `PosPage` and `App`
 Depends on: T-04, T-05, T-06 · Closes: AC-1, AC-2, AC-3, AC-4, AC-7, AC-10b, AC-11, AC-12, AC-12a, AC-13, AC-16, AC-18, AC-19
 Files: apps/web/src/pages/PosPage.tsx, apps/web/src/pages/PosPage.test.tsx, apps/web/src/App.tsx (pass `user.id` to `<PosPage userId={...} />`)
 Context:
