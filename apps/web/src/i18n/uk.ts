@@ -143,6 +143,18 @@ export const uk = {
       onProduct: 'Знижка на {{name}}',
       onTheProduct: 'Знижка на товар',
     },
+    clear: {
+      button: 'Очистити чек',
+      confirmTitle: 'Очистити чек?',
+      confirmMessage: 'Усі позиції, знижки та телефон клієнта буде видалено.',
+      confirmLabel: 'Очистити',
+    },
+    restore: {
+      priceChanged: 'Ціни змінились: {{items}}',
+      priceChangedItem: '{{name}}: {{oldPrice}} → {{newPrice}}',
+      noLongerSold: 'Більше не продається, прибрано з чека: {{names}}',
+      refreshFailed: 'Не вдалося оновити ціни та залишки: {{names}}',
+    },
   },
   systemNotes: {
     stockCorrection: 'Інвентаризація',

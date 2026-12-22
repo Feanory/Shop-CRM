@@ -30,7 +30,7 @@ API: `applyRefresh(cart, results)` where `results` maps product id → `{ kind: 
 Checklist: pure functions, no React · no float math beyond what `utils/cart.ts` already does · tests next to source
 Definition of done: `cartRefresh.test.ts` green; typecheck and `npm test` green.
 
-### [ ] T-03 Texts: notices, Clear receipt button, confirmation
+### [x] T-03 Texts: notices, Clear receipt button, confirmation
 Depends on: — · Closes: AC-19 (texts exist in both languages)
 Files: apps/web/src/i18n/en.ts, apps/web/src/i18n/uk.ts
 Context:
