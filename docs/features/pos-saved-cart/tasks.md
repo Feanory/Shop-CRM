@@ -17,7 +17,7 @@ API to expose (pure, `now` injectable, every storage call wrapped in try/catch):
 Checklist: arrow functions only · no Cyrillic · no inline UI text · plain `if`s · no `useMemo`/`useCallback` · tests next to source with explicit vitest imports · no copied catalogs in tests (list the cost keys in one place, a test checks that a product with `purchasePrice` is stored without it)
 Definition of done: `savedCart.test.ts` and `date.test.ts` green (cases in test-plan.md); typecheck and `npm test` green.
 
-### [ ] T-02 Refresh logic: apply fresh product data to a cart
+### [x] T-02 Refresh logic: apply fresh product data to a cart
 Depends on: T-01 (types) · Closes: AC-6, AC-7 (quantity kept), AC-8, AC-9 (cart part), AC-17, AC-18a (per-product application), AC-20, AC-21 (cart part)
 Files: apps/web/src/utils/cartRefresh.ts, apps/web/src/utils/cartRefresh.test.ts
 Context:
