@@ -87,6 +87,9 @@ export const useSavedCart = (userId: number) => {
   };
 
   const applyRefresh = (update: (cart: CartLine[]) => CartLine[]): void => {
+    if (latest.current.cart.length === 0) {
+      return;
+    }
     const cart = update(latest.current.cart);
     if (cart.length === 0) {
       clear();

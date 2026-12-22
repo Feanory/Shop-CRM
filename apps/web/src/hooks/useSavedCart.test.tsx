@@ -238,6 +238,17 @@ describe('useSavedCart', () => {
     expect(ids(stored()?.cart ?? [])).toEqual([5]);
   });
 
+  it('AC-9: a refresh that arrives when the seller already emptied the receipt keeps the typed phone and discount', () => {
+    const { result } = renderHook(() => useSavedCart(USER));
+    act(() => result.current.setPhone('0991112233'));
+    act(() => result.current.setDiscount({ mode: 'amount', value: 50 }));
+
+    act(() => result.current.applyRefresh((cart) => cart));
+
+    expect(result.current.phone).toBe('0991112233');
+    expect(result.current.discount).toEqual({ mode: 'amount', value: 50 });
+  });
+
   it('AC-9: applyRefresh to an empty cart clears phone and discount and removes the draft', () => {
     seed([line(5)]);
     const { result } = renderHook(() => useSavedCart(USER));

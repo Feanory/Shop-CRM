@@ -1,4 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProduct } from '../api/products';
 import { ApiError } from '../api/request';
@@ -6,7 +7,7 @@ import { makeProduct } from '../test/fixtures';
 import type { CartLine } from '../types/cart';
 import { formatMoney } from '../utils/money';
 import { notifyWarning } from '../utils/notify';
-import { writeDraft } from '../utils/savedCart';
+import { removeDraft, writeDraft } from '../utils/savedCart';
 import { kyivDay } from '../utils/date';
 import { useCartRefresh } from './useCartRefresh';
 import { useSavedCart } from './useSavedCart';
@@ -199,6 +200,96 @@ describe('useCartRefresh', () => {
     await waitFor(() => expect(second.result.current.refresh.refreshing).toBe(false));
 
     expect(second.result.current.saved.cart[0].product.retailPrice).toBe('120.00');
+    expect(warnings()).toHaveLength(1);
+  });
+
+  describe('after the component unmounts', () => {
+    const settle = async (): Promise<void> => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+
+    const pendingProduct = () => {
+      let finish: (value: ReturnType<typeof makeProduct>) => void = () => {};
+      vi.mocked(getProduct).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      return (value: ReturnType<typeof makeProduct>) => finish(value);
+    };
+
+    it('a late result does not overwrite a receipt the seller changed after coming back', async () => {
+      seed([line(5, '100.00')]);
+      const finish = pendingProduct();
+      const { unmount } = mountBoth();
+      unmount();
+
+      writeDraft(USER, {
+        version: 1,
+        day: kyivDay(),
+        cart: [line(5, '100.00', 4), line(9)],
+        phone: '0991112233',
+        discount: { mode: 'amount', value: 20 },
+      });
+      const before = window.localStorage.getItem(`crm.cart.${USER}`);
+
+      finish(makeProduct({ id: 5, name: 'P5', retailPrice: '120.00' }));
+      await settle();
+
+      expect(window.localStorage.getItem(`crm.cart.${USER}`)).toBe(before);
+      expect(notifyWarning).not.toHaveBeenCalled();
+    });
+
+    it('a late result does not bring back a receipt that was paid or cleared meanwhile', async () => {
+      seed([line(5, '100.00')]);
+      const finish = pendingProduct();
+      const { unmount } = mountBoth();
+      unmount();
+      removeDraft(USER);
+
+      finish(makeProduct({ id: 5, name: 'P5', retailPrice: '120.00' }));
+      await settle();
+
+      expect(window.localStorage.getItem(`crm.cart.${USER}`)).toBeNull();
+      expect(notifyWarning).not.toHaveBeenCalled();
+    });
+
+    it('does not call applyRefresh with a late result', async () => {
+      const finish = pendingProduct();
+      const applyRefresh = vi.fn();
+      const { unmount } = renderHook(() => useCartRefresh({ restored: true, cart: [line(5, '100.00')], applyRefresh }));
+      unmount();
+
+      finish(makeProduct({ id: 5, name: 'P5', retailPrice: '120.00' }));
+      await settle();
+
+      expect(applyRefresh).not.toHaveBeenCalled();
+      expect(notifyWarning).not.toHaveBeenCalled();
+    });
+  });
+
+  it('in React StrictMode (mount, unmount, mount) the refresh still applies, notices and ends', async () => {
+    seed([line(5, '100.00')]);
+    vi.mocked(getProduct).mockResolvedValue(makeProduct({ id: 5, name: 'P5', retailPrice: '120.00' }));
+
+    const { result } = renderHook(
+      () => {
+        const saved = useSavedCart(USER);
+        const refresh = useCartRefresh({
+          restored: saved.restored,
+          cart: saved.cart,
+          applyRefresh: saved.applyRefresh,
+        });
+        return { saved, refresh };
+      },
+      { wrapper: StrictMode },
+    );
+    await waitFor(() => expect(result.current.refresh.refreshing).toBe(false));
+
+    expect(result.current.saved.cart[0].product.retailPrice).toBe('120.00');
     expect(warnings()).toHaveLength(1);
   });
 });

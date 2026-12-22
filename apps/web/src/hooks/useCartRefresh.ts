@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getProduct } from '../api/products';
 import type { CartLine } from '../types/cart';
@@ -33,17 +33,19 @@ export const useCartRefresh = ({ restored, cart, applyRefresh }: Options) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
   const [refreshing, setRefreshing] = useState(restored);
-  const started = useRef(false);
 
   useEffect(() => {
-    if (started.current || !restored) {
+    if (!restored) {
       return;
     }
-    started.current = true;
+    let cancelled = false;
 
     const run = async (): Promise<void> => {
       const fetchedFor = cart;
       const settled = await Promise.all(fetchedFor.map(fetchLine));
+      if (cancelled) {
+        return;
+      }
       const results: Record<number, ProductRefresh> = {};
       fetchedFor.forEach((line, index) => {
         results[line.product.id] = settled[index];
@@ -74,6 +76,10 @@ export const useCartRefresh = ({ restored, cart, applyRefresh }: Options) => {
     };
 
     run();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return { refreshing };
