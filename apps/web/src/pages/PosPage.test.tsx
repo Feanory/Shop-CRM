@@ -505,16 +505,6 @@ describe('PosPage saved receipt', () => {
     await waitFor(() => expect(cashButton()).toBeEnabled());
   });
 
-  it('AC-18: pay is enabled again when the refresh fails', async () => {
-    seed([{ product: soap, quantity: 2 }]);
-    vi.mocked(getProduct).mockRejectedValue(new Error('offline'));
-
-    render(<PosPage userId={1} />);
-
-    await waitFor(() => expect(cashButton()).toBeEnabled());
-    expect(screen.getByText('Мило')).toBeInTheDocument();
-  });
-
   it('AC-19: the price-change notice of a restored receipt is in Ukrainian with Ukrainian prices', async () => {
     seed([{ product: soap, quantity: 1 }]);
     vi.mocked(getProduct).mockResolvedValue({ ...soap, retailPrice: '75.00' });

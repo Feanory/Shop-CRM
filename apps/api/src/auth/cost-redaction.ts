@@ -1,4 +1,6 @@
-export const COST_KEYS = ['purchasePrice', 'unitCost', 'cost', 'profit', 'costValue', 'shortageCost', 'surplusCost'];
+import { COST_KEYS } from '@crm/shared/cost-keys';
+
+export { COST_KEYS };
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) {

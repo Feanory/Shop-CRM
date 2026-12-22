@@ -95,6 +95,15 @@ Context: follow `e2e/pos-name-search.spec.ts` and `e2e/auth.ts` (own Postgres, A
 Checklist: no test of texts already covered by page tests · uses the existing login helpers · does not touch the dev DB
 Definition of done: `npm run test:e2e -- pos-saved-cart` green (needs Docker); typecheck and `npm test` green.
 
+### [x] T-09 (review 1.1-1.4)
+Depends on: T-08 · Closes: AC-8, AC-9, AC-21 (notices name only products still on the receipt); NFR (cost keys single source)
+Files: packages/shared/src/cost-keys.ts, packages/shared/package.json (export `./cost-keys`), apps/api/src/auth/cost-redaction.ts (import and re-export `COST_KEYS`, `.js` endings), apps/web/src/utils/savedCart.ts, apps/web/src/hooks/useCartRefresh.ts, apps/web/src/hooks/useCartRefresh.test.tsx, apps/web/src/pages/PosPage.test.tsx, apps/web/src/utils/date.test.ts
+Context:
+- [review.md 1.1] Move `COST_KEYS` to `packages/shared` as a runtime entry, like `@crm/shared/system-notes`; API and web import it; behaviour unchanged.
+- [review.md 1.2] Build the notices from the cart the results are applied to, so a line removed while the refresh runs is not named. Red test first.
+- [review.md 1.3, 1.4] Delete the duplicate tests (`PosPage.test.tsx:508`, `useCartRefresh.test.tsx:260`) and the tautological `date.test.ts:46`.
+Definition of done: typecheck, `npm test` and `npm run test:int -w api` green.
+
 ## Handoff
-Tasks: 8. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08
+Tasks: 9. Order: T-01 → T-02 → T-03 → T-04 → T-05 → T-06 → T-07 → T-08 → T-09
 Next: /acceptline:implement pos-saved-cart T-01

@@ -256,19 +256,42 @@ describe('useCartRefresh', () => {
       expect(window.localStorage.getItem(`crm.cart.${USER}`)).toBeNull();
       expect(notifyWarning).not.toHaveBeenCalled();
     });
+  });
 
-    it('does not call applyRefresh with a late result', async () => {
-      const finish = pendingProduct();
-      const applyRefresh = vi.fn();
-      const { unmount } = renderHook(() => useCartRefresh({ restored: true, cart: [line(5, '100.00')], applyRefresh }));
-      unmount();
+  it('a line the seller removed while the refresh runs is not named in any notice', async () => {
+    seed([line(5, '100.00'), line(6, '10.00'), line(8), line(9)]);
+    const pending: Record<number, (outcome: 'ok' | 'gone' | 'fail') => void> = {};
+    vi.mocked(getProduct).mockImplementation(
+      (id) =>
+        new Promise((resolve, reject) => {
+          pending[id] = (outcome) => {
+            if (outcome === 'gone') {
+              reject(new ApiError('not found', 404));
+            } else if (outcome === 'fail') {
+              reject(new ApiError('boom', 500));
+            } else {
+              resolve(makeProduct({ id, name: `P${id}`, retailPrice: id === 5 ? '120.00' : '10.00' }));
+            }
+          };
+        }),
+    );
 
-      finish(makeProduct({ id: 5, name: 'P5', retailPrice: '120.00' }));
-      await settle();
-
-      expect(applyRefresh).not.toHaveBeenCalled();
-      expect(notifyWarning).not.toHaveBeenCalled();
+    const { result } = mountBoth();
+    act(() => {
+      result.current.saved.setCart((current) => current.filter((item) => item.product.id === 6));
     });
+    await act(async () => {
+      pending[5]('ok');
+      pending[6]('ok');
+      pending[8]('gone');
+      pending[9]('fail');
+    });
+    await waitFor(() => expect(result.current.refresh.refreshing).toBe(false));
+
+    expect(result.current.saved.cart.map((item) => item.product.id)).toEqual([6]);
+    for (const message of warnings()) {
+      expect(message).not.toMatch(/P5|P8|P9/);
+    }
   });
 
   it('in React StrictMode (mount, unmount, mount) the refresh still applies, notices and ends', async () => {

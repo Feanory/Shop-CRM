@@ -1,10 +1,8 @@
 import type { Product } from '@crm/shared';
+import { COST_KEYS } from '@crm/shared/cost-keys';
 import type { CartDiscount, CartLine } from '../types/cart';
 import type { SavedCart } from '../types/savedCart';
 import { kyivDay } from './date';
-
-// Same keys as COST_KEYS in apps/api/src/auth/cost-redaction.ts; a draft never keeps cost data.
-const COST_KEYS = ['purchasePrice', 'unitCost', 'cost', 'profit', 'costValue', 'shortageCost', 'surplusCost'];
 
 const storageKey = (userId: number): string => `crm.cart.${userId}`;
 

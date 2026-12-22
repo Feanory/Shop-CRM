@@ -42,10 +42,6 @@ describe('kyivDay', () => {
   it('zero-pads month and day', () => {
     expect(kyivDay(new Date('2026-01-05T10:00:00Z'))).toBe('2026-01-05');
   });
-
-  it('defaults to the current moment', () => {
-    expect(kyivDay()).toBe(kyivDay(new Date()));
-  });
 });
 
 describe('date formatting by language', () => {

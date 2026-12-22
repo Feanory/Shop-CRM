@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getProduct } from '../api/products';
 import type { CartLine } from '../types/cart';
@@ -33,6 +33,11 @@ export const useCartRefresh = ({ restored, cart, applyRefresh }: Options) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
   const [refreshing, setRefreshing] = useState(restored);
+  const latestCart = useRef(cart);
+
+  useEffect(() => {
+    latestCart.current = cart;
+  }, [cart]);
 
   useEffect(() => {
     if (!restored) {
@@ -51,7 +56,8 @@ export const useCartRefresh = ({ restored, cart, applyRefresh }: Options) => {
         results[line.product.id] = settled[index];
       });
 
-      const outcome = computeRefresh(fetchedFor, results);
+      // Notices cover only the lines still on the receipt, not the ones the seller removed meanwhile.
+      const outcome = computeRefresh(latestCart.current, results);
       applyRefresh((current) => computeRefresh(current, results).cart);
 
       if (outcome.priceChanges.length > 0) {
