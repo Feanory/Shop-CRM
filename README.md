@@ -2,7 +2,7 @@
 
 CRM/POS for a small cosmetics store: catalog and stock, checkout, returns, goods receipts, stocktakes, reports, an import from Torgsoft and an MCP server that gives Claude read-only access to store data. It runs in production for a real store. The UI is in English by default, with a switch to Ukrainian for the store's staff.
 
-It is also a portfolio project for an agentic development workflow: features go through a Claude Code pipeline of slash commands and subagents, from triage to a reviewed PR. See [docs/pipeline.md](docs/pipeline.md).
+It is also a portfolio project for an agentic development workflow: features go through a Claude Code pipeline of slash commands and subagents, from triage to a reviewed PR. The pipeline grew in this repository and now lives in its own plugin, acceptline. See [docs/pipeline.md](docs/pipeline.md).
 
 ## Stack
 
