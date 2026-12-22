@@ -11,8 +11,8 @@ It started as this repository's own `.claude/` commands; the last version with t
 
 | Where | What |
 |---|---|
-| acceptline plugin | the process: commands, agents, the test guard |
-| [`docs/harness.md`](harness.md) | this project's settings: checks, protected tests, risk areas, dev stand, deploy |
+| acceptline plugin | the process: commands and agents |
+| [`docs/harness.md`](harness.md) | this project's settings: checks, risk areas, dev stand, deploy |
 | `CLAUDE.md` | the rules for the code itself: architecture, style, money, stock |
 | [`docs/features/_template/`](features/_template/) | document templates with this project's paths |
 | `.claude/settings.json` | the pinned plugin version, allow and deny rules |
@@ -22,7 +22,7 @@ The repository is private for now, so git must be able to read it (an SSH key or
 In a trusted checkout run once:
 
 ```bash
-claude plugin marketplace add 'Feanory/acceptline#v0.2.0' --scope project
+claude plugin marketplace add 'Feanory/acceptline#v0.3.0' --scope project
 claude plugin install acceptline@acceptline --scope project
 ```
 
@@ -45,24 +45,21 @@ After pulling such a change, run the same two commands: the settings file alone 
 flowchart LR
   request --> build["build<br/>code, tests, independent review, fixes"]
   request -->|risky or unclear| spec --> build
-  spec -->|new contract or migration| design --> build
   build --> ship --> pr[PR → main] --> ci[CI green] --> prod[production branch → Coolify]
 ```
 
 | Path | When | Documents |
 |---|---|---|
 | **default**: `build` → `ship` | most changes | `request.md`, `review.md` |
-| **careful**: `spec` → (`design`) → `build` → `ship` | an item of "Risk areas" in `docs/harness.md`, or an unclear request | also `spec.md`, `contracts.md`, `ux-flow.md`, ADR |
+| **careful**: `spec` → `build` → `ship` | an item of "Risk areas" in `docs/harness.md`, or an unclear request | also `spec.md`, ADR |
 
-Two more commands for the careful path: `tasks` cuts a feature that is too big for one commit, and `implement`
-replaces `build` when a weakened test would be costly: one agent writes the tests, another writes the code and
-cannot edit them. `review` alone checks any branch, also one made without the plugin.
+`/acceptline:review` alone checks any branch, also one made without the plugin.
 
-Until plugin version 0.2.0 every feature took a longer path, so older feature folders also have `triage.md`,
-`tasks.md` and `test-plan.md`. In small tests the longer path gave no better code than one plain session for 2 to 9 times the
-cost, while the independent review kept finding real bugs.
+Before plugin version 0.3.0 features took a longer path, so older feature folders also have `triage.md`,
+`contracts.md`, `ux-flow.md`, `tasks.md` and `test-plan.md`. In small tests the longer path cost 2 to 9 times more
+than one plain session and gave no better code, while the independent review kept finding real bugs.
 
-The owner approves the spec and the contracts, checks the feature by hand and merges the PR.
+The owner approves the spec, checks the feature by hand and merges the PR.
 
 ## Feature folder
 
