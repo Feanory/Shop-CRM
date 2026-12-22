@@ -24,3 +24,17 @@ export const formatDay = (day: string, language: Language): string => {
   const [year, month, date] = day.split('-').map(Number);
   return dayFormats[language].format(new Date(year, month - 1, date));
 };
+
+const kyivParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Kyiv',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The calendar day in Kyiv as "YYYY-MM-DD", whatever the browser's time zone is. */
+export const kyivDay = (now: Date = new Date()): string => {
+  const parts = kyivParts.formatToParts(now);
+  const pick = (type: string): string => parts.find((part) => part.type === type)?.value ?? '';
+  return `${pick('year')}-${pick('month')}-${pick('day')}`;
+};

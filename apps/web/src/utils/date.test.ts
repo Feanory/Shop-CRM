@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatDay, todayIso } from './date';
+import { formatDateTime, formatDay, kyivDay, todayIso } from './date';
 
 describe('date formatting', () => {
   it('formats a day as dd.mm', () => {
@@ -25,6 +25,26 @@ describe('todayIso', () => {
 
   it('defaults to the current date', () => {
     expect(todayIso()).toBe(todayIso(new Date()));
+  });
+});
+
+describe('kyivDay', () => {
+  it('AC-5: counts the Kyiv day in winter time (UTC+2), not the UTC day', () => {
+    expect(kyivDay(new Date('2026-12-15T21:59:00Z'))).toBe('2026-12-15');
+    expect(kyivDay(new Date('2026-12-15T22:00:00Z'))).toBe('2026-12-16');
+  });
+
+  it('AC-5: counts the Kyiv day in summer time (UTC+3)', () => {
+    expect(kyivDay(new Date('2026-07-15T20:59:00Z'))).toBe('2026-07-15');
+    expect(kyivDay(new Date('2026-07-15T21:00:00Z'))).toBe('2026-07-16');
+  });
+
+  it('zero-pads month and day', () => {
+    expect(kyivDay(new Date('2026-01-05T10:00:00Z'))).toBe('2026-01-05');
+  });
+
+  it('defaults to the current moment', () => {
+    expect(kyivDay()).toBe(kyivDay(new Date()));
   });
 });
 

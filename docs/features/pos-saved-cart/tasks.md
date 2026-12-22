@@ -3,7 +3,7 @@
 Web only. No API, Prisma, shared-type or MCP change. Every task ends with `npm run format`, `npm run typecheck`, `npm test` green. `test:int` is not needed (no api file changes).
 Draft shape (used by all tasks): `{ version: 1, day: 'YYYY-MM-DD' (Kyiv), cart: CartLine[] (product without cost keys), phone: string, discount: CartDiscount }`. Storage key: `crm.cart.<userId>`.
 
-### [ ] T-01 Draft storage: Kyiv day, validation, per-user read/write
+### [x] T-01 Draft storage: Kyiv day, validation, per-user read/write
 Depends on: — · Closes: AC-5, AC-15, AC-15a, AC-16, AC-22 (write-back never overwrites a newer draft); NFR: per-user key, no cost fields, Kyiv day
 Files: apps/web/src/types/savedCart.ts, apps/web/src/utils/date.ts (add `kyivDay(now?: Date)`), apps/web/src/utils/date.test.ts, apps/web/src/utils/savedCart.ts, apps/web/src/utils/savedCart.test.ts
 Context (copied, with its source):
