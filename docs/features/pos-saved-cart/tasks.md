@@ -54,7 +54,7 @@ API: `useSavedCart(userId) → { cart, phone, discount, restored, setCart, setPh
 Checklist: lazy initial state read once per mount · no `useMemo`/`useCallback` · arrow functions · no API calls in the hook
 Definition of done: `useSavedCart.test.tsx` green (cases in test-plan.md); typecheck and `npm test` green.
 
-### [ ] T-05 `useCartRefresh` hook: refresh a restored receipt and tell the seller
+### [x] T-05 `useCartRefresh` hook: refresh a restored receipt and tell the seller
 Depends on: T-02, T-03, T-04 · Closes: AC-6 (notification), AC-8 (notification), AC-9 (notification), AC-18, AC-19, AC-20, AC-21 (notification)
 Files: apps/web/src/hooks/useCartRefresh.ts, apps/web/src/hooks/useCartRefresh.test.tsx
 Context:
