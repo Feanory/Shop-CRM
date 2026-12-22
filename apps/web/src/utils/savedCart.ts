@@ -20,8 +20,21 @@ const isDiscount = (value: unknown): boolean => {
   return typeof value.value === 'number' && Number.isFinite(value.value) && value.value >= 0;
 };
 
+const isFiniteNumber = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
+
+// The till reads these fields; the others (brand, category, barcode) are optional for a draft.
+const isStoredProduct = (value: unknown): boolean => {
+  if (!isObject(value)) {
+    return false;
+  }
+  if (!isFiniteNumber(value.id) || !isFiniteNumber(value.stock)) {
+    return false;
+  }
+  return typeof value.name === 'string' && typeof value.retailPrice === 'string' && typeof value.sku === 'string';
+};
+
 const isLine = (value: unknown): boolean => {
-  if (!isObject(value) || !isObject(value.product)) {
+  if (!isObject(value) || !isStoredProduct(value.product)) {
     return false;
   }
   if (!Number.isInteger(value.quantity) || (value.quantity as number) <= 0) {
