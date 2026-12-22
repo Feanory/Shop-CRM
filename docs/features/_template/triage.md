@@ -9,7 +9,7 @@ Date: YYYY-MM-DD · Branch: `feature/<slug>`
 - <file:line — what is there>
 
 ## Path: fast | easy | hard
-Reason: <which /triage rule matched>
+Reason: <which triage rule matched>
 
 ## Handoff
-Next: /spec <slug> | /implement <slug> T-01
+Next: /acceptline:spec <slug> | /acceptline:implement <slug> T-01
