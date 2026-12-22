@@ -39,7 +39,7 @@ npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`
 - npm 11 runs dependency install scripts only if listed in root `allowScripts` (`npm install-scripts approve <pkg>`).
 
 ## Pipeline
-Features go through the acceptline plugin: `/acceptline:triage` → `:spec` → `:design` → `:tasks` → `:implement` → `:review` → `:ship`. Project config for it (checks, protected tests, risk areas, deploy): `docs/harness.md`; artifacts: `docs/features/<slug>/`. Install, paths and updates: `docs/pipeline.md`.
+Changes go through the acceptline plugin: `/acceptline:build <task>` → `:ship`. For risky or unclear changes `:spec` (and `:design`) come first. Project config for it (checks, protected tests, risk areas, deploy): `docs/harness.md`; artifacts: `docs/features/<slug>/`. Install, paths and updates: `docs/pipeline.md`.
 
 ## Code style
 - Simple and explicit over clever: plain `if`s instead of nested ternaries/spreads, descriptive names, small files with one job.

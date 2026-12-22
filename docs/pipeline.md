@@ -1,9 +1,9 @@
 # Development pipeline (Claude Code)
 
 How a change goes from an idea to production. The pipeline is the **acceptline** plugin
-(`Feanory/acceptline`): seven slash commands, six subagents and a hook that keeps the code-writing agent
-away from the tests. Each command writes one artifact into `docs/features/<slug>/` and ends with a
-`## Handoff` block that names the next command.
+(`Feanory/acceptline`): one session builds a change, and an independent reviewer that did not write it
+checks it against the owner's request and the rules of this project. Documents go to `docs/features/<slug>/`;
+each command ends with a `## Handoff` block that names the next one.
 
 It started as this repository's own `.claude/` commands; the last version with them is tagged `pre-plugin`.
 
@@ -22,7 +22,7 @@ The repository is private for now, so git must be able to read it (an SSH key or
 In a trusted checkout run once:
 
 ```bash
-claude plugin marketplace add 'Feanory/acceptline#v0.1.0' --scope project
+claude plugin marketplace add 'Feanory/acceptline#v0.2.0' --scope project
 claude plugin install acceptline@acceptline --scope project
 ```
 
@@ -43,27 +43,24 @@ After pulling such a change, run the same two commands: the settings file alone 
 
 ```mermaid
 flowchart LR
-  triage -->|fast| implement
-  triage -->|easy| spec
-  triage -->|hard| spec
-  spec -->|easy| tasks
-  spec -->|hard| design
-  design --> tasks
-  tasks --> implement["implement<br/>one task = one commit"]
-  implement -->|next task| implement
-  implement --> review
-  review -->|changes requested| implement
-  review -->|approve| ship
-  ship --> pr[PR → main] --> ci[CI green] --> prod[production branch → Coolify]
+  request --> build["build<br/>code, tests, independent review, fixes"]
+  request -->|risky or unclear| spec --> build
+  spec -->|new contract or migration| design --> build
+  build --> ship --> pr[PR → main] --> ci[CI green] --> prod[production branch → Coolify]
 ```
 
-`/acceptline:triage` picks the path, first match wins:
-
-| Path | When | Docs written |
+| Path | When | Documents |
 |---|---|---|
-| **hard** | any item of "Risk areas" in `docs/harness.md` | triage, spec, ux-flow, contracts, ADR, tasks, test-plan, review |
-| **easy** | new behaviour on existing data | triage, spec, tasks, test-plan, review |
-| **fast** | small fix: up to ~3 files, no contract change | triage, tasks (one task with inline criteria), review |
+| **default**: `build` → `ship` | most changes | `request.md`, `review.md` |
+| **careful**: `spec` → (`design`) → `build` → `ship` | an item of "Risk areas" in `docs/harness.md`, or an unclear request | also `spec.md`, `contracts.md`, `ux-flow.md`, ADR |
+
+Two more commands for the careful path: `tasks` cuts a feature that is too big for one commit, and `implement`
+replaces `build` when a weakened test would be costly: one agent writes the tests, another writes the code and
+cannot edit them. `review` alone checks any branch, also one made without the plugin.
+
+Until plugin version 0.2.0 every feature took a longer path, so older feature folders also have `triage.md`,
+`tasks.md` and `test-plan.md`. In small tests the longer path gave no better code than one plain session for 2 to 9 times the
+cost, while the independent review kept finding real bugs.
 
 The owner approves the spec and the contracts, checks the feature by hand and merges the PR.
 
@@ -73,7 +70,7 @@ All documents here are written in English, like the code. The owner interview an
 Ukrainian. Ukrainian stays in a document only as data (product names, search queries, invoice lines) and for
 texts that exist only in Ukrainian.
 
-After a feature ships its documents stay as the record of how it was built. After a hard feature, write
+After a feature ships its documents stay as the record of how it was built. After a feature with a spec, write
 `retro.md` in its folder: what worked, what got in the way, and the change to `docs/harness.md`, `CLAUDE.md` or
 the plugin that each problem led to. The first one is
 [`owner-seller-auth/retro.md`](features/owner-seller-auth/retro.md).

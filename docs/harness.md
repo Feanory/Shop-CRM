@@ -38,7 +38,7 @@ agents. Project rules (architecture, style, money, stock) are in `CLAUDE.md`, no
 ```
 
 ## Risk areas
-A task that matches any item takes the hard path.
+For a task that matches any item, `build` offers to write a spec first.
 - A new Prisma migration.
 - A change to how money is calculated (totals, discounts, cost, refunds).
 - Anything that touches stock movements.
@@ -62,7 +62,7 @@ A task that matches any item takes the hard path.
 ## Test notes
 - Levels: unit (Vitest, mocked Prisma), integration (`*.int.test.ts`, real PostgreSQL through Testcontainers, helpers in `apps/api/src/test/`), page (Testing Library, mocked `src/api/*`), e2e (Playwright, `e2e/`).
 - Transactions, stock races and SQL behaviour are proved by integration tests.
-- Minimum on the hard path: one integration test per money or stock criterion and one e2e for the main flow.
+- Minimum for a risky change: one integration test per money or stock criterion and one e2e for the main flow.
 - Unit tests never boot Nest modules, so an import cycle shows up only in integration tests.
 - An integration test that boots `AppModule` sets every env var the app needs at start itself (`OWNER_LOGIN`, `OWNER_PASSWORD`, tokens): `ConfigModule` reads the root `.env` locally, and CI has none.
 - Stock changes are asserted through the stock value and the `StockMovement` rows.
