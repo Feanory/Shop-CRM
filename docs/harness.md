@@ -15,13 +15,6 @@ agents. Project rules (architecture, style, money, stock) are in `CLAUDE.md`, no
     "designSystem": "docs/design-system.md",
     "changelog": "CHANGELOG.md"
   },
-  "tests": {
-    "protected": ["**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}", "**/src/test/**"],
-    "runOne": [
-      "npx vitest run {file} (inside the app's folder; unit and page tests)",
-      "npm run test:int -w api -- {file} (integration tests, needs Docker)"
-    ]
-  },
   "checks": {
     "format": "npm run format",
     "task": ["npm run typecheck", "npm test"],
@@ -38,7 +31,7 @@ agents. Project rules (architecture, style, money, stock) are in `CLAUDE.md`, no
 ```
 
 ## Risk areas
-A task that matches any item takes the hard path.
+For a task that matches any item, `build` offers to write a spec first.
 - A new Prisma migration.
 - A change to how money is calculated (totals, discounts, cost, refunds).
 - Anything that touches stock movements.
@@ -61,8 +54,9 @@ A task that matches any item takes the hard path.
 
 ## Test notes
 - Levels: unit (Vitest, mocked Prisma), integration (`*.int.test.ts`, real PostgreSQL through Testcontainers, helpers in `apps/api/src/test/`), page (Testing Library, mocked `src/api/*`), e2e (Playwright, `e2e/`).
+- One file: `npx vitest run <file>` inside the app's folder (unit and page tests), `npm run test:int -w api -- <file>` (integration, needs Docker).
 - Transactions, stock races and SQL behaviour are proved by integration tests.
-- Minimum on the hard path: one integration test per money or stock criterion and one e2e for the main flow.
+- Minimum for a risky change: one integration test per money or stock criterion and one e2e for the main flow.
 - Unit tests never boot Nest modules, so an import cycle shows up only in integration tests.
 - An integration test that boots `AppModule` sets every env var the app needs at start itself (`OWNER_LOGIN`, `OWNER_PASSWORD`, tokens): `ConfigModule` reads the root `.env` locally, and CI has none.
 - Stock changes are asserted through the stock value and the `StockMovement` rows.
@@ -77,4 +71,4 @@ A task that matches any item takes the hard path.
 - After the merge CI runs on `main`, and the `Promote to production` job moves the `production` branch, which Coolify deploys.
 - Check: CI on `main` is green, `production` points at the merge commit, and on the server (`ssh denys@server`) the app's containers were recreated and the API log says it started. If Coolify did not redeploy, tell the owner.
 - "Before deploying" in the PR says what to set in Coolify.
-- Settings that live in GlitchTip (for example the webhook URL) are read on the server and compared with `contracts.md`.
+- Settings that live in GlitchTip (for example the webhook URL) are read on the server and compared with the spec.
