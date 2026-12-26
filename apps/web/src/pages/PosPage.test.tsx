@@ -401,7 +401,9 @@ describe('PosPage name search', () => {
 
     await scan('4820000000011');
 
-    expect(notifyError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Product "Мус Old" is archived' }));
+    expect(notifyError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Product "Мус Old" is archived and cannot be sold' }),
+    );
     expect(screen.getByText(/The cart is empty/)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/barcode/i)).toHaveFocus();
   });

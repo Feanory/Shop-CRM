@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { STOCK_CORRECTION_NOTE } from '@crm/shared/system-notes';
 import { CodedException } from '../common/coded-exception.js';
+import { isUniqueViolation } from '../common/unique-violation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
 import { buildProductFilter, buildProductOrder, normalizeScentNotes } from './product-search.js';
@@ -151,7 +152,15 @@ export class ProductsService {
     return product;
   }
 
-  create(dto: CreateProductDto) {
+  async create(dto: CreateProductDto) {
+    try {
+      return await this.saveNewProduct(dto);
+    } catch (error) {
+      throw await this.explainTakenCode(error, dto);
+    }
+  }
+
+  private saveNewProduct(dto: CreateProductDto) {
     const { invoiceLine, ...productData } = dto;
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.product.create({
@@ -175,7 +184,24 @@ export class ProductsService {
     if (dto.scentNotes) {
       data.scentNotes = normalizeScentNotes(dto.scentNotes);
     }
-    return this.prisma.product.update({ where: { id }, data });
+    try {
+      return await this.prisma.product.update({ where: { id }, data });
+    } catch (error) {
+      throw await this.explainTakenCode(error, dto);
+    }
+  }
+
+  /** A taken SKU or barcode becomes an error that names the product using it; other errors stay as they are. */
+  private async explainTakenCode(error: unknown, dto: UpdateProductDto): Promise<unknown> {
+    if (dto.sku && isUniqueViolation(error, 'sku')) {
+      const owner = await this.prisma.product.findUnique({ where: { sku: dto.sku }, select: { name: true } });
+      return owner ? new CodedException('SKU_TAKEN', { sku: dto.sku, name: owner.name }) : error;
+    }
+    if (dto.barcode && isUniqueViolation(error, 'barcode')) {
+      const owner = await this.prisma.product.findUnique({ where: { barcode: dto.barcode }, select: { name: true } });
+      return owner ? new CodedException('BARCODE_TAKEN', { barcode: dto.barcode, name: owner.name }) : error;
+    }
+    return error;
   }
 
   /** Quick goods receipt (e.g. from the product card): saved as a receipt document and posted at once. */

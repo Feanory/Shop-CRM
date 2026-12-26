@@ -17,6 +17,8 @@ describe('API_ERRORS catalog', () => {
     ['SALE_NOT_FOUND', { id: 999 }],
     ['PRODUCT_ARCHIVED', { name: 'Lip balm' }],
     ['PRODUCT_NOT_FOUND', { id: 7 }],
+    ['SKU_TAKEN', { sku: 'LB-1', name: 'Lip balm' }],
+    ['BARCODE_TAKEN', { barcode: '4820000000011', name: 'Lip balm' }],
     ['DISCOUNT_EXCEEDS_LINE', { name: 'Lip balm' }],
     ['RETURN_ALREADY_FULL', { name: 'Lip balm' }],
     ['RETURN_QUANTITY_TOO_HIGH', { available: 2, name: 'Lip balm' }],

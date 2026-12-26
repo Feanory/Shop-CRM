@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CodedException } from '../common/coded-exception.js';
+import { isUniqueViolation } from '../common/unique-violation.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
@@ -27,27 +28,6 @@ const asRecord = (value: unknown): Record<string, unknown> => {
   }
   return {};
 };
-
-/**
- * Names of the unique fields/index behind a P2002.
- * Prisma reports them as meta.target (array of fields); with the pg driver adapter (Prisma 7)
- * the index name is in meta.driverAdapterError.cause.constraint.index, e.g. "User_login_key".
- */
-const uniqueTargets = (error: unknown): string[] => {
-  const meta = asRecord(asRecord(error).meta);
-  const targets: string[] = [];
-  if (Array.isArray(meta.target)) {
-    targets.push(...meta.target.map(String));
-  }
-  const cause = asRecord(asRecord(meta.driverAdapterError).cause);
-  const index = asRecord(cause.constraint).index;
-  if (typeof index === 'string') {
-    targets.push(index);
-  }
-  return targets;
-};
-
-const hasTarget = (targets: string[], field: string): boolean => targets.some((target) => target.includes(field));
 
 @Injectable()
 export class UsersService {
@@ -162,14 +142,11 @@ export class UsersService {
     if (code === 'P2025') {
       return new CodedException('USER_NOT_FOUND');
     }
-    if (code === 'P2002') {
-      const targets = uniqueTargets(error);
-      if (hasTarget(targets, 'login')) {
-        return new CodedException('LOGIN_TAKEN');
-      }
-      if (hasTarget(targets, 'nameKey')) {
-        return new CodedException('NAME_TAKEN');
-      }
+    if (isUniqueViolation(error, 'login')) {
+      return new CodedException('LOGIN_TAKEN');
+    }
+    if (isUniqueViolation(error, 'nameKey')) {
+      return new CodedException('NAME_TAKEN');
     }
     return error;
   }

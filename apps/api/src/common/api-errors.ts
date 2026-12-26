@@ -30,6 +30,11 @@ export const API_ERRORS: Record<ApiErrorCode, ApiErrorEntry> = {
   SALE_NOT_FOUND: { status: 404, message: (params) => `Sale #${params.id} not found` },
   PRODUCT_ARCHIVED: { status: 400, message: (params) => `Product "${params.name}" is archived` },
   PRODUCT_NOT_FOUND: { status: 404, message: (params) => `Product ${params.id} not found` },
+  SKU_TAKEN: { status: 409, message: (params) => `SKU "${params.sku}" is already used by "${params.name}"` },
+  BARCODE_TAKEN: {
+    status: 409,
+    message: (params) => `Barcode ${params.barcode} is already used by "${params.name}"`,
+  },
   DISCOUNT_EXCEEDS_LINE: { status: 400, message: (params) => `Discount exceeds the sum for "${params.name}"` },
   DISCOUNT_EXCEEDS_SUBTOTAL: fixed(400, 'Discount exceeds subtotal'),
   DISCOUNT_AMOUNT_AND_PERCENT: fixed(400, 'Send either a discount amount or a discount percent, not both'),
