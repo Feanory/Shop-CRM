@@ -31,8 +31,8 @@ describe('errorMessage', () => {
     expect(errorMessage(404)).toBe('404');
   });
 
-  it('returns the message of an ApiError without a code', () => {
-    expect(errorMessage(apiError('HTTP 500', 500))).toBe('HTTP 500');
+  it('hides the technical text of a server error without a code', () => {
+    expect(errorMessage(apiError('Internal server error', 500))).toBe(en.errors.UNEXPECTED);
   });
 });
 
@@ -48,9 +48,9 @@ describe('errorMessage: coded errors', () => {
   it('AC-14: fills the params into the text in both languages', async () => {
     const error = apiError('Sale #999 not found', 404, { code: 'SALE_NOT_FOUND', params: { id: 999 } });
 
-    expect(errorMessage(error)).toBe('Sale #999 not found');
+    expect(errorMessage(error)).toBe('Sale #999 not found. Check the number');
     await i18n.changeLanguage('uk');
-    expect(errorMessage(error)).toBe('Чек №999 не знайдено');
+    expect(errorMessage(error)).toBe('Чек №999 не знайдено. Перевірте номер');
   });
 
   it('AC-14: params with several values and quotes are not escaped', async () => {
@@ -90,7 +90,7 @@ describe('errorMessage: validation items', () => {
     expect(errorMessage(error)).toBe('Логін: 3–32 символи, латиниця, цифри, . _ -');
   });
 
-  it('AC-15: mixed coded and uncoded items keep the API order; uncoded stay English', async () => {
+  it('mixed coded and uncoded items keep the API order; uncoded ones share one general text', async () => {
     const error = apiError('x', 400, {
       items: [
         { message: 'price must not be less than 0' },
@@ -99,13 +99,9 @@ describe('errorMessage: validation items', () => {
       ],
     });
 
-    expect(errorMessage(error)).toBe(
-      'price must not be less than 0; Password must be at least 8 characters; sku should not be empty',
-    );
+    expect(errorMessage(error)).toBe(`${en.errors.INVALID_DATA}; Password must be at least 8 characters`);
     await i18n.changeLanguage('uk');
-    expect(errorMessage(error)).toBe(
-      'price must not be less than 0; Пароль має бути щонайменше 8 символів; sku should not be empty',
-    );
+    expect(errorMessage(error)).toBe(`${uk.errors.INVALID_DATA}; Пароль має бути щонайменше 8 символів`);
   });
 
   it('AC-15: items with params are translated with their params', async () => {
@@ -114,7 +110,7 @@ describe('errorMessage: validation items', () => {
     });
 
     await i18n.changeLanguage('uk');
-    expect(errorMessage(error)).toBe('Чек №7 не знайдено');
+    expect(errorMessage(error)).toBe('Чек №7 не знайдено. Перевірте номер');
   });
 
   it('AC-17: an item with an unknown code shows its English message in both languages', async () => {
@@ -131,13 +127,12 @@ describe('errorMessage: validation items', () => {
 });
 
 describe('errorMessage: uncoded and unknown', () => {
-  it('AC-16: an array message without codes is shown in English, joined by "; ", in both languages', async () => {
+  it('a 400 without codes asks to check the fields, in both languages', async () => {
     const error = apiError('price must not be less than 0; sku should not be empty', 400);
-    Object.assign(error, { message: ['price must not be less than 0', 'sku should not be empty'] });
 
-    expect(errorMessage(error)).toBe('price must not be less than 0; sku should not be empty');
+    expect(errorMessage(error)).toBe(en.errors.INVALID_DATA);
     await i18n.changeLanguage('uk');
-    expect(errorMessage(error)).toBe('price must not be less than 0; sku should not be empty');
+    expect(errorMessage(error)).toBe(uk.errors.INVALID_DATA);
   });
 
   it('AC-17: an unknown code shows the API message in both languages', async () => {
@@ -147,19 +142,13 @@ describe('errorMessage: uncoded and unknown', () => {
     await i18n.changeLanguage('uk');
     expect(errorMessage(error)).toBe('Something new happened');
   });
-
-  it('AC-18: NO_CONNECTION is "No connection to the server" / "Немає зв\'язку з сервером"', async () => {
-    const error = apiError('Failed to fetch', 0, { code: 'NO_CONNECTION' });
-
-    expect(errorMessage(error)).toBe('No connection to the server');
-    await i18n.changeLanguage('uk');
-    expect(errorMessage(error)).toBe("Немає зв'язку з сервером");
-  });
 });
 
+const WEB_CODES = ['NO_CONNECTION', 'INVALID_DATA', 'UNEXPECTED'];
+
 describe('errors dictionary', () => {
-  it('has a non-empty English and Ukrainian text for every ApiErrorCode and NO_CONNECTION', () => {
-    const codes = [...errorCodes(), 'NO_CONNECTION'];
+  it('has a non-empty English and Ukrainian text for every ApiErrorCode and web-only code', () => {
+    const codes = [...errorCodes(), ...WEB_CODES];
 
     expect(codes.length).toBeGreaterThan(60);
     for (const code of codes) {
@@ -171,7 +160,7 @@ describe('errors dictionary', () => {
   });
 
   it('has no text for a code that is not in ApiErrorCode', () => {
-    const allowed = new Set([...errorCodes(), 'NO_CONNECTION']);
+    const allowed = new Set([...errorCodes(), ...WEB_CODES]);
 
     expect(Object.keys(errorsOf(en)).filter((code) => !allowed.has(code))).toEqual([]);
   });

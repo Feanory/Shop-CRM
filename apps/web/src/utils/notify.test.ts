@@ -61,7 +61,7 @@ describe('notify', () => {
     expect(notifications.show).toHaveBeenLastCalledWith({
       color: 'red',
       title: 'Error',
-      message: 'Sale #999 not found',
+      message: 'Sale #999 not found. Check the number',
     });
 
     await i18n.changeLanguage('uk');
@@ -69,7 +69,7 @@ describe('notify', () => {
     expect(notifications.show).toHaveBeenLastCalledWith({
       color: 'red',
       title: 'Помилка',
-      message: 'Чек №999 не знайдено',
+      message: 'Чек №999 не знайдено. Перевірте номер',
     });
   });
 
@@ -80,7 +80,7 @@ describe('notify', () => {
     expect(notifications.show).toHaveBeenLastCalledWith({
       color: 'red',
       title: 'Error',
-      message: 'No connection to the server',
+      message: 'No connection to the server. Check the internet and try again',
     });
 
     await i18n.changeLanguage('uk');
@@ -88,7 +88,7 @@ describe('notify', () => {
     expect(notifications.show).toHaveBeenLastCalledWith({
       color: 'red',
       title: 'Помилка',
-      message: "Немає зв'язку з сервером",
+      message: "Немає зв'язку з сервером. Перевірте інтернет і спробуйте ще раз",
     });
   });
 });
