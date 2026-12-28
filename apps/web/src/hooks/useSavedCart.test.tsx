@@ -208,6 +208,19 @@ describe('useSavedCart', () => {
     expect(stored()).toBeNull();
   });
 
+  it('sales-channels AC-9: a percent that arrives after unmount does not write the old receipt over a newer one', () => {
+    const first = renderHook(() => useSavedCart(USER));
+    act(() => first.result.current.setCart([line(5)]));
+    const { setSurchargePercent } = first.result.current;
+    first.unmount();
+    const second = renderHook(() => useSavedCart(USER));
+    act(() => second.result.current.setCart([line(9)]));
+
+    act(() => setSurchargePercent(12));
+
+    expect(ids(stored()?.cart ?? [])).toEqual([9]);
+  });
+
   it('AC-11: a successful payment empties cart, phone and discount and writes no draft', () => {
     const { result } = renderHook(() => useSavedCart(USER));
     act(() => result.current.setCart([line(5)]));

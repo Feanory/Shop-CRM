@@ -1,5 +1,5 @@
 import type { SalesChannel } from '@crm/shared';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CartDiscount, CartLine } from '../types/cart';
 import type { SavedCart, TillReceipt } from '../types/savedCart';
 import { clearUnitPrices } from '../utils/cart';
@@ -54,6 +54,14 @@ export const useSavedCart = (userId: number) => {
   // The Kyiv day written with the draft; null while there is none.
   const storedDay = useRef<string | null>(initial === null ? null : initial.day);
   const paying = useRef(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const show = (next: TillReceipt): void => {
     latest.current = next;
@@ -97,6 +105,10 @@ export const useSavedCart = (userId: number) => {
 
   /** Shows the prices with this percent, without touching the day stamp: the user did not change the receipt. */
   const setSurchargePercent = (surchargePercent: number): void => {
+    // A late answer to a closed till must not write its old receipt over a newer one.
+    if (!mounted.current) {
+      return;
+    }
     const next = { ...latest.current, surchargePercent };
     show(next);
     if (next.cart.length > 0) {
