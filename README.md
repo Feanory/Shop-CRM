@@ -113,17 +113,18 @@ GitHub sends the webhook once, so a merge while the server is off is never deplo
 ## Roadmap
 
 **Store**
-- [ ] Checkbox PRRO: cashier login, shifts, fiscal receipts and return receipts
-- [ ] Customer bonus program
+- [ ] Checkbox PRRO: cashier login, shifts, fiscal receipts and return receipts ([#51](https://github.com/Feanory/Shop-CRM/issues/51))
+- [ ] Customer bonus program ([#52](https://github.com/Feanory/Shop-CRM/issues/52))
 
 **Horoshop (online store)**
-- [ ] Export stock and prices to a file for the Horoshop import
-- [ ] Import website orders as `Sale` with `source = HOROSHOP`
+- [ ] Monthly Horoshop costs and the net result of the channel ([#49](https://github.com/Feanory/Shop-CRM/issues/49))
+- [ ] Export stock and prices to a file for the Horoshop import ([#53](https://github.com/Feanory/Shop-CRM/issues/53))
+- [ ] Import website orders from a Horoshop export file as `Sale` with `source = HOROSHOP` ([#54](https://github.com/Feanory/Shop-CRM/issues/54))
 
 **AI**
-- [ ] Owner's chat assistant in the admin (Agent SDK + the MCP server)
-- [ ] Product descriptions for Horoshop
-- [ ] Recommendations for customers from their purchase history
+- [ ] Owner's chat assistant in the admin (Agent SDK + the MCP server) ([#55](https://github.com/Feanory/Shop-CRM/issues/55))
+- [ ] Product descriptions for Horoshop ([#56](https://github.com/Feanory/Shop-CRM/issues/56))
+- [ ] Recommendations for customers from their purchase history ([#57](https://github.com/Feanory/Shop-CRM/issues/57))
 
 ## Architecture decisions
 
