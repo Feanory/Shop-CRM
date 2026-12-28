@@ -4,6 +4,8 @@ import type { Product } from '@crm/shared';
 export interface CartLine {
   product: Product;
   quantity: number;
+  /** Price of one unit typed by hand; the automatic price of the channel when missing. */
+  unitPrice?: number;
   /** Discount on this line only; none when missing. */
   discount?: CartDiscount;
 }

@@ -106,7 +106,14 @@ describe('ReportQuestionsService (PostgreSQL, fake Gemini fetch)', () => {
         userId: seller.id,
         items: {
           create: [
-            { productId: product.id, quantity: 2, price: '200.00', unitCost: SECRETS.unitCost, discount: '0.00' },
+            {
+              productId: product.id,
+              quantity: 2,
+              price: '200.00',
+              basePrice: '200.00',
+              unitCost: SECRETS.unitCost,
+              discount: '0.00',
+            },
           ],
         },
       },

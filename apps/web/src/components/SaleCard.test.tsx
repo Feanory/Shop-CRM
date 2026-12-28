@@ -11,6 +11,8 @@ const makeSaleDetail = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   id: 101,
   createdAt: '2026-12-15T07:05:00.000Z',
   source: 'POS',
+  channel: 'INSTAGRAM',
+  surcharge: '0.00',
   subtotal: '750.00',
   discount: '10.00',
   total: '740.00',
@@ -70,7 +72,7 @@ const findRow = (name: string): HTMLElement => {
 
 describe('SaleCard', () => {
   it('AC-3: shows sold / returned, price, discount and amount of every item', () => {
-    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     const cream = findRow('Крем');
     expect(within(cream).getByText(/2\s*\/\s*0/)).toBeInTheDocument();
@@ -83,7 +85,7 @@ describe('SaleCard', () => {
   });
 
   it('AC-3: lists returns with date, total, method, fiscal status and comment', () => {
-    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(screen.getByText('15/12/2026, 12:30')).toBeInTheDocument();
     expect(screen.getByText(/146\.67/, { selector: '[data-testid="sale-return"] *' })).toBeInTheDocument();
@@ -94,14 +96,21 @@ describe('SaleCard', () => {
   });
 
   it('AC-3: shows no returns block when there are none', () => {
-    render(<SaleCard sale={makeSaleDetail({ returns: [], returnStatus: 'NONE' })} onReturn={vi.fn()} />);
+    render(
+      <SaleCard
+        sale={makeSaleDetail({ returns: [], returnStatus: 'NONE' })}
+        onReturn={vi.fn()}
+        onChannelChange={vi.fn()}
+        savingChannel={false}
+      />,
+    );
 
     expect(screen.queryByTestId('sale-return')).not.toBeInTheDocument();
   });
 
   it('AC-1: calls onReturn from the "Return" button of a returnable POS sale', async () => {
     const onReturn = vi.fn();
-    render(<SaleCard sale={makeSaleDetail()} onReturn={onReturn} />);
+    render(<SaleCard sale={makeSaleDetail()} onReturn={onReturn} onChannelChange={vi.fn()} savingChannel={false} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Return' }));
 
@@ -110,7 +119,7 @@ describe('SaleCard', () => {
 
   it('AC-13: fully returned sale has a badge and no button', () => {
     const sale = makeSaleDetail({ returnStatus: 'FULL', returnable: false });
-    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+    render(<SaleCard sale={sale} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(screen.getByText('Fully returned')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Return' })).not.toBeInTheDocument();
@@ -118,20 +127,34 @@ describe('SaleCard', () => {
 
   it('AC-15: imported sale has no "Return" button', () => {
     const sale = makeSaleDetail({ source: 'IMPORT', returnable: false, returnStatus: 'NONE', returns: [] });
-    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+    render(<SaleCard sale={sale} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(screen.getByText('Import')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Return' })).not.toBeInTheDocument();
   });
 
   it('AC-17: shows "Seller: Олена" in the header', () => {
-    render(<SaleCard sale={makeSaleDetail({ sellerName: 'Олена' })} onReturn={vi.fn()} />);
+    render(
+      <SaleCard
+        sale={makeSaleDetail({ sellerName: 'Олена' })}
+        onReturn={vi.fn()}
+        onChannelChange={vi.fn()}
+        savingChannel={false}
+      />,
+    );
 
     expect(screen.getByText('Seller: Олена')).toBeInTheDocument();
   });
 
   it('AC-19: shows "Seller: —" when the sale has no seller', () => {
-    render(<SaleCard sale={makeSaleDetail({ sellerName: null })} onReturn={vi.fn()} />);
+    render(
+      <SaleCard
+        sale={makeSaleDetail({ sellerName: null })}
+        onReturn={vi.fn()}
+        onChannelChange={vi.fn()}
+        savingChannel={false}
+      />,
+    );
 
     expect(screen.getByText('Seller: —')).toBeInTheDocument();
   });
@@ -139,19 +162,21 @@ describe('SaleCard', () => {
   it('AC-18: shows "Processed by: Іван" in a return', () => {
     const base = makeSaleDetail();
     const sale = makeSaleDetail({ returns: [{ ...base.returns[0], userName: 'Іван' }] });
-    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+    render(<SaleCard sale={sale} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(within(screen.getByTestId('sale-return')).getByText('Processed by: Іван')).toBeInTheDocument();
   });
 
   it('AC-19: shows "Processed by: —" when the return has no author', () => {
-    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} />);
+    render(<SaleCard sale={makeSaleDetail()} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(within(screen.getByTestId('sale-return')).getByText('Processed by: —')).toBeInTheDocument();
   });
 
   it('shows the title, the date and the English texts of the header', () => {
-    render(<SaleCard sale={makeSaleDetail({ id: 12 })} onReturn={vi.fn()} />);
+    render(
+      <SaleCard sale={makeSaleDetail({ id: 12 })} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />,
+    );
 
     expect(screen.getByRole('heading', { name: 'Sale #12' })).toBeInTheDocument();
     expect(screen.getByText('15/12/2026, 09:05')).toBeInTheDocument();
@@ -166,7 +191,9 @@ describe('SaleCard', () => {
       sellerName: 'Олена',
       returns: [{ ...base.returns[0], userName: 'Іван' }],
     });
-    render(<SaleCard sale={sale} onReturn={vi.fn()} />, { language: 'uk' });
+    render(<SaleCard sale={sale} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />, {
+      language: 'uk',
+    });
 
     expect(screen.getByRole('heading', { name: 'Чек № 12' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Повернення' })).toBeInTheDocument();
@@ -190,7 +217,7 @@ describe('SaleCard', () => {
       sellerName: '{{x}} $t(a)',
       returns: [{ ...base.returns[0], userName: '$t(a) {{x}}' }],
     });
-    render(<SaleCard sale={sale} onReturn={vi.fn()} />);
+    render(<SaleCard sale={sale} onReturn={vi.fn()} onChannelChange={vi.fn()} savingChannel={false} />);
 
     expect(screen.getByText('Seller: {{x}} $t(a)')).toBeInTheDocument();
     expect(screen.getByText('Processed by: $t(a) {{x}}')).toBeInTheDocument();

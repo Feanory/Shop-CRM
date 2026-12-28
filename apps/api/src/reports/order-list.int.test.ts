@@ -48,7 +48,9 @@ describe('OrderListService (PostgreSQL)', () => {
         total: '0.00',
         paymentMethod: 'CASH',
         createdAt,
-        items: { create: [{ productId, quantity, price: '200.00', unitCost: '120.00', discount: '0.00' }] },
+        items: {
+          create: [{ productId, quantity, price: '200.00', basePrice: '200.00', unitCost: '120.00', discount: '0.00' }],
+        },
       },
       include: { items: true },
     });

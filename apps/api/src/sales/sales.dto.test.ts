@@ -9,6 +9,19 @@ function invalidFields(body: object): string[] {
 }
 
 describe('CreateSaleDto', () => {
+  it.each([
+    ['Horoshop with the percent', { channel: 'HOROSHOP', surchargePercent: 12.5 }, {}, []],
+    ['Horoshop without the percent', { channel: 'HOROSHOP' }, {}, ['surchargePercent']],
+    ['an unknown channel', { channel: 'TIKTOK' }, {}, ['channel']],
+    ['the highest unit price', {}, { unitPrice: 999999.99 }, []],
+    ['a unit price above the limit', {}, { unitPrice: 1000000 }, ['items']],
+    ['a negative unit price', {}, { unitPrice: -1 }, ['items']],
+    ['a unit price with 3 decimals', {}, { unitPrice: 10.555 }, ['items']],
+  ])('sales-channels AC-3, AC-10: %s', (_name, sale, item, invalid) => {
+    const body = { ...sale, items: [{ productId: 1, quantity: 1, ...item }], paymentMethod: 'CASH' };
+    expect(invalidFields(body)).toEqual(invalid);
+  });
+
   it('accepts a valid sale', () => {
     const body = { items: [{ productId: 1, quantity: 2 }], paymentMethod: 'CASH', discount: 10 };
     expect(invalidFields(body)).toEqual([]);

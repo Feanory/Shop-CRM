@@ -1,6 +1,7 @@
 import type { MovementType, OrderList } from '@crm/shared';
 import type { Period } from '../utils/period';
 import type {
+  ChannelSales,
   DailySales,
   DeadStockRow,
   DiscountedLine,
@@ -33,6 +34,9 @@ export const getSalesByGroup = (period: Period, groupBy: ReportGroup): Promise<G
   params.set('groupBy', groupBy);
   return request(`/reports/sales-by-group?${params}`);
 };
+
+export const getSalesByChannel = (period: Period): Promise<ChannelSales[]> =>
+  request(`/reports/sales-by-channel?${periodParams(period)}`);
 
 /** Sale lines sold with a discount in the period, newest first (up to 500). */
 export const getDiscountedLines = (period: Period): Promise<DiscountedLine[]> =>

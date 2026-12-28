@@ -86,6 +86,7 @@ describe('AiToolsService (PostgreSQL)', () => {
               productId,
               quantity,
               price: (Number(total) / quantity).toFixed(2),
+              basePrice: (Number(total) / quantity).toFixed(2),
               unitCost: extra.unitCost ?? '120.00',
               discount: '0.00',
             },

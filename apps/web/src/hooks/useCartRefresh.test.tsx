@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getChannelSurcharge } from '../api/channelSurcharge';
 import { getProduct } from '../api/products';
 import { ApiError } from '../api/request';
 import { makeProduct } from '../test/fixtures';
@@ -12,6 +13,7 @@ import { kyivDay } from '../utils/date';
 import { useCartRefresh } from './useCartRefresh';
 import { useSavedCart } from './useSavedCart';
 
+vi.mock('../api/channelSurcharge', () => ({ getChannelSurcharge: vi.fn() }));
 vi.mock('../api/products', () => ({ getProduct: vi.fn() }));
 vi.mock('../utils/notify', () => ({ notifyWarning: vi.fn(), notifyError: vi.fn(), notifySuccess: vi.fn() }));
 
@@ -35,7 +37,7 @@ const seed = (cart: CartLine[]): void => {
 const mountBoth = () =>
   renderHook(() => {
     const saved = useSavedCart(USER);
-    const refresh = useCartRefresh({ restored: saved.restored, cart: saved.cart, applyRefresh: saved.applyRefresh });
+    const refresh = useCartRefresh(saved);
     return { saved, refresh };
   });
 
@@ -43,6 +45,7 @@ const warnings = (): string[] => vi.mocked(notifyWarning).mock.calls.map(([messa
 
 beforeEach(() => {
   window.localStorage.clear();
+  vi.mocked(getChannelSurcharge).mockReset().mockResolvedValue({ percent: '10.00' });
   vi.mocked(getProduct).mockReset();
   vi.mocked(notifyWarning).mockReset();
 });
@@ -102,6 +105,28 @@ describe('useCartRefresh', () => {
     expect(message).toContain('P6');
     expect(message).toContain(formatMoney('45.50', 'en'));
     expect(message).not.toContain('P7');
+  });
+
+  it('sales-channels AC-8: a Horoshop line is listed with Horoshop prices, a line with a typed price is not', async () => {
+    writeDraft(USER, {
+      version: 1,
+      day: kyivDay(),
+      cart: [line(5, '500.00'), { ...line(6, '500.00'), unitPrice: 520 }],
+      phone: '',
+      discount: { mode: 'percent', value: 0 },
+      channel: 'HOROSHOP',
+      surchargePercent: 10,
+    });
+    vi.mocked(getChannelSurcharge).mockResolvedValue({ percent: '12.00' });
+    vi.mocked(getProduct).mockImplementation((id) =>
+      Promise.resolve(makeProduct({ id, name: `P${id}`, retailPrice: '500.00' })),
+    );
+
+    const { result } = mountBoth();
+    await waitFor(() => expect(result.current.refresh.refreshing).toBe(false));
+
+    expect(result.current.saved.surchargePercent).toBe(12);
+    expect(warnings()).toEqual([`Prices changed: P5: ${formatMoney(550, 'en')} → ${formatMoney(560, 'en')}`]);
   });
 
   it('AC-8: an archived product and a 404 product are removed, one notice names both, the other line stays', async () => {
@@ -301,11 +326,7 @@ describe('useCartRefresh', () => {
     const { result } = renderHook(
       () => {
         const saved = useSavedCart(USER);
-        const refresh = useCartRefresh({
-          restored: saved.restored,
-          cart: saved.cart,
-          applyRefresh: saved.applyRefresh,
-        });
+        const refresh = useCartRefresh(saved);
         return { saved, refresh };
       },
       { wrapper: StrictMode },

@@ -6,16 +6,26 @@ import { useFormat } from '../hooks/useFormat';
 import { useIsCompact } from '../hooks/useIsCompact';
 import type { CartDiscount, CartLine } from '../types/cart';
 import { isShort, lineDiscount, lineSubtotal, lineTotal } from '../utils/cart';
+import { LinePriceButton } from './LinePriceButton';
 import { LineDiscountButton } from './LineDiscountButton';
 
 interface CartTableProps {
   cart: CartLine[];
+  /** Surcharge of the receipt's channel, in percent; 0 for Instagram. */
+  surchargePercent: number;
   onChangeQuantity: (productId: number, delta: number) => void;
+  onChangePrice: (productId: number, unitPrice: number | undefined) => void;
   onChangeDiscount: (productId: number, discount: CartDiscount) => void;
 }
 
 /** Lines of the current receipt: a table, or one block per product with large buttons on small screens. */
-export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTableProps) => {
+export const CartTable = ({
+  cart,
+  surchargePercent,
+  onChangeQuantity,
+  onChangePrice,
+  onChangeDiscount,
+}: CartTableProps) => {
   const { t } = useTranslation();
   const { formatMoney } = useFormat();
   const isCompact = useIsCompact();
@@ -59,16 +69,32 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
     </Group>
   );
 
+  const price = (line: CartLine) => (
+    <LinePriceButton
+      line={line}
+      surchargePercent={surchargePercent}
+      onChange={(unitPrice) => onChangePrice(line.product.id, unitPrice)}
+    />
+  );
+
+  const discount = (line: CartLine) => (
+    <LineDiscountButton
+      line={line}
+      surchargePercent={surchargePercent}
+      onChange={(lineDiscount) => onChangeDiscount(line.product.id, lineDiscount)}
+    />
+  );
+
   const amount = (line: CartLine) =>
-    lineDiscount(line) > 0 ? (
+    lineDiscount(line, surchargePercent) > 0 ? (
       <Stack gap={0} align="flex-end">
         <Text size="xs" c="dimmed" td="line-through">
-          {formatMoney(lineSubtotal(line))}
+          {formatMoney(lineSubtotal(line, surchargePercent))}
         </Text>
-        <Text>{formatMoney(lineTotal(line))}</Text>
+        <Text>{formatMoney(lineTotal(line, surchargePercent))}</Text>
       </Stack>
     ) : (
-      formatMoney(lineTotal(line))
+      formatMoney(lineTotal(line, surchargePercent))
     );
 
   if (isCompact) {
@@ -83,9 +109,7 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
                   <Text fw={500} lh={1.35} style={{ overflowWrap: 'anywhere' }}>
                     {line.product.name}
                   </Text>
-                  <Text size="sm" c="dimmed">
-                    {formatMoney(line.product.retailPrice)}
-                  </Text>
+                  {price(line)}
                   {shortBadge(line)}
                 </Box>
                 <Text component="div" fw={600} lh={1.35} ta="right" style={{ whiteSpace: 'nowrap' }}>
@@ -94,7 +118,7 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
               </Group>
               <Group justify="space-between" wrap="nowrap">
                 {stepper(line)}
-                <LineDiscountButton line={line} onChange={(discount) => onChangeDiscount(line.product.id, discount)} />
+                {discount(line)}
               </Group>
             </Stack>
           </Fragment>
@@ -121,11 +145,9 @@ export const CartTable = ({ cart, onChangeQuantity, onChangeDiscount }: CartTabl
               <Text>{line.product.name}</Text>
               {shortBadge(line)}
             </Table.Td>
-            <Table.Td>{formatMoney(line.product.retailPrice)}</Table.Td>
+            <Table.Td>{price(line)}</Table.Td>
             <Table.Td>{stepper(line)}</Table.Td>
-            <Table.Td>
-              <LineDiscountButton line={line} onChange={(discount) => onChangeDiscount(line.product.id, discount)} />
-            </Table.Td>
+            <Table.Td>{discount(line)}</Table.Td>
             <Table.Td ta="right">{amount(line)}</Table.Td>
           </Table.Tr>
         ))}

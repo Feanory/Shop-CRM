@@ -2,7 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Page, Product } from '@crm/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getChannelSurcharge, setChannelSurcharge } from '../api/channelSurcharge';
 import { getProduct, getProductByBarcode, getProducts } from '../api/products';
+import { ApiError } from '../api/request';
 import { createSale } from '../api/sales';
 import { i18n } from '../i18n';
 import { makeProduct, makeSale } from '../test/fixtures';
@@ -13,6 +15,7 @@ import { notifyError, notifySuccess, notifyWarning } from '../utils/notify';
 import { toDraft, writeDraft } from '../utils/savedCart';
 import { PosPage } from './PosPage';
 
+vi.mock('../api/channelSurcharge', () => ({ getChannelSurcharge: vi.fn(), setChannelSurcharge: vi.fn() }));
 vi.mock('../api/products', () => ({ getProduct: vi.fn(), getProductByBarcode: vi.fn(), getProducts: vi.fn() }));
 vi.mock('../api/sales', () => ({ createSale: vi.fn() }));
 vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn() }));
@@ -38,6 +41,8 @@ const search = (text: string) => userEvent.type(searchBox(), text);
 const scan = (barcode: string) => userEvent.type(screen.getByPlaceholderText(/barcode|штрихкод/i), `${barcode}{Enter}`);
 
 beforeEach(() => {
+  vi.mocked(getChannelSurcharge).mockReset().mockResolvedValue({ percent: '10.00' });
+  vi.mocked(setChannelSurcharge).mockReset();
   vi.mocked(getProductByBarcode).mockReset().mockResolvedValue(soap);
   vi.mocked(getProducts)
     .mockReset()
@@ -90,7 +95,8 @@ describe('PosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Card/ }));
 
     expect(createSale).toHaveBeenCalledWith({
-      items: [{ productId: 1, quantity: 1 }],
+      items: [{ productId: 1, quantity: 1, basePrice: 50 }],
+      channel: 'INSTAGRAM',
       paymentMethod: 'CARD',
       customerPhone: '0501234567',
     });
@@ -109,7 +115,8 @@ describe('PosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Cash/ }));
 
     expect(createSale).toHaveBeenCalledWith({
-      items: [{ productId: 1, quantity: 2 }],
+      items: [{ productId: 1, quantity: 2, basePrice: 50 }],
+      channel: 'INSTAGRAM',
       paymentMethod: 'CASH',
       customerPhone: undefined,
       discountPercent: 10,
@@ -140,7 +147,7 @@ describe('PosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Cash/ }));
 
     expect(createSale).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ productId: 1, quantity: 2, discountPercent: 20 }] }),
+      expect.objectContaining({ items: [{ productId: 1, quantity: 2, basePrice: 50, discountPercent: 20 }] }),
     );
   });
 
@@ -418,7 +425,7 @@ describe('PosPage name search', () => {
     await userEvent.click(screen.getByRole('button', { name: /Cash/ }));
 
     expect(createSale).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ productId: 9, quantity: 1 }], paymentMethod: 'CASH' }),
+      expect.objectContaining({ items: [{ productId: 9, quantity: 1, basePrice: 120 }], paymentMethod: 'CASH' }),
     );
   });
 });
@@ -428,7 +435,7 @@ describe('PosPage saved receipt', () => {
   const storedDraft = () => localStorage.getItem('crm.cart.1');
 
   const seed = (cart: CartLine[], phone = '', discount: CartDiscount = NO_DISCOUNT) => {
-    writeDraft(1, toDraft(cart, phone, discount, kyivDay()));
+    writeDraft(1, toDraft({ cart, phone, discount, channel: 'INSTAGRAM', surchargePercent: null }, kyivDay()));
   };
 
   const cashButton = () => screen.getByRole('button', { name: /Cash/ });
@@ -633,5 +640,143 @@ describe('PosPage saved receipt', () => {
     expect(notifySuccess).toHaveBeenCalled();
     expect(notifyError).not.toHaveBeenCalled();
     expect(screen.queryByText('Мило')).not.toBeInTheDocument();
+  });
+});
+
+describe('PosPage sales channels', () => {
+  const cream = makeProduct({ id: 3, name: 'Крем', barcode: '333', retailPrice: '500.00' });
+
+  const total = () => screen.getByText(/Total:/);
+  const horoshop = () => screen.getByRole('radio', { name: 'Horoshop' });
+  const instagram = () => screen.getByRole('radio', { name: 'Instagram' });
+  const cash = () => screen.getByRole('button', { name: /Cash/ });
+  const priceButton = () => screen.getByRole('button', { name: 'Price of Крем' });
+
+  const typePrice = async (text: string) => {
+    await userEvent.click(priceButton());
+    await userEvent.type(screen.getByRole('textbox', { name: 'Price per item, UAH' }), text);
+    await userEvent.keyboard('{Escape}');
+  };
+
+  const openWithCream = async () => {
+    vi.mocked(getProductByBarcode).mockResolvedValue(cream);
+    vi.mocked(getProduct).mockResolvedValue(cream);
+    const view = render(<PosPage userId={1} />);
+    await waitFor(() => expect(horoshop()).toBeEnabled());
+    await scan('333');
+    return view;
+  };
+
+  it('AC-2, AC-7: Horoshop adds the surcharge, the sale carries it, and the next receipt is Instagram again', async () => {
+    await openWithCream();
+    expect(total()).toHaveTextContent(/500\.00 UAH/);
+
+    await userEvent.click(horoshop());
+    expect(total()).toHaveTextContent(/550\.00 UAH/);
+    expect(screen.getByText('base 500.00 UAH')).toBeInTheDocument();
+    await userEvent.click(cash());
+
+    expect(createSale).toHaveBeenCalledWith({
+      items: [{ productId: 3, quantity: 1, basePrice: 500 }],
+      channel: 'HOROSHOP',
+      surchargePercent: 10,
+      paymentMethod: 'CASH',
+      customerPhone: undefined,
+    });
+    expect(instagram()).toBeChecked();
+  });
+
+  it('AC-3, AC-4: a typed price is sold as typed, and switching the channel drops it', async () => {
+    await openWithCream();
+
+    await typePrice('0.50');
+    expect(total()).toHaveTextContent(/Total: 0\.50 UAH/);
+    await userEvent.click(cash());
+    expect(createSale).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ productId: 3, quantity: 1, basePrice: 500, unitPrice: 0.5 }] }),
+    );
+
+    await scan('333');
+    await typePrice('520');
+    await userEvent.click(horoshop());
+    expect(total()).toHaveTextContent(/550\.00 UAH/);
+  });
+
+  it('AC-8: the channel and the typed price come back when the till is opened again', async () => {
+    const first = await openWithCream();
+    await userEvent.click(horoshop());
+    await typePrice('520');
+
+    first.unmount();
+    render(<PosPage userId={1} />);
+
+    await waitFor(() => expect(cash()).toBeEnabled());
+    expect(horoshop()).toBeChecked();
+    expect(total()).toHaveTextContent(/520\.00 UAH/);
+    expect(notifyWarning).not.toHaveBeenCalled();
+  });
+
+  it('AC-9: a new percent is saved and changes the open receipt', async () => {
+    vi.mocked(setChannelSurcharge).mockResolvedValue({ percent: '12.50' });
+    await openWithCream();
+    await userEvent.click(horoshop());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Surcharge 10%' }));
+    const field = screen.getByRole('textbox', { name: 'Horoshop surcharge, %' });
+    await userEvent.clear(field);
+    await userEvent.type(field, '12.5{Enter}');
+
+    expect(setChannelSurcharge).toHaveBeenCalledWith({ percent: 12.5 });
+    expect(await screen.findByRole('button', { name: 'Surcharge 12.5%' })).toBeInTheDocument();
+    expect(total()).toHaveTextContent(/565\.00 UAH/);
+  });
+
+  it('AC-10: when the API refuses outdated prices, the till shows the current ones and the next payment sends them', async () => {
+    const refusal = new ApiError('Prices have changed', 409);
+    refusal.code = 'PRICES_CHANGED';
+    await openWithCream();
+    await userEvent.click(horoshop());
+    vi.mocked(createSale).mockRejectedValueOnce(refusal);
+    vi.mocked(getChannelSurcharge).mockResolvedValue({ percent: '12.00' });
+    vi.mocked(getProduct).mockResolvedValue({ ...cream, retailPrice: '600.00' });
+
+    await userEvent.click(cash());
+
+    // 600.00 + 12% = 672.00, rounded to 670.00
+    await waitFor(() => expect(total()).toHaveTextContent(/670\.00 UAH/));
+    expect(notifyError).toHaveBeenCalledWith(refusal);
+    await waitFor(() => expect(cash()).toBeEnabled());
+    await userEvent.click(cash());
+    expect(createSale).toHaveBeenLastCalledWith(
+      expect.objectContaining({ items: [{ productId: 3, quantity: 1, basePrice: 600 }], surchargePercent: 12 }),
+    );
+  });
+
+  it('AC-11: without the percent Horoshop is blocked with a reason, Instagram sells, and a retry unblocks it', async () => {
+    vi.mocked(getChannelSurcharge).mockRejectedValueOnce(new ApiError('boom', 500));
+    vi.mocked(getProduct).mockResolvedValue(cream);
+    writeDraft(
+      1,
+      toDraft(
+        {
+          cart: [{ product: cream, quantity: 1 }],
+          phone: '',
+          discount: { mode: 'percent', value: 0 },
+          channel: 'HOROSHOP',
+          surchargePercent: 10,
+        },
+        kyivDay(),
+      ),
+    );
+    render(<PosPage userId={1} />);
+
+    expect(await screen.findByText(/Horoshop is unavailable/)).toBeInTheDocument();
+    expect(cash()).toBeDisabled();
+    await userEvent.click(instagram());
+    expect(horoshop()).toBeDisabled();
+    expect(cash()).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(horoshop()).toBeEnabled());
   });
 });

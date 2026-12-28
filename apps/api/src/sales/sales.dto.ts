@@ -1,3 +1,4 @@
+import type { SalesChannel } from '@crm/shared';
 import { Type } from 'class-transformer';
 import {
   Allow,
@@ -11,12 +12,20 @@ import {
   IsString,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+
+export const SALES_CHANNELS: SalesChannel[] = ['INSTAGRAM', 'HOROSHOP'];
+const MAX_UNIT_PRICE = 999999.99;
 
 export class SaleItemDto {
   @IsInt() productId: number;
   @IsInt() @IsPositive() quantity: number;
+  /** The base price the till showed. */
+  @IsOptional() @IsNumber() @Min(0) basePrice?: number;
+  /** Price of one unit typed by hand. */
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(MAX_UNIT_PRICE) unitPrice?: number;
   /** Line discount in hryvnias. */
   @IsOptional() @IsNumber() @Min(0) discount?: number;
   /** Line discount in percent of price × quantity. */
@@ -30,12 +39,24 @@ export class CreateSaleDto {
   @Type(() => SaleItemDto)
   items: SaleItemDto[];
 
+  @IsOptional() @IsIn(SALES_CHANNELS) channel?: SalesChannel;
+  /** The surcharge percent the till showed. */
+  @ValidateIf((dto: CreateSaleDto) => dto.channel === 'HOROSHOP')
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  surchargePercent?: number;
+
   @IsIn(['CASH', 'CARD']) paymentMethod: 'CASH' | 'CARD';
   @IsOptional() @IsString() customerPhone?: string;
   /** Receipt discount in hryvnias. */
   @IsOptional() @IsNumber() @Min(0) discount?: number;
   /** Receipt discount in percent of the subtotal; the API rounds the amount to kopecks. */
   @IsOptional() @IsNumber() @Min(0) @Max(100) discountPercent?: number;
+}
+
+export class UpdateSaleChannelDto {
+  @IsIn(SALES_CHANNELS) channel: SalesChannel;
 }
 
 /**

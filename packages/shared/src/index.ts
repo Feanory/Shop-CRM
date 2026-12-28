@@ -100,9 +100,32 @@ export interface StockMovement {
   createdAt: string;
 }
 
+/** Where the store sold the goods. The Instagram price is the product's base (retail) price. */
+export type SalesChannel = 'INSTAGRAM' | 'HOROSHOP';
+
+/** GET and PUT /api/channel-surcharge: how much Horoshop prices are above the base price. */
+export interface ChannelSurcharge {
+  percent: string;
+}
+
+/** Body of PUT /api/channel-surcharge. */
+export interface UpdateChannelSurchargeRequest {
+  /** 0-100, at most 2 decimals. */
+  percent: number;
+}
+
+/** Body of PATCH /api/sales/:id/channel. */
+export interface UpdateSaleChannelRequest {
+  channel: SalesChannel;
+}
+
 export interface CreateSaleItem {
   productId: number;
   quantity: number;
+  /** The base price the till showed. The API refuses the sale when it is not the current one. */
+  basePrice?: number;
+  /** Price of one unit typed by hand; without it the API counts the price of the channel. */
+  unitPrice?: number;
   /** Line discount in hryvnias. Send this or `discountPercent`, not both. */
   discount?: number;
   /** Line discount in percent of price × quantity. */
@@ -111,6 +134,10 @@ export interface CreateSaleItem {
 
 export interface CreateSaleRequest {
   items: CreateSaleItem[];
+  /** INSTAGRAM when missing. */
+  channel?: SalesChannel;
+  /** Required for HOROSHOP: the percent the till showed. The API refuses the sale when it is not the current one. */
+  surchargePercent?: number;
   paymentMethod: PaymentMethod;
   customerPhone?: string;
   /** Receipt discount in hryvnias. Send this or `discountPercent`, not both. */
@@ -136,6 +163,8 @@ export interface SaleListItem {
   id: number;
   createdAt: string;
   source: SaleSource;
+  /** null = not specified. */
+  channel: SalesChannel | null;
   total: string;
   paymentMethod: PaymentMethod;
   returnStatus: ReturnStatus;
@@ -178,6 +207,10 @@ export interface SaleDetail {
   id: number;
   createdAt: string;
   source: SaleSource;
+  /** null = not specified. */
+  channel: SalesChannel | null;
+  /** What the customer paid above the base prices, as sold (returns do not change it). */
+  surcharge: string;
   subtotal: string;
   discount: string;
   total: string;

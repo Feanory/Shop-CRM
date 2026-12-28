@@ -6,6 +6,7 @@ import { ReceiptsService } from '../receipts/receipts.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { FiscalService } from '../sales/fiscal.service.js';
 import { SaleReturnsService } from '../sales/sale-returns.service.js';
+import { ChannelSurchargeService } from '../sales/channel-surcharge.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { StocktakesService } from '../stocktakes/stocktakes.service.js';
 import { expectCoded } from '../test/expect-coded.js';
@@ -42,7 +43,7 @@ describe('Negative stock (PostgreSQL)', () => {
     prisma = createTestPrisma();
     await prisma.$connect();
     const fiscal = new FiscalService({ get: () => undefined } as unknown as ConfigService);
-    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
+    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()), new ChannelSurchargeService(prisma));
     returns = new SaleReturnsService(prisma, fiscal, asReporter(createFakeReporter()));
     receipts = new ReceiptsService(prisma);
     products = new ProductsService(prisma, receipts);

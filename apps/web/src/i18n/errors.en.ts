@@ -27,6 +27,8 @@ export const errorsEn = {
   BARCODE_TAKEN: 'Barcode {{barcode}} is already used by "{{name}}". Check the barcode',
   DISCOUNT_EXCEEDS_LINE: 'The discount on "{{name}}" is more than its price. Lower the discount',
   DISCOUNT_EXCEEDS_SUBTOTAL: 'The receipt discount is more than its total. Lower the discount',
+  PRICES_CHANGED: 'Prices have changed. Check the receipt and pay again',
+  CHANNEL_ONLY_TILL_SALES: 'The channel can be changed only for sales made at the till',
   DISCOUNT_AMOUNT_AND_PERCENT: 'Enter the discount either as an amount or as a percent, not both',
   DATE_INVALID: 'The date is not valid. Choose it again',
   RETURN_ONLY_TILL_SALES: 'Only products from till sales can be returned here',

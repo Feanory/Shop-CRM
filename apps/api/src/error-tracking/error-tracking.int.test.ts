@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { FiscalService } from '../sales/fiscal.service.js';
+import { ChannelSurchargeService } from '../sales/channel-surcharge.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
 import { createTestPrisma, truncateAllTables } from '../test/test-database.js';
@@ -26,7 +27,12 @@ describe('error tracking with PostgreSQL', () => {
     await truncateAllTables(prisma);
     reporter = createFakeReporter();
     fiscalize = vi.fn();
-    service = new SalesService(prisma, { fiscalize } as unknown as FiscalService, asReporter(reporter));
+    service = new SalesService(
+      prisma,
+      { fiscalize } as unknown as FiscalService,
+      asReporter(reporter),
+      new ChannelSurchargeService(prisma),
+    );
   });
 
   it('AC-3: a failed fiscalization after a real sale gives one warning with the receipt number, and the sale is saved as FAILED', async () => {

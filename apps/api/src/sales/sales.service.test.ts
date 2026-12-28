@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { ChannelSurchargeService } from './channel-surcharge.service.js';
 import type { FiscalService } from './fiscal.service.js';
 import { SalesService } from './sales.service.js';
 import { asReporter, createFakeReporter, type FakeReporter } from '../test/fake-reporter.js';
@@ -50,6 +51,7 @@ describe('SalesService', () => {
       prisma as unknown as PrismaService,
       fiscal as unknown as FiscalService,
       asReporter(reporter),
+      { percentFor: vi.fn().mockResolvedValue(new Prisma.Decimal(0)) } as unknown as ChannelSurchargeService,
     );
   });
 
@@ -69,6 +71,7 @@ describe('SalesService', () => {
           productId: 1,
           quantity: 2,
           price: soap.retailPrice,
+          basePrice: soap.retailPrice,
           discount: new Prisma.Decimal(0),
           unitCost: soap.purchasePrice,
         },
@@ -344,6 +347,7 @@ describe('SalesService', () => {
           quantity: 3,
           returnedQuantity: 1,
           price: new Prisma.Decimal('150.00'),
+          basePrice: new Prisma.Decimal('150.00'),
           discount: new Prisma.Decimal('10.00'),
           product: { name: 'Шампунь', sku: 'SH-01' },
         },

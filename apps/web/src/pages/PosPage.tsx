@@ -1,12 +1,15 @@
-import type { PaymentMethod, Product } from '@crm/shared';
+import type { PaymentMethod, Product, SalesChannel } from '@crm/shared';
 import { Grid, Paper, Stack, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { setChannelSurcharge } from '../api/channelSurcharge';
 import { getProductByBarcode, getProducts } from '../api/products';
+import { ApiError } from '../api/request';
 import { createSale } from '../api/sales';
 import { BarcodeForm } from '../components/BarcodeForm';
 import { CartTable } from '../components/CartTable';
+import { ChannelBar } from '../components/ChannelBar';
 import { CheckoutBar } from '../components/CheckoutBar';
 import { ProductPicker } from '../components/ProductPicker';
 import { useCartRefresh } from '../hooks/useCartRefresh';
@@ -22,8 +25,10 @@ import {
   hasInvalidLineDiscount,
   hasReceiptContent,
   setLineDiscount,
+  setLineUnitPrice,
   toSaleItems,
 } from '../utils/cart';
+import { surchargeOf } from '../utils/channelPrice';
 import { toSaleDiscount } from '../utils/discount';
 import { confirmAction } from '../utils/confirm';
 import { fiscalStatusLabel } from '../utils/fiscalStatus';
@@ -36,25 +41,43 @@ interface PosPageProps {
 const SEARCH_DELAY_MS = 300;
 const SEARCH_RESULTS = 8;
 
-/** Checkout: scan products into the cart, optionally give a discount, then pay by cash or card. */
+/** The API compares this percent with the current one; an Instagram sale has none. */
+const horoshopPercent = (channel: SalesChannel, percent: number | null): { surchargePercent?: number } =>
+  channel === 'HOROSHOP' && percent !== null ? { surchargePercent: percent } : {};
+
+/** Checkout: pick the channel, scan products into the cart, optionally correct a price or give a discount, then pay by cash or card. */
 export const PosPage = ({ userId }: PosPageProps) => {
   const { t } = useTranslation();
-  const { formatMoney } = useFormat();
+  const { formatDiscount, formatMoney } = useFormat();
   const { language } = useLanguage();
   const {
     cart,
     phone,
     discount,
+    channel,
+    surchargePercent,
     restored,
     setCart,
     setPhone,
     setDiscount,
+    setChannel,
+    setSurchargePercent,
     clear,
     startPayment,
     finishPayment,
     applyRefresh,
   } = useSavedCart(userId);
-  const { refreshing } = useCartRefresh({ restored, cart, applyRefresh });
+  const { refreshing, surchargeStatus, refresh } = useCartRefresh({
+    restored,
+    cart,
+    channel,
+    surchargePercent,
+    applyRefresh,
+    setSurchargePercent,
+  });
+  const surcharge = surchargeOf(channel, surchargePercent);
+  /** A Horoshop receipt needs the current percent; Instagram sells without it. */
+  const pricesUnknown = channel === 'HOROSHOP' && surchargeStatus !== 'ready';
   const [paying, setPaying] = useState(false);
   const [search, setSearch] = useState('');
   const barcodeInput = useRef<HTMLInputElement>(null);
@@ -102,6 +125,22 @@ export const PosPage = ({ userId }: PosPageProps) => {
     setCart((current) => setLineDiscount(current, productId, lineDiscount));
   };
 
+  const handleChangePrice = (productId: number, unitPrice: number | undefined) => {
+    setCart((current) => setLineUnitPrice(current, productId, unitPrice));
+  };
+
+  const handleSaveSurcharge = async (percent: number): Promise<boolean> => {
+    try {
+      const saved = Number((await setChannelSurcharge({ percent })).percent);
+      setSurchargePercent(saved);
+      notifySuccess(t('pos.channel.saved', { percent: formatDiscount({ mode: 'percent', value: saved }) }));
+      return true;
+    } catch (error) {
+      notifyError(error);
+      return false;
+    }
+  };
+
   const handleClear = async () => {
     const confirmed = await confirmAction({
       title: t('pos.clear.confirmTitle'),
@@ -120,6 +159,8 @@ export const PosPage = ({ userId }: PosPageProps) => {
     try {
       const sale = await createSale({
         items: toSaleItems(cart),
+        channel,
+        ...horoshopPercent(channel, surchargePercent),
         paymentMethod,
         customerPhone: phone || undefined,
         ...toSaleDiscount(discount),
@@ -135,6 +176,9 @@ export const PosPage = ({ userId }: PosPageProps) => {
     } catch (error) {
       finishPayment(ticket, false);
       notifyError(error);
+      if (error instanceof ApiError && error.code === 'PRICES_CHANGED') {
+        await refresh();
+      }
     } finally {
       setPaying(false);
       barcodeInput.current?.focus();
@@ -147,6 +191,15 @@ export const PosPage = ({ userId }: PosPageProps) => {
       <Grid gap="lg" align="flex-start">
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack>
+            <ChannelBar
+              channel={channel}
+              onChannelChange={setChannel}
+              surchargeStatus={surchargeStatus}
+              surchargePercent={surchargePercent}
+              onSaveSurcharge={handleSaveSurcharge}
+              onRetry={refresh}
+              disabled={paying}
+            />
             <BarcodeForm ref={barcodeInput} onScan={handleScan} />
             <ProductPicker
               search={search}
@@ -159,7 +212,13 @@ export const PosPage = ({ userId }: PosPageProps) => {
               showBrand
             />
             <Paper withBorder p="md">
-              <CartTable cart={cart} onChangeQuantity={handleChangeQuantity} onChangeDiscount={handleChangeDiscount} />
+              <CartTable
+                cart={cart}
+                surchargePercent={surcharge}
+                onChangeQuantity={handleChangeQuantity}
+                onChangePrice={handleChangePrice}
+                onChangeDiscount={handleChangeDiscount}
+              />
             </Paper>
           </Stack>
         </Grid.Col>
@@ -168,10 +227,10 @@ export const PosPage = ({ userId }: PosPageProps) => {
             <CheckoutBar
               phone={phone}
               onPhoneChange={setPhone}
-              subtotal={cartTotal(cart)}
+              subtotal={cartTotal(cart, surcharge)}
               discount={discount}
               onDiscountChange={setDiscount}
-              disabled={cart.length === 0 || hasInvalidLineDiscount(cart) || refreshing}
+              disabled={cart.length === 0 || hasInvalidLineDiscount(cart, surcharge) || refreshing || pricesUnknown}
               paying={paying}
               onPay={handlePay}
               onClear={handleClear}

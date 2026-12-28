@@ -8,15 +8,17 @@ const stored5 = makeProduct({ id: 5, name: 'Serum', retailPrice: '100.00', stock
 const stored8 = makeProduct({ id: 8, name: 'Cream', retailPrice: '50.00', stock: 9 });
 const stored9 = makeProduct({ id: 9, name: 'Soap', retailPrice: '30.00', stock: 2 });
 
+const INSTAGRAM = { before: 0, after: 0 };
+
 describe('applyRefresh', () => {
   it('AC-6: takes the new price and stock, keeps quantity and discount, and reports old and new price', () => {
     const cart = [{ product: stored5, quantity: 3, discount: { mode: 'percent' as const, value: 10 } }];
     const fresh = { ...stored5, retailPrice: '120.00', stock: 1 };
 
-    const result = applyRefresh(cart, { 5: { kind: 'ok', product: fresh } });
+    const result = applyRefresh(cart, { 5: { kind: 'ok', product: fresh } }, INSTAGRAM);
 
     expect(result.cart).toEqual([{ product: fresh, quantity: 3, discount: { mode: 'percent', value: 10 } }]);
-    expect(result.priceChanges).toEqual([{ name: 'Serum', oldPrice: '100.00', newPrice: '120.00' }]);
+    expect(result.priceChanges).toEqual([{ name: 'Serum', oldPrice: 100, newPrice: 120 }]);
     expect(result.removed).toEqual([]);
     expect(result.failed).toEqual([]);
   });
@@ -28,11 +30,15 @@ describe('applyRefresh', () => {
       { product: stored9, quantity: 1 },
     ];
 
-    const result = applyRefresh(cart, {
-      5: { kind: 'ok', product: { ...stored5, retailPrice: '120.00' } },
-      8: { kind: 'ok', product: { ...stored8, retailPrice: '55.00' } },
-      9: { kind: 'ok', product: { ...stored9, stock: 7 } },
-    });
+    const result = applyRefresh(
+      cart,
+      {
+        5: { kind: 'ok', product: { ...stored5, retailPrice: '120.00' } },
+        8: { kind: 'ok', product: { ...stored8, retailPrice: '55.00' } },
+        9: { kind: 'ok', product: { ...stored9, stock: 7 } },
+      },
+      INSTAGRAM,
+    );
 
     expect(result.priceChanges.map((change) => change.name)).toEqual(['Serum', 'Cream']);
     expect(result.cart[2].product.stock).toBe(7);
@@ -41,7 +47,7 @@ describe('applyRefresh', () => {
   it('AC-6: a price that differs only in trailing zeros is not a change', () => {
     const cart = [{ product: stored5, quantity: 1 }];
 
-    const result = applyRefresh(cart, { 5: { kind: 'ok', product: { ...stored5, retailPrice: '100.0' } } });
+    const result = applyRefresh(cart, { 5: { kind: 'ok', product: { ...stored5, retailPrice: '100.0' } } }, INSTAGRAM);
 
     expect(result.priceChanges).toEqual([]);
   });
@@ -52,7 +58,7 @@ describe('applyRefresh', () => {
       { product: stored8, quantity: 2 },
     ];
 
-    const result = applyRefresh(cart, { 5: { kind: 'ok', product: stored5 }, 8: { kind: 'missing' } });
+    const result = applyRefresh(cart, { 5: { kind: 'ok', product: stored5 }, 8: { kind: 'missing' } }, INSTAGRAM);
 
     expect(result.cart).toEqual([{ product: stored5, quantity: 1 }]);
     expect(result.removed).toEqual(['Cream']);
@@ -64,7 +70,7 @@ describe('applyRefresh', () => {
       { product: stored8, quantity: 1 },
     ];
 
-    const result = applyRefresh(cart, { 5: { kind: 'missing' }, 8: { kind: 'missing' } });
+    const result = applyRefresh(cart, { 5: { kind: 'missing' }, 8: { kind: 'missing' } }, INSTAGRAM);
 
     expect(result.cart).toEqual([]);
     expect(result.removed).toEqual(['Serum', 'Cream']);
@@ -74,10 +80,10 @@ describe('applyRefresh', () => {
     const discount = { mode: 'amount' as const, value: 50 };
     const cart = [{ product: stored5, quantity: 1, discount }];
 
-    const result = applyRefresh(cart, { 5: { kind: 'ok', product: { ...stored5, retailPrice: '40.00' } } });
+    const result = applyRefresh(cart, { 5: { kind: 'ok', product: { ...stored5, retailPrice: '40.00' } } }, INSTAGRAM);
 
     expect(result.cart[0].discount).toEqual(discount);
-    expect(isLineDiscountValid(result.cart[0])).toBe(false);
+    expect(isLineDiscountValid(result.cart[0], 0)).toBe(false);
   });
 
   it('AC-20: a failed product keeps its stored data and is listed by name', () => {
@@ -86,7 +92,7 @@ describe('applyRefresh', () => {
       { product: stored8, quantity: 1 },
     ];
 
-    const result = applyRefresh(cart, { 5: { kind: 'failed' }, 8: { kind: 'failed' } });
+    const result = applyRefresh(cart, { 5: { kind: 'failed' }, 8: { kind: 'failed' } }, INSTAGRAM);
 
     expect(result.cart).toEqual(cart);
     expect(result.failed).toEqual(['Serum', 'Cream']);
@@ -102,17 +108,21 @@ describe('applyRefresh', () => {
     ];
     const fresh5 = { ...stored5, retailPrice: '120.00' };
 
-    const result = applyRefresh(cart, {
-      5: { kind: 'ok', product: fresh5 },
-      8: { kind: 'missing' },
-      9: { kind: 'failed' },
-    });
+    const result = applyRefresh(
+      cart,
+      {
+        5: { kind: 'ok', product: fresh5 },
+        8: { kind: 'missing' },
+        9: { kind: 'failed' },
+      },
+      INSTAGRAM,
+    );
 
     expect(result.cart).toEqual([
       { product: fresh5, quantity: 1 },
       { product: stored9, quantity: 1 },
     ]);
-    expect(result.priceChanges).toEqual([{ name: 'Serum', oldPrice: '100.00', newPrice: '120.00' }]);
+    expect(result.priceChanges).toEqual([{ name: 'Serum', oldPrice: 100, newPrice: 120 }]);
     expect(result.removed).toEqual(['Cream']);
     expect(result.failed).toEqual(['Soap']);
   });
@@ -123,10 +133,14 @@ describe('applyRefresh', () => {
       { product: stored9, quantity: 1 },
     ];
 
-    const result = applyRefresh(current, {
-      5: { kind: 'ok', product: { ...stored5, retailPrice: '120.00' } },
-      8: { kind: 'missing' },
-    });
+    const result = applyRefresh(
+      current,
+      {
+        5: { kind: 'ok', product: { ...stored5, retailPrice: '120.00' } },
+        8: { kind: 'missing' },
+      },
+      INSTAGRAM,
+    );
 
     expect(result.cart.map((line) => [line.product.id, line.quantity])).toEqual([
       [5, 6],

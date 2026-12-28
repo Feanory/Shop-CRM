@@ -7,6 +7,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnStatusColor, returnStatusLabel } from '../utils/returnStatus';
 import { saleSourceLabel } from '../utils/saleSource';
+import { salesChannelLabel } from '../utils/salesChannel';
 import { CompactList } from './CompactList';
 
 interface SalesTableProps {
@@ -38,6 +39,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
           details: [
             paymentMethodLabel(sale.paymentMethod, language),
             saleSourceLabel(sale.source, language),
+            salesChannelLabel(sale.channel, language),
             sale.sellerName,
           ]
             .filter(Boolean)
@@ -54,7 +56,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
 
   return (
     <ScrollArea type="auto">
-      <Table striped highlightOnHover miw={640}>
+      <Table striped highlightOnHover miw={740}>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t('common.number')}</Table.Th>
@@ -62,6 +64,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
             <Table.Th ta="right">{t('sales.total')}</Table.Th>
             <Table.Th>{t('sales.payment')}</Table.Th>
             <Table.Th>{t('sales.source')}</Table.Th>
+            <Table.Th>{t('sales.channel')}</Table.Th>
             <Table.Th>{t('sales.seller')}</Table.Th>
             <Table.Th>{t('sales.returns')}</Table.Th>
           </Table.Tr>
@@ -76,6 +79,7 @@ export const SalesTable = ({ sales, onOpen }: SalesTableProps) => {
               </Table.Td>
               <Table.Td>{paymentMethodLabel(sale.paymentMethod, language)}</Table.Td>
               <Table.Td>{saleSourceLabel(sale.source, language)}</Table.Td>
+              <Table.Td>{salesChannelLabel(sale.channel, language)}</Table.Td>
               <Table.Td>{sale.sellerName ? sale.sellerName : '—'}</Table.Td>
               <Table.Td>
                 {sale.returnStatus !== 'NONE' && (

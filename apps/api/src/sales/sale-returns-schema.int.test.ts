@@ -14,7 +14,7 @@ describe('sale returns schema (PostgreSQL)', () => {
         subtotal: '150.00',
         total: '150.00',
         paymentMethod: 'CARD',
-        items: { create: [{ productId: product.id, quantity, price: '50.00', unitCost: '30.00' }] },
+        items: { create: [{ productId: product.id, quantity, price: '50.00', basePrice: '50.00', unitCost: '30.00' }] },
       },
       include: { items: true },
     });
