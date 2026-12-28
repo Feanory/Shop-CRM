@@ -26,7 +26,7 @@ flowchart LR
 ```
 
 - In dev, Vite proxies `/api` to `localhost:3000` instead of nginx; Postgres runs from
-  `docker-compose.yml` on host port 5433.
+  `docker-compose.yml` on host port 5434.
 - The MCP server only reads, and only through the REST API (never the DB). It authenticates with
   `MCP_API_TOKEN` sent as `X-Api-Token`.
 - Gemini answers report questions and reads supplier invoices; the key stays on the server and

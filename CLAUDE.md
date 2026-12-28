@@ -28,7 +28,7 @@ CRM/POS for a small Ukrainian cosmetics store (also sells online via Horoshop). 
 
 ## Commands
 npm workspaces (no pnpm). Run a script in one app with `-w <name>`: `api`, `web`, `mcp`, `@crm/shared`.
-- `npm run db:up` / `npm run db:migrate` / `npm run db:studio` (Docker Postgres is on host port 5433)
+- `npm run db:up` / `npm run db:migrate` / `npm run db:studio` (Docker Postgres is on host port 5434)
 - `npm run dev` — api + web
 - `npm run typecheck`
 - `npm run format` — Prettier (`.prettierrc.json`: single quotes, 120 columns); CI runs `npm run format:check`

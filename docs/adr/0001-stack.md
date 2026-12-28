@@ -70,7 +70,7 @@ components.
 **Options.** SQLite; PostgreSQL; a hosted DB.
 
 **Decision.** **PostgreSQL 16** (`postgres:16-alpine`), in Docker for local dev (host port
-5433, `docker-compose.yml`) and as the `db` service in production.
+5434, `docker-compose.yml`) and as the `db` service in production.
 
 **Consequences.**
 - Real transactions and exact `Decimal` types for money.
