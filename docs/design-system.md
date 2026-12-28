@@ -66,14 +66,16 @@ Status colors are not tokens; they come from the helpers in `utils/` (`receiptSt
 |---|---|---|
 | `AppNav` | Side menu, one link per page | `items`, `activeId`, `onChange` |
 | `BarcodeForm` | Barcode input; a USB scanner types the code and presses Enter | `onScan`, `ref` (refocus after payment) |
-| `CartTable` | POS cart lines with quantity buttons and line discounts | `cart`, `onChangeQuantity`, `onChangeDiscount` |
+| `CartTable` | POS cart lines with quantity buttons, unit prices and line discounts | `cart`, `surchargePercent`, `onChangeQuantity`, `onChangePrice`, `onChangeDiscount` |
+| `ChannelBar` | Instagram / Horoshop switch of the receipt with the Horoshop surcharge; explains why Horoshop is blocked | `channel`, `onChannelChange`, `surchargeStatus`, `surchargePercent`, `onSaveSurcharge`, `onRetry`, `disabled` |
 | `CompactList` | Table rows as a list for small screens | `items` |
 | `CheckoutBar` | Customer phone, receipt discount, total and payment buttons | `phone`, `onPhoneChange`, `subtotal`, `discount`, `onDiscountChange`, `disabled`, `paying`, `onPay` |
 | `ChangePasswordForm` | Change own password: current, new (8+ chars) and repeat | `onSubmit` |
 | `DiscountInput` | Discount value with a percent / hryvnias switch | `discount`, `onChange`, `error?`, `label?` |
 | `ErrorFallback` | Shown instead of a screen that crashed while rendering | `actionLabel`, `onAction` |
 | `LanguageSwitch` | EN / Ukrainian toggle in the header and on the login page; the choice is stored in `localStorage` by `useLanguage()` | `value`, `onChange` |
-| `LineDiscountButton` | Per-line discount button opening a popover with `DiscountInput` | `line`, `onChange` |
+| `LineDiscountButton` | Per-line discount button opening a popover with `DiscountInput` | `line`, `surchargePercent`, `onChange` |
+| `LinePriceButton` | Unit price of a line; opens a popover where another price is typed | `line`, `surchargePercent`, `onChange` |
 | `LocalizedModalsProvider` | Mantine `ModalsProvider` whose default button labels follow the language | `children` |
 | `LoginForm` | Login and password fields; clears the password when `onSubmit` resolves `false` | `onSubmit` |
 | `LowStockList` | List of products running out | `items` |
@@ -94,10 +96,12 @@ Status colors are not tokens; they come from the helpers in `utils/` (`receiptSt
 | `ReceiptsTable` | Receipts list, newest first | `receipts`, `onOpen` |
 | `ReportTable` | Generic report table with optional totals row | `rows`, `columns`, `rowKey`, `emptyText`, `maxHeight?` |
 | `ReturnForm` | Return of some or all items of a sale | `sale`, `onSubmit` |
-| `SaleCard` | One sale with its items and the returns made against it | `sale`, `onReturn` |
+| `SaleCard` | One sale with its items and the returns made against it | `sale`, `onReturn`, `onChannelChange`, `savingChannel` |
+| `SalesByChannelTable` | Sales channels compared: receipts, average receipt, discounts, surcharge, returns, revenue, profit for the owner | `rows`, `showCost` |
 | `SalesByDayChart` | Revenue and gross profit per day (bar chart) | `days` |
 | `SalesSummary` | Key sales numbers of a period as stat cards | `summary`, `averageMarkup` |
 | `SalesTable` | Sales of one day; row opens the sale | `sales`, `onOpen` |
+| `SurchargeButton` | Shows the Horoshop surcharge; opens a form that changes it for everyone | `percent`, `onSave`, `disabled` |
 | `StockOperationForm` | One form for receipt, write-off and stock count of a product | `operation`, `product`, `onSubmit` |
 | `StocktakeCountPanel` | Stocktake step 1: scan or type counted amounts | `items`, `lastCounted`, `onScan`, `search`, `onSearchChange`, `searchResults`, `searchLoading?`, `onPick`, `onSetCount`, `onRemoveLine` |
 | `StocktakeCountTable` | Blind count lines (expected stock hidden), paged with "Show more" | `items`, `onSetCount`, `onRemoveLine`, `emptyText` |
