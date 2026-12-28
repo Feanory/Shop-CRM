@@ -10,6 +10,7 @@ const makeSaleListItem = (overrides: Partial<SaleListItem> = {}): SaleListItem =
   createdAt: '2026-12-15T07:05:00.000Z',
   sellerName: null,
   source: 'POS',
+  channel: 'INSTAGRAM',
   total: '440.00',
   paymentMethod: 'CARD',
   returnStatus: 'NONE',

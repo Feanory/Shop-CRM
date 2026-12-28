@@ -1,5 +1,13 @@
-import type { Prisma } from '../generated/prisma/client.js';
-import type { FiscalStatus, PaymentMethod, ReturnStatus, SaleDetail, SaleListItem, SaleSource } from '@crm/shared';
+import { Prisma } from '../generated/prisma/client.js';
+import type {
+  FiscalStatus,
+  PaymentMethod,
+  ReturnStatus,
+  SaleDetail,
+  SaleListItem,
+  SalesChannel,
+  SaleSource,
+} from '@crm/shared';
 import { lineAmount } from './return-amount.js';
 
 export function returnStatusOf(items: { quantity: number; returnedQuantity: number }[]): ReturnStatus {
@@ -20,6 +28,7 @@ export interface SaleListRow {
   id: number;
   createdAt: Date;
   source: SaleSource;
+  channel: SalesChannel | null;
   total: Prisma.Decimal;
   paymentMethod: PaymentMethod;
   items: { quantity: number; returnedQuantity: number }[];
@@ -31,6 +40,7 @@ export function toSaleListItem(sale: SaleListRow): SaleListItem {
     id: sale.id,
     createdAt: sale.createdAt.toISOString(),
     source: sale.source,
+    channel: sale.channel,
     total: sale.total.toFixed(2),
     paymentMethod: sale.paymentMethod,
     returnStatus: returnStatusOf(sale.items),
@@ -42,6 +52,7 @@ export interface SaleDetailRow {
   id: number;
   createdAt: Date;
   source: SaleSource;
+  channel: SalesChannel | null;
   subtotal: Prisma.Decimal;
   discount: Prisma.Decimal;
   total: Prisma.Decimal;
@@ -56,6 +67,7 @@ export interface SaleDetailRow {
     quantity: number;
     returnedQuantity: number;
     price: Prisma.Decimal;
+    basePrice: Prisma.Decimal;
     discount: Prisma.Decimal;
     product: { name: string; sku: string };
   }[];
@@ -73,6 +85,14 @@ export interface SaleDetailRow {
   }[];
 }
 
+function surchargeOf(items: SaleDetailRow['items']): Prisma.Decimal {
+  let surcharge = new Prisma.Decimal(0);
+  for (const item of items) {
+    surcharge = surcharge.add(item.price.sub(item.basePrice).mul(item.quantity));
+  }
+  return surcharge;
+}
+
 export function toSaleDetail(sale: SaleDetailRow): SaleDetail {
   const returnStatus = returnStatusOf(sale.items);
   const productNameByItemId = new Map(sale.items.map((item) => [item.id, item.product.name]));
@@ -82,6 +102,8 @@ export function toSaleDetail(sale: SaleDetailRow): SaleDetail {
     id: sale.id,
     createdAt: sale.createdAt.toISOString(),
     source: sale.source,
+    channel: sale.channel,
+    surcharge: surchargeOf(sale.items).toFixed(2),
     subtotal: sale.subtotal.toFixed(2),
     discount: sale.discount.toFixed(2),
     total: sale.total.toFixed(2),

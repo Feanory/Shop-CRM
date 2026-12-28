@@ -64,14 +64,14 @@ All routes are under the global prefix `/api`.
 | `products/` | `GET /products`, `GET /products/filter-options`, `GET /products/barcode/:code`, `GET /products/:id`, `GET /products/:id/movements`, `POST /products`, `PATCH /products/:id`, `POST /products/:id/write-off`, `POST /products/:id/inventory`, `POST /products/receipts` | Catalog CRUD and search, per-product stock history, invoice type translations remembered on create (`type-translation.ts`), single-product write-off and stock count; `POST /products/receipts` is a quick receive that creates and posts a receipt in one step |
 | `receipts/` | `POST /receipts/recognize`, `GET /receipts`, `GET /receipts/:id`, `POST /receipts`, `PUT /receipts/:id`, `DELETE /receipts/:id`, `POST /receipts/:id/post` (all owner-only) | Goods-in documents: editable drafts, posting updates stock and weighted average cost; saving a draft also saves supplier item matches. `invoice-recognition/` sends invoice images or a PDF to Gemini and returns lines matched to the catalog (item memory, type translation, name search); it writes nothing ([ADR 0007](adr/0007-invoice-recognition.md)) |
 | `suppliers/` | `GET /suppliers`, `GET /suppliers/:id`, `POST /suppliers`, `PATCH /suppliers/:id` | Supplier directory |
-| `sales/` | `POST /sales`, `GET /sales`, `GET /sales/:id`, `POST /sales/:id/returns` | POS sale in one transaction (stock check, write-down, movements, discounts), then fiscalization via `FiscalService`; full or partial returns in `sale-returns.service.ts` ([ADR 0002](adr/0002-sale-returns.md)) |
+| `sales/` | `POST /sales`, `GET /sales`, `GET /sales/:id`, `PATCH /sales/:id/channel`, `POST /sales/:id/returns`, `GET /channel-surcharge`, `PUT /channel-surcharge` | POS sale in one transaction (stock check, write-down, movements, discounts), then fiscalization via `FiscalService`; full or partial returns in `sale-returns.service.ts` ([ADR 0002](adr/0002-sale-returns.md)); sales channels with the Horoshop surcharge ([ADR 0009](adr/0009-sales-channels.md)) |
 | `stocktakes/` | `GET /stocktakes`, `GET /stocktakes/:id`, `POST /stocktakes`, `POST /stocktakes/:id/scan`, `PUT /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id/items/:productId`, `DELETE /stocktakes/:id`, `POST /stocktakes/:id/post` | Blind stock counts by scope; posting writes adjustments |
 | `report-questions/` | `POST /report-questions` (owner-only) | Questions about sales in plain language: Gemini calls read-only tools (`ai-tools.ts`, `ai-sales.service.ts`); `gemini.module.ts` provides the shared `GeminiClient` with model fallback, also used by `receipts/invoice-recognition/` |
-| `reports/` | `GET /reports/summary`, `GET /reports/sales-by-day`, `GET /reports/sales-by-group`, `GET /reports/discounts`, `GET /reports/stock-value`, `GET /reports/movements`, `GET /reports/dead-stock`, `GET /reports/low-stock`, `GET /reports/order-list` | Read-only analytics by period; `low-stock`, `order-list`, `discounts`, `stock-value`, `movements` and `dead-stock` are owner-only |
+| `reports/` | `GET /reports/summary`, `GET /reports/sales-by-day`, `GET /reports/sales-by-group`, `GET /reports/sales-by-channel`, `GET /reports/discounts`, `GET /reports/stock-value`, `GET /reports/movements`, `GET /reports/dead-stock`, `GET /reports/low-stock`, `GET /reports/order-list` | Read-only analytics by period; `low-stock`, `order-list`, `discounts`, `stock-value`, `movements` and `dead-stock` are owner-only |
 | `torgsoft-import/` | — (CLI: `npm run import:torgsoft -w api`, `npm run import:torgsoft-sales -w api`) | One-off import of products/stock and sales history from Torgsoft exports |
 
 Inside a folder: controller (HTTP only) → service (DB work, transactions) → plain helper files
-for pure logic (`sale-totals.ts`, `allocate-discount.ts`, `receipt-costs.ts`,
+for pure logic (`sale-totals.ts`, `channel-price.ts`, `allocate-discount.ts`, `receipt-costs.ts`,
 `stocktake-math.ts`, `report-period.ts`, `product-search.ts`, `return-amount.ts`, `return-request.ts`, `sale-view.ts`,
 `invoice-costs.ts`, `line-matching.ts`, `dedupe-lines.ts`). Put new pure logic in a helper,
 not in the service.
@@ -105,7 +105,7 @@ Screens today: `LoginPage`, `PosPage` (Till), `SalesPage`, `ProductsPage`, `Rece
 `StocktakesPage`, `SuppliersPage`, `UsersPage` (owner-only), `ReportsPage` with tabs in
 `pages/reports/`: `SalesReport`, `DiscountsReport`, `StockReport`, `DeadStockReport`,
 `MovementsReport`, `QuestionsReport` (questions to Gemini and the order list). API modules match the API folders: `products`, `receipts`, `suppliers`,
-`sales`, `stocktakes`, `reports`, `reportQuestions`, plus `auth` and `users`. The current user lives in `auth/CurrentUserContext.tsx`;
+`sales`, `channelSurcharge`, `stocktakes`, `reports`, `reportQuestions`, plus `auth` and `users`. The current user lives in `auth/CurrentUserContext.tsx`;
 `errors/errorTracking.ts` sends browser errors to the API tunnel. Nav and screens depend on the role (`AppNav`, `UserMenu`).
 
 Language: `i18n/` holds the typed English and Ukrainian dictionaries; the choice lives in `localStorage`

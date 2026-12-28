@@ -15,12 +15,15 @@ import type {
   SaveReceiptItem,
   SaveReceiptRequest,
   StocktakeListQuery,
+  UpdateChannelSurchargeRequest,
+  UpdateSaleChannelRequest,
 } from '@crm/shared';
 import type { CreateProductDto, InvoiceLineDto, ListProductsQueryDto } from '../products/products.dto.js';
 import type { RecognizeFileDto, RecognizeInvoiceDto } from '../receipts/invoice-recognition/invoice-recognition.dto.js';
 import type { ItemMatchDto, ListReceiptsQueryDto, ReceiptLineDto, SaveReceiptDto } from '../receipts/receipts.dto.js';
 import type { AskQuestionDto, QuestionTurnDto } from '../report-questions/report-questions.dto.js';
-import type { CreateSaleDto, CreateSaleReturnDto, SaleItemDto } from '../sales/sales.dto.js';
+import type { UpdateChannelSurchargeDto } from '../sales/channel-surcharge.dto.js';
+import type { CreateSaleDto, CreateSaleReturnDto, SaleItemDto, UpdateSaleChannelDto } from '../sales/sales.dto.js';
 import type { CreateStocktakeDto, ListStocktakesQueryDto } from '../stocktakes/stocktakes.dto.js';
 import type { CreateSupplierDto } from '../suppliers/suppliers.dto.js';
 
@@ -44,6 +47,8 @@ export type RequestContracts = NoUnsharedFields<
     Contract<CreateSaleDto, CreateSaleRequest>,
     Contract<SaleItemDto, CreateSaleItem>,
     Contract<CreateSaleReturnDto, CreateSaleReturnRequest>,
+    Contract<UpdateSaleChannelDto, UpdateSaleChannelRequest>,
+    Contract<UpdateChannelSurchargeDto, UpdateChannelSurchargeRequest>,
     Contract<CreateProductDto, NewProduct>,
     Contract<InvoiceLineDto, NonNullable<NewProduct['invoiceLine']>>,
     Contract<ListProductsQueryDto, ProductListQuery>,

@@ -225,9 +225,24 @@ enum SaleSource {
   IMPORT
 }
 
+/// Where the store sold the goods. Not the same as SaleSource, which says where the record came from.
+enum SalesChannel {
+  INSTAGRAM
+  HOROSHOP
+}
+
+/// Surcharge of a channel over the base price, in percent. No row = the default from the code.
+model ChannelSurcharge {
+  channel   SalesChannel @id
+  percent   Decimal      @db.Decimal(5, 2)
+  updatedAt DateTime     @updatedAt
+}
+
 model Sale {
   id            Int             @id @default(autoincrement())
   source        SaleSource      @default(POS)
+  /// null = not specified: imported or made before channels existed
+  channel       SalesChannel?
   customer      Customer?       @relation(fields: [customerId], references: [id])
   customerId    Int?
   subtotal      Decimal         @db.Decimal(10, 2)
@@ -255,11 +270,14 @@ model SaleItem {
   product          Product          @relation(fields: [productId], references: [id])
   productId        Int
   quantity         Int
-  /// price at the moment of sale
+  /// price at the moment of sale, with the channel surcharge; never below basePrice (CHECK in the migration)
   price            Decimal          @db.Decimal(10, 2)
+  /// the product's retailPrice at the moment of sale; (price - basePrice) * quantity is the surcharge
+  basePrice        Decimal          @db.Decimal(10, 2)
   /// purchase price (average cost) at the moment of sale
   unitCost         Decimal          @db.Decimal(10, 2)
-  /// whole discount on the line: its own discount plus its share of the receipt discount
+  /// whole discount on the line: its own discount, its share of the receipt discount,
+  /// and the difference when it was sold below basePrice
   discount         Decimal          @default(0) @db.Decimal(10, 2)
   /// how many units of the line are already returned; 0 <= returnedQuantity <= quantity (CHECK in the migration)
   returnedQuantity Int              @default(0)

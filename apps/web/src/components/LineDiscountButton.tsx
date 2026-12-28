@@ -11,16 +11,18 @@ const NO_DISCOUNT: CartDiscount = { mode: 'percent', value: 0 };
 
 interface LineDiscountButtonProps {
   line: CartLine;
+  /** Surcharge of the receipt's channel, in percent. */
+  surchargePercent: number;
   onChange: (discount: CartDiscount) => void;
 }
 
 /** The discount button of one line; opens a popover with the discount input. */
-export const LineDiscountButton = ({ line, onChange }: LineDiscountButtonProps) => {
+export const LineDiscountButton = ({ line, surchargePercent, onChange }: LineDiscountButtonProps) => {
   const { t } = useTranslation();
   const { formatDiscount } = useFormat();
   const isCompact = useIsCompact();
   const discount = line.discount ?? NO_DISCOUNT;
-  const valid = isLineDiscountValid(line);
+  const valid = isLineDiscountValid(line, surchargePercent);
   const hasDiscount = discount.value > 0;
 
   let error: string | undefined;

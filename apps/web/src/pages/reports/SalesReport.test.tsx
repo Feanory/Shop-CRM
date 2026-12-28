@@ -1,14 +1,19 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
+import { getSalesByChannel, getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
 import { CurrentUserProvider } from '../../auth/CurrentUserContext';
 import { i18n } from '../../i18n';
 import { render } from '../../test/render';
 import { notifyError } from '../../utils/notify';
 import { SalesReport } from './SalesReport';
 
-vi.mock('../../api/reports', () => ({ getSummary: vi.fn(), getSalesByDay: vi.fn(), getSalesByGroup: vi.fn() }));
+vi.mock('../../api/reports', () => ({
+  getSummary: vi.fn(),
+  getSalesByChannel: vi.fn(),
+  getSalesByDay: vi.fn(),
+  getSalesByGroup: vi.fn(),
+}));
 vi.mock('../../utils/notify', () => ({ notifyError: vi.fn() }));
 
 const owner = { id: 1, name: 'Owner', login: 'owner', role: 'OWNER' as const };
@@ -33,6 +38,7 @@ beforeEach(() => {
       receipts: 3,
       topProducts: [{ productId: 1, name: 'Мило', quantity: 4 }],
     });
+  vi.mocked(getSalesByChannel).mockReset().mockResolvedValue([]);
   vi.mocked(getSalesByDay).mockReset().mockResolvedValue([]);
   vi.mocked(getSalesByGroup)
     .mockReset()

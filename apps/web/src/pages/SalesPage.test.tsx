@@ -2,7 +2,7 @@ import type { SaleDetail, SaleListItem, SaleReturn } from '@crm/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSaleReturn, getSale, getSales } from '../api/sales';
+import { createSaleReturn, getSale, getSales, updateSaleChannel } from '../api/sales';
 import { render } from '../test/render';
 import { notifyError, notifySuccess } from '../utils/notify';
 import { SalesPage } from './SalesPage';
@@ -11,6 +11,7 @@ vi.mock('../api/sales', () => ({
   createSaleReturn: vi.fn(),
   getSale: vi.fn(),
   getSales: vi.fn(),
+  updateSaleChannel: vi.fn(),
 }));
 vi.mock('../utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 
@@ -18,6 +19,7 @@ const listItem: SaleListItem = {
   id: 101,
   createdAt: '2026-11-30T10:05:00.000Z',
   source: 'POS',
+  channel: 'INSTAGRAM',
   total: '300.00',
   paymentMethod: 'CARD',
   returnStatus: 'NONE',
@@ -28,6 +30,8 @@ const saleDetail: SaleDetail = {
   id: 101,
   createdAt: '2026-11-30T10:05:00.000Z',
   source: 'POS',
+  channel: 'INSTAGRAM',
+  surcharge: '0.00',
   subtotal: '300.00',
   discount: '0.00',
   total: '300.00',
@@ -293,5 +297,55 @@ describe('SalesPage', () => {
     expect(within(dialog).getByText('Повернення')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Крем (макс. 2)')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Підтвердити' })).toBeDisabled();
+  });
+});
+
+describe('SalesPage sales channel', () => {
+  const openCard = async (sale: SaleDetail) => {
+    vi.mocked(getSales).mockReset().mockResolvedValue([listItem]);
+    vi.mocked(getSale).mockReset().mockResolvedValue(sale);
+    render(<SalesPage />);
+    await userEvent.click(await screen.findByText('101'));
+  };
+
+  it('AC-12, AC-13: an old sale shows "Not specified" and gets a channel; the list is read again', async () => {
+    vi.mocked(updateSaleChannel)
+      .mockReset()
+      .mockResolvedValue({ ...saleDetail, channel: 'HOROSHOP' });
+    await openCard({ ...saleDetail, channel: null });
+
+    const select = await screen.findByRole('combobox', { name: 'Channel' });
+    expect(select).toHaveAttribute('placeholder', 'Not specified');
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole('option', { name: 'Horoshop' }));
+
+    expect(updateSaleChannel).toHaveBeenCalledWith(101, { channel: 'HOROSHOP' });
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveValue('Horoshop'));
+    expect(notifySuccess).toHaveBeenCalledWith('Channel of sale #101: Horoshop');
+    expect(getSales).toHaveBeenCalledTimes(2);
+  });
+
+  it('AC-13: an answer that arrives after going back does not open the card again', async () => {
+    let answer: (sale: SaleDetail) => void = () => {};
+    vi.mocked(updateSaleChannel)
+      .mockReset()
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await openCard(saleDetail);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Channel' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Horoshop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+
+    answer({ ...saleDetail, channel: 'HOROSHOP' });
+
+    await waitFor(() => expect(getSales).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('combobox', { name: 'Channel' })).not.toBeInTheDocument();
+  });
+
+  it('AC-12, AC-13: an imported sale has no channel picker; the surcharge is shown only above 0', async () => {
+    await openCard({ ...saleDetail, source: 'IMPORT', channel: null, returnable: false });
+
+    expect(await screen.findByText('Channel: Not specified')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Channel' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Surcharge/)).not.toBeInTheDocument();
   });
 });

@@ -126,6 +126,21 @@ export const en = {
       less: 'Less',
       more: 'More',
     },
+    channel: {
+      label: 'Sales channel',
+      surcharge: 'Surcharge {{percent}}',
+      surchargeLabel: 'Horoshop surcharge, %',
+      save: 'Save',
+      saved: 'Horoshop surcharge: {{percent}}',
+      loadFailed: 'Horoshop is unavailable: its surcharge could not be loaded.',
+      retry: 'Try again',
+    },
+    price: {
+      ofProduct: 'Price of {{name}}',
+      perItem: 'Price per item, UAH',
+      base: 'base {{price}}',
+      automatic: 'Automatic price',
+    },
     checkout: {
       phone: 'Customer phone (optional)',
       subtotal: 'Subtotal: {{sum}}',
@@ -300,6 +315,11 @@ export const en = {
     IMPORT: 'Import',
     HOROSHOP: 'Horoshop',
   },
+  salesChannel: {
+    INSTAGRAM: 'Instagram',
+    HOROSHOP: 'Horoshop',
+    none: 'Not specified',
+  },
   returnStatus: {
     PARTIAL: 'Partly returned',
     FULL: 'Fully returned',
@@ -325,6 +345,9 @@ export const en = {
     soldReturned: 'Sold / Returned',
     price: 'Price',
     discount: 'Discount',
+    channel: 'Channel',
+    channelSaved: 'Channel of sale #{{id}}: {{channel}}',
+    surchargeLine: 'Surcharge: {{sum}}',
     returnAll: 'Return all',
     itemLabel: '{{name}} (max. {{max}})',
     comment: 'Comment',
@@ -567,6 +590,11 @@ export const en = {
     salesByDay: 'Sales by day',
     salesAndProfit: 'Sales and profit',
     salesByGroup: 'Sales by group',
+    salesByChannel: 'By channel',
+    channel: 'Channel',
+    surcharge: 'Surcharge',
+    channelNote:
+      'The surcharge is what customers paid above the base prices. Discounts, surcharge and the average receipt are as sold; revenue is after returns.',
     dayNote: 'Revenue is the amount paid after discounts; cost is the purchase price at the time of sale.',
     groupNote:
       'Revenue is after product discounts and the share of receipt discounts; cost is the purchase price at the time of sale.',

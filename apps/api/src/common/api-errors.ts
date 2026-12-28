@@ -38,6 +38,8 @@ export const API_ERRORS: Record<ApiErrorCode, ApiErrorEntry> = {
   DISCOUNT_EXCEEDS_LINE: { status: 400, message: (params) => `Discount exceeds the sum for "${params.name}"` },
   DISCOUNT_EXCEEDS_SUBTOTAL: fixed(400, 'Discount exceeds subtotal'),
   DISCOUNT_AMOUNT_AND_PERCENT: fixed(400, 'Send either a discount amount or a discount percent, not both'),
+  PRICES_CHANGED: fixed(409, 'Prices have changed, check the receipt and pay again'),
+  CHANNEL_ONLY_TILL_SALES: fixed(400, 'The channel can be changed only for till sales'),
   DATE_INVALID: fixed(400, 'Date must be in YYYY-MM-DD format'),
   RETURN_ONLY_TILL_SALES: fixed(400, 'Only till sales can be returned'),
   RETURN_ITEM_NOT_FROM_SALE: fixed(400, 'This line is not from this sale'),

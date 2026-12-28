@@ -12,7 +12,15 @@ const cart: CartLine[] = [{ product: cream, quantity: 2 }];
 const renderTable = (lines: CartLine[]) => {
   const onChangeQuantity = vi.fn();
   const onChangeDiscount = vi.fn();
-  render(<CartTable cart={lines} onChangeQuantity={onChangeQuantity} onChangeDiscount={onChangeDiscount} />);
+  render(
+    <CartTable
+      cart={lines}
+      surchargePercent={0}
+      onChangeQuantity={onChangeQuantity}
+      onChangePrice={vi.fn()}
+      onChangeDiscount={onChangeDiscount}
+    />,
+  );
   return { onChangeQuantity, onChangeDiscount };
 };
 
@@ -86,7 +94,7 @@ describe('CartTable', () => {
 
     it('AC-12: the badge disappears when the quantity goes back to the stock', () => {
       const onChangeQuantity = vi.fn();
-      const props = { onChangeQuantity, onChangeDiscount: vi.fn() };
+      const props = { surchargePercent: 0, onChangeQuantity, onChangePrice: vi.fn(), onChangeDiscount: vi.fn() };
       const { rerender } = render(<CartTable cart={lineWith(2, 3)} {...props} />);
       expect(screen.getByText('in stock 2')).toBeInTheDocument();
 
@@ -106,7 +114,9 @@ describe('CartTable', () => {
     render(
       <CartTable
         cart={[{ product: makeProduct({ id: 8, name: 'Мус', stock: 1 }), quantity: 2 }]}
+        surchargePercent={0}
         onChangeQuantity={vi.fn()}
+        onChangePrice={vi.fn()}
         onChangeDiscount={vi.fn()}
       />,
       { language: 'uk' },

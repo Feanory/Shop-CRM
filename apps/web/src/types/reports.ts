@@ -1,4 +1,4 @@
-import type { MovementType } from '@crm/shared';
+import type { MovementType, SalesChannel } from '@crm/shared';
 
 export interface TopProduct {
   productId: number;
@@ -47,6 +47,22 @@ export interface GroupSales {
   quantity: number;
   /** Line discounts, including each line's share of receipt discounts. */
   discount: string | null;
+  revenue: string | null;
+  /** Absent for sellers. */
+  cost?: string | null;
+  profit?: string | null;
+}
+
+/** One row of GET /api/reports/sales-by-channel */
+export interface ChannelSales {
+  /** null = not specified. */
+  channel: SalesChannel | null;
+  receipts: number;
+  /** Discounts and surcharge are as sold; returns do not change them. */
+  discount: string | null;
+  surcharge: string | null;
+  returns: string | null;
+  /** Paid amount after returns. */
   revenue: string | null;
   /** Absent for sellers. */
   cost?: string | null;

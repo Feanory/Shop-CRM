@@ -1,9 +1,9 @@
-import type { CreateSaleReturnRequest, SaleDetail, SaleListItem } from '@crm/shared';
+import type { CreateSaleReturnRequest, SaleDetail, SaleListItem, SalesChannel } from '@crm/shared';
 import { Button, Group, LoadingOverlay, Modal, Paper, Stack, TextInput, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { createSaleReturn, getSale, getSales } from '../api/sales';
+import { createSaleReturn, getSale, getSales, updateSaleChannel } from '../api/sales';
 import { ReturnForm } from '../components/ReturnForm';
 import { SaleCard } from '../components/SaleCard';
 import { SalesTable } from '../components/SalesTable';
@@ -13,6 +13,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useIsCompact } from '../hooks/useIsCompact';
 import { todayIso } from '../utils/date';
 import { notifyError, notifySuccess } from '../utils/notify';
+import { salesChannelLabel } from '../utils/salesChannel';
 import { returnSuccessMessage } from '../utils/returnMessage';
 
 /** Sales of a day, and one sale's card where a return can be made. */
@@ -23,8 +24,9 @@ export const SalesPage = () => {
   const [date, setDate] = useState(todayIso());
   const [saleNumber, setSaleNumber] = useState('');
   const [opened, setOpened] = useState<SaleDetail | null>(null);
-  /** Bumped to reload the list after a return. */
+  /** Bumped to reload the list after a return or a new channel. */
   const [reloadKey, setReloadKey] = useState(0);
+  const [savingChannel, setSavingChannel] = useState(false);
   const [returnOpened, returnModal] = useDisclosure(false);
 
   const list = useLoad(() => {
@@ -81,6 +83,24 @@ export const SalesPage = () => {
     return true;
   };
 
+  const handleChannelChange = async (channel: SalesChannel) => {
+    if (!opened) {
+      return;
+    }
+    setSavingChannel(true);
+    try {
+      const saved = await updateSaleChannel(opened.id, { channel });
+      // The user may have gone back or opened another sale meanwhile.
+      setOpened((current) => (current?.id === saved.id ? saved : current));
+      setReloadKey((key) => key + 1);
+      notifySuccess(t('sales.channelSaved', { id: opened.id, channel: salesChannelLabel(channel, language) }));
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setSavingChannel(false);
+    }
+  };
+
   if (opened) {
     return (
       <Stack>
@@ -90,7 +110,12 @@ export const SalesPage = () => {
           </Button>
         </Group>
         <Paper withBorder p="md" radius="md">
-          <SaleCard sale={opened} onReturn={returnModal.open} />
+          <SaleCard
+            sale={opened}
+            onReturn={returnModal.open}
+            onChannelChange={handleChannelChange}
+            savingChannel={savingChannel}
+          />
         </Paper>
         <Modal
           opened={returnOpened}

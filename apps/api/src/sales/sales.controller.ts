@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import type { CurrentUser as CurrentUserType } from '@crm/shared';
 import { CurrentUser } from '../auth/auth.decorators.js';
 import { parseStoreDate } from './store-date.js';
 import { SaleReturnsService } from './sale-returns.service.js';
-import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
+import { CreateSaleDto, CreateSaleReturnDto, UpdateSaleChannelDto } from './sales.dto.js';
 import { SalesService } from './sales.service.js';
 
 @Controller('sales')
@@ -20,6 +20,11 @@ export class SalesController {
     @CurrentUser() user: CurrentUserType,
   ) {
     return this.saleReturns.create(id, body, user.id);
+  }
+
+  @Patch(':id/channel')
+  changeChannel(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateSaleChannelDto) {
+    return this.sales.changeChannel(id, dto.channel);
   }
 
   @Post()

@@ -1,10 +1,11 @@
 import type { Product } from '@crm/shared';
 import { ApiError } from '../api/request';
 import type { CartLine } from '../types/cart';
+import { lineUnitPrice } from './cart';
 
 export type ProductRefresh = { kind: 'ok'; product: Product } | { kind: 'missing' } | { kind: 'failed' };
 
-export type PriceChange = { name: string; oldPrice: string; newPrice: string };
+export type PriceChange = { name: string; oldPrice: number; newPrice: number };
 
 export type RefreshResult = {
   cart: CartLine[];
@@ -13,7 +14,15 @@ export type RefreshResult = {
   failed: string[];
 };
 
-export const applyRefresh = (cart: CartLine[], results: Record<number, ProductRefresh>): RefreshResult => {
+/** The surcharge percent of the receipt before and after the refresh; 0 for Instagram. */
+export type SurchargeChange = { before: number; after: number };
+
+/** Puts fresh products into the receipt. Price changes compare the unit prices the lines show. */
+export const applyRefresh = (
+  cart: CartLine[],
+  results: Record<number, ProductRefresh>,
+  surcharge: SurchargeChange,
+): RefreshResult => {
   const next: CartLine[] = [];
   const priceChanges: PriceChange[] = [];
   const removed: string[] = [];
@@ -21,27 +30,20 @@ export const applyRefresh = (cart: CartLine[], results: Record<number, ProductRe
 
   for (const line of cart) {
     const result = results[line.product.id];
-    if (!result) {
-      next.push(line);
-      continue;
-    }
-    if (result.kind === 'missing') {
+    if (result?.kind === 'missing') {
       removed.push(line.product.name);
       continue;
     }
-    if (result.kind === 'failed') {
+    if (result?.kind === 'failed') {
       failed.push(line.product.name);
-      next.push(line);
-      continue;
     }
-    if (Number(result.product.retailPrice) !== Number(line.product.retailPrice)) {
-      priceChanges.push({
-        name: line.product.name,
-        oldPrice: line.product.retailPrice,
-        newPrice: result.product.retailPrice,
-      });
+    const refreshed = result?.kind === 'ok' ? { ...line, product: result.product } : line;
+    const oldPrice = lineUnitPrice(line, surcharge.before);
+    const newPrice = lineUnitPrice(refreshed, surcharge.after);
+    if (newPrice !== oldPrice) {
+      priceChanges.push({ name: line.product.name, oldPrice, newPrice });
     }
-    next.push({ ...line, product: result.product });
+    next.push(refreshed);
   }
 
   return { cart: next, priceChanges, removed, failed };

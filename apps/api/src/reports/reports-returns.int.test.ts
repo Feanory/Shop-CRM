@@ -36,6 +36,7 @@ describe('ReportsService with returns (PostgreSQL)', () => {
             productId: line.productId,
             quantity: line.quantity,
             price: line.price,
+            basePrice: line.price,
             unitCost: '80.00',
             discount: '0.00',
           })),
@@ -287,7 +288,16 @@ describe('ReportsService with returns (PostgreSQL)', () => {
           paymentMethod: 'CASH',
           createdAt: SALE_AT,
           items: {
-            create: [{ productId: cream.id, quantity: 2, price: '150.00', unitCost: '80.00', discount: '10.00' }],
+            create: [
+              {
+                productId: cream.id,
+                quantity: 2,
+                price: '150.00',
+                basePrice: '150.00',
+                unitCost: '80.00',
+                discount: '10.00',
+              },
+            ],
           },
         },
         include: { items: true },
@@ -365,7 +375,16 @@ describe('ReportsService with returns (PostgreSQL)', () => {
           paymentMethod: 'CASH',
           createdAt: SALE_AT,
           items: {
-            create: [{ productId: cream.id, quantity: 2, price: '150.00', unitCost: '80.00', discount: '10.00' }],
+            create: [
+              {
+                productId: cream.id,
+                quantity: 2,
+                price: '150.00',
+                basePrice: '150.00',
+                unitCost: '80.00',
+                discount: '10.00',
+              },
+            ],
           },
         },
         include: { items: true },

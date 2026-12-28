@@ -13,9 +13,10 @@ import {
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
+import { getSalesByChannel, getSalesByDay, getSalesByGroup, getSummary } from '../../api/reports';
 import { PeriodPicker } from '../../components/PeriodPicker';
 import { ReportTable, sumBy, type ReportColumn } from '../../components/ReportTable';
+import { SalesByChannelTable } from '../../components/SalesByChannelTable';
 import { SalesByDayChart } from '../../components/SalesByDayChart';
 import { SalesSummary } from '../../components/SalesSummary';
 import { TopProductsList } from '../../components/TopProductsList';
@@ -126,6 +127,8 @@ export const SalesReport = () => {
   const sales = useLoad(() => Promise.all([getSummary(period), getSalesByDay(period)]), [preset]);
   const groups = useLoad(() => getSalesByGroup(period, groupBy), [preset, groupBy]);
 
+  const channels = useLoad(() => getSalesByChannel(period), [preset]);
+
   const summary = sales.data?.[0];
   const days = sales.data?.[1] ?? [];
 
@@ -173,6 +176,14 @@ export const SalesReport = () => {
           </Paper>
         </Grid.Col>
       </Grid>
+
+      <Paper withBorder p="md" radius="md" pos="relative">
+        <LoadingOverlay visible={channels.loading} />
+        <Title order={4} mb="sm">
+          {t('reports.salesByChannel')}
+        </Title>
+        <SalesByChannelTable rows={channels.data ?? []} showCost={isOwner} />
+      </Paper>
 
       <Paper withBorder p="md" radius="md" pos="relative">
         <LoadingOverlay visible={sales.loading} />

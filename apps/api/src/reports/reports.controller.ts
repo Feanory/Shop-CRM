@@ -57,6 +57,11 @@ export class ReportsController {
     return this.reports.salesByGroup(query.groupBy, query.from, query.to);
   }
 
+  @Get('sales-by-channel')
+  salesByChannel(@Query() query: PeriodQueryDto) {
+    return this.reports.salesByChannel(query.from, query.to);
+  }
+
   /** Current stock value; ?groupBy=brand|category */
   @Roles('OWNER')
   @Get('stock-value')

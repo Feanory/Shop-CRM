@@ -183,6 +183,59 @@ export class ReportsService {
       ORDER BY revenue DESC`;
   }
 
+  /**
+   * Receipts, discounts, surcharge, returns, revenue, cost and gross profit per sales channel; null = not specified.
+   * Returns count in the channel of their sale on the day of the return (ADR 0002); discount and surcharge stay as sold.
+   */
+  salesByChannel(from?: string, to?: string) {
+    const { start, end } = resolveReportPeriod(from, to);
+    return this.prisma.$queryRaw`
+      SELECT channel,
+             SUM(receipts)::int AS receipts,
+             SUM(discount) AS discount,
+             SUM(surcharge) AS surcharge,
+             SUM(returns) AS returns,
+             SUM(revenue) AS revenue,
+             SUM(cost) AS cost,
+             SUM(revenue - cost) AS profit
+      FROM (
+        SELECT s.channel AS channel,
+               1 AS receipts,
+               s.discount AS discount,
+               i.surcharge AS surcharge,
+               0 AS returns,
+               s.total AS revenue,
+               i.cost AS cost
+        FROM "Sale" s
+        JOIN (
+          SELECT "saleId",
+                 SUM("unitCost" * quantity) AS cost,
+                 SUM((price - "basePrice") * quantity) AS surcharge
+          FROM "SaleItem"
+          GROUP BY "saleId"
+        ) i ON i."saleId" = s.id
+        WHERE s."createdAt" BETWEEN ${start} AND ${end}
+        UNION ALL
+        SELECT s.channel AS channel,
+               0 AS receipts,
+               0 AS discount,
+               0 AS surcharge,
+               r.total AS returns,
+               -r.total AS revenue,
+               -rc.cost AS cost
+        FROM "SaleReturn" r
+        JOIN "Sale" s ON s.id = r."saleId"
+        JOIN (
+          SELECT "returnId", SUM("unitCost" * quantity) AS cost
+          FROM "SaleReturnItem"
+          GROUP BY "returnId"
+        ) rc ON rc."returnId" = r.id
+        WHERE r."createdAt" BETWEEN ${start} AND ${end}
+      ) t
+      GROUP BY channel
+      ORDER BY channel ASC NULLS LAST`;
+  }
+
   /** What is on the shelf right now: units and value at cost and at retail, per brand or category. */
   stockValue(groupBy?: ReportGroup) {
     const column = groupColumn(groupBy);

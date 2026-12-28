@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FiscalService } from '../sales/fiscal.service.js';
+import { ChannelSurchargeService } from '../sales/channel-surcharge.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { ProductsService } from '../products/products.service.js';
 import { ReportsService } from '../reports/reports.service.js';
@@ -42,7 +43,7 @@ describe('cost redaction on real service responses (PostgreSQL)', () => {
     await prisma.$connect();
     const fiscal = new FiscalService({ get: () => undefined } as unknown as ConfigService);
     products = new ProductsService(prisma, new ReceiptsService(prisma));
-    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
+    sales = new SalesService(prisma, fiscal, asReporter(createFakeReporter()), new ChannelSurchargeService(prisma));
   });
 
   afterAll(async () => {

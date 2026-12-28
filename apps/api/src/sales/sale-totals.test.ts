@@ -13,6 +13,61 @@ const products = new Map([
 ]);
 
 describe('calculateSaleTotals', () => {
+  describe('sales channels', () => {
+    const cream = new Map([[3, product(3, '500.00')]]);
+    const tenPercent = new Prisma.Decimal(10);
+    const line = { productId: 3, quantity: 2 };
+
+    it.each([
+      // name, line, receipt discount, percent; stored price, discount, total
+      [
+        'AC-5: line discount from the Horoshop price',
+        { ...line, discountPercent: 5 },
+        {},
+        10,
+        '550.00',
+        '55.00',
+        '1045.00',
+      ],
+      [
+        'AC-5: receipt discount after the surcharge',
+        { ...line, quantity: 1 },
+        { percent: 5 },
+        10,
+        '550.00',
+        '27.50',
+        '522.50',
+      ],
+      ['AC-3: a typed price beats the automatic one', { ...line, unitPrice: 520 }, {}, 10, '520.00', '0.00', '1040.00'],
+      ['AC-6: below the base price is a discount', { ...line, unitPrice: 450 }, {}, 0, '500.00', '100.00', '900.00'],
+      ['AC-6: with 10% on top', { ...line, unitPrice: 450, discountPercent: 10 }, {}, 0, '500.00', '190.00', '810.00'],
+    ])('%s', (_name, saleLine, receiptDiscount, percent, price, discount, total) => {
+      const totals = calculateSaleTotals([saleLine], cream, receiptDiscount, new Prisma.Decimal(percent));
+
+      expect(totals.lines[0].basePrice.toFixed(2)).toBe('500.00');
+      expect(totals.lines[0].price.toFixed(2)).toBe(price);
+      expect(totals.lines[0].discount.toFixed(2)).toBe(discount);
+      expect(totals.discount.toFixed(2)).toBe(discount);
+      expect(totals.total.toFixed(2)).toBe(total);
+      expect(totals.subtotal.sub(totals.discount).eq(totals.total)).toBe(true);
+    });
+
+    it('AC-6: refuses a discount above the sum at the typed price, not at the base price', async () => {
+      await expectCoded(
+        () => calculateSaleTotals([{ ...line, unitPrice: 450, discount: 900.01 }], cream),
+        'DISCOUNT_EXCEEDS_LINE',
+        { name: 'Product 3' },
+      );
+    });
+
+    it('AC-10: refuses a line shown with another base price, also with a typed price', async () => {
+      await expectCoded(
+        () => calculateSaleTotals([{ ...line, basePrice: 490, unitPrice: 520 }], cream, {}, tenPercent),
+        'PRICES_CHANGED',
+      );
+    });
+  });
+
   it('sums lines with exact decimal math', () => {
     const totals = calculateSaleTotals(
       [
@@ -102,7 +157,13 @@ describe('calculateSaleTotals', () => {
     const totals = calculateSaleTotals([{ productId: 1, quantity: 3 }], products);
 
     expect(totals.lines).toEqual([
-      { productId: 1, quantity: 3, price: new Prisma.Decimal('199.90'), discount: new Prisma.Decimal(0) },
+      {
+        productId: 1,
+        quantity: 3,
+        price: new Prisma.Decimal('199.90'),
+        basePrice: new Prisma.Decimal('199.90'),
+        discount: new Prisma.Decimal(0),
+      },
     ]);
   });
 

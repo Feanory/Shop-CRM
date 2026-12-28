@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { SaleDetail, SalesChannel } from '@crm/shared';
 import { CodedException } from '../common/coded-exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { ErrorReporter } from '../error-tracking/error-reporter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ChannelSurchargeService } from './channel-surcharge.service.js';
 import { FiscalService } from './fiscal.service.js';
 import { kyivDayRange, kyivToday } from './kyiv-day.js';
 import { toSaleDetail, toSaleListItem } from './sale-view.js';
@@ -23,6 +25,7 @@ export class SalesService {
     private readonly prisma: PrismaService,
     private readonly fiscal: FiscalService,
     private readonly reporter: ErrorReporter,
+    private readonly surcharge: ChannelSurchargeService,
   ) {}
 
   /**
@@ -72,16 +75,35 @@ export class SalesService {
     return toSaleDetail(sale);
   }
 
+  /** Corrects the channel for the reports. The amounts of the sale stay as they were paid. */
+  async changeChannel(id: number, channel: SalesChannel): Promise<SaleDetail> {
+    const sale = await this.get(id);
+    if (sale.source !== 'POS') {
+      throw new CodedException('CHANNEL_ONLY_TILL_SALES');
+    }
+    await this.prisma.sale.update({ where: { id }, data: { channel } });
+    return { ...sale, channel };
+  }
+
   private saveSale(dto: CreateSaleDto, userId: number | null) {
     return this.prisma.$transaction(async (tx) => {
       const productIds = dto.items.map((item) => item.productId);
       const products = await tx.product.findMany({ where: { id: { in: productIds } } });
       const productsById = new Map(products.map((product) => [product.id, product]));
 
-      const totals = calculateSaleTotals(dto.items, productsById, {
-        amount: dto.discount,
-        percent: dto.discountPercent,
-      });
+      // A till page opened before channels existed sends none and sells at base prices.
+      const channel = dto.channel ?? 'INSTAGRAM';
+      const surchargePercent = await this.surcharge.percentFor(channel, tx);
+      if (channel === 'HOROSHOP' && !surchargePercent.eq(dto.surchargePercent ?? -1)) {
+        throw new CodedException('PRICES_CHANGED');
+      }
+
+      const totals = calculateSaleTotals(
+        dto.items,
+        productsById,
+        { amount: dto.discount, percent: dto.discountPercent },
+        surchargePercent,
+      );
 
       let customerId: number | undefined;
       if (dto.customerPhone) {
@@ -95,6 +117,7 @@ export class SalesService {
 
       const sale = await tx.sale.create({
         data: {
+          channel,
           customerId,
           userId,
           subtotal: totals.subtotal,
@@ -106,6 +129,7 @@ export class SalesService {
               productId: line.productId,
               quantity: line.quantity,
               price: line.price,
+              basePrice: line.basePrice,
               discount: line.discount,
               unitCost: productsById.get(line.productId)!.purchasePrice,
             })),

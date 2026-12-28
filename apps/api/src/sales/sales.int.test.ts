@@ -7,6 +7,7 @@ import { asReporter, createFakeReporter } from '../test/fake-reporter.js';
 import { expectCoded } from '../test/expect-coded.js';
 import { FiscalService } from './fiscal.service.js';
 import { SaleReturnsService } from './sale-returns.service.js';
+import { ChannelSurchargeService } from './channel-surcharge.service.js';
 import { SalesService } from './sales.service.js';
 
 describe('SalesService (PostgreSQL)', () => {
@@ -25,7 +26,7 @@ describe('SalesService (PostgreSQL)', () => {
     // No Checkbox key: every sale is saved with fiscal status SKIPPED.
     const config = { get: () => undefined } as unknown as ConfigService;
     const fiscal = new FiscalService(config);
-    service = new SalesService(prisma, fiscal, asReporter(createFakeReporter()));
+    service = new SalesService(prisma, fiscal, asReporter(createFakeReporter()), new ChannelSurchargeService(prisma));
     returnsService = new SaleReturnsService(prisma, fiscal, asReporter(createFakeReporter()));
   });
 
@@ -306,7 +307,18 @@ describe('SalesService (PostgreSQL)', () => {
           subtotal: '50.00',
           total: '50.00',
           paymentMethod: 'CASH',
-          items: { create: [{ productId: soap.id, quantity: 1, price: '50.00', unitCost: '30.00', discount: '0.00' }] },
+          items: {
+            create: [
+              {
+                productId: soap.id,
+                quantity: 1,
+                price: '50.00',
+                basePrice: '50.00',
+                unitCost: '30.00',
+                discount: '0.00',
+              },
+            ],
+          },
         },
         include: { items: true },
       });

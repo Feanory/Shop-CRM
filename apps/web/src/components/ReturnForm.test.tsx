@@ -23,6 +23,8 @@ const makeSale = (overrides: Partial<SaleDetail> = {}): SaleDetail => ({
   id: 101,
   createdAt: '2026-11-30T10:00:00.000Z',
   source: 'POS',
+  channel: 'INSTAGRAM',
+  surcharge: '0.00',
   subtotal: '300.00',
   discount: '0.00',
   total: '300.00',

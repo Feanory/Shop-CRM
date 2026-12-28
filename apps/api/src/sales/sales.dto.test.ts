@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { createValidationPipe } from '../common/validation-errors.js';
+import { UpdateChannelSurchargeDto } from './channel-surcharge.dto.js';
 import { CreateSaleDto, CreateSaleReturnDto } from './sales.dto.js';
 
 function invalidFields(body: object): string[] {
@@ -9,6 +10,21 @@ function invalidFields(body: object): string[] {
 }
 
 describe('CreateSaleDto', () => {
+  it.each([
+    ['Horoshop with the percent', { channel: 'HOROSHOP', surchargePercent: 12.5 }, {}, []],
+    ['Horoshop without the percent', { channel: 'HOROSHOP' }, {}, ['surchargePercent']],
+    ['an unknown channel', { channel: 'TIKTOK' }, {}, ['channel']],
+    ['the highest unit price', {}, { unitPrice: 999999.99 }, []],
+    ['a unit price above the limit', {}, { unitPrice: 1000000 }, ['items']],
+    ['a negative unit price', {}, { unitPrice: -1 }, ['items']],
+    ['a unit price with 3 decimals', {}, { unitPrice: 10.555 }, ['items']],
+    ['a null unit price', {}, { unitPrice: null }, ['items']],
+    ['a null base price', {}, { basePrice: null }, ['items']],
+  ])('sales-channels AC-3, AC-10: %s', (_name, sale, item, invalid) => {
+    const body = { ...sale, items: [{ productId: 1, quantity: 1, ...item }], paymentMethod: 'CASH' };
+    expect(invalidFields(body)).toEqual(invalid);
+  });
+
   it('accepts a valid sale', () => {
     const body = { items: [{ productId: 1, quantity: 2 }], paymentMethod: 'CASH', discount: 10 };
     expect(invalidFields(body)).toEqual([]);
@@ -45,6 +61,20 @@ describe('CreateSaleDto', () => {
   it('rejects a percent discount above 100', () => {
     const body = { items: [{ productId: 1, quantity: 1 }], paymentMethod: 'CASH', discountPercent: 101 };
     expect(invalidFields(body)).toEqual(['discountPercent']);
+  });
+});
+
+describe('UpdateChannelSurchargeDto', () => {
+  it.each([
+    [0, true],
+    [12.75, true],
+    [100, true],
+    [-1, false],
+    [100.01, false],
+    [12.345, false],
+  ])('sales-channels AC-9: percent %s is accepted: %s', (percent, accepted) => {
+    const errors = validateSync(plainToInstance(UpdateChannelSurchargeDto, { percent }));
+    expect(errors.length === 0).toBe(accepted);
   });
 });
 

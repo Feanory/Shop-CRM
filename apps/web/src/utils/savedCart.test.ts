@@ -1,6 +1,7 @@
 import type { Product } from '@crm/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartLine } from '../types/cart';
+import type { TillReceipt } from '../types/savedCart';
 import { readDraft, removeDraft, toDraft, writeDraft, writeDraftIfAbsent } from './savedCart';
 
 const product: Product = {
@@ -25,6 +26,15 @@ const noDiscount = { mode: 'percent', value: 0 } as const;
 const noon = new Date('2026-12-15T12:00:00Z');
 const day = '2026-12-15';
 const key = (userId: number) => `crm.cart.${userId}`;
+
+const receipt = (overrides: Partial<TillReceipt>): TillReceipt => ({
+  cart: [line],
+  phone: '',
+  discount: noDiscount,
+  channel: 'INSTAGRAM',
+  surchargePercent: null,
+  ...overrides,
+});
 
 const store = (userId: number, value: unknown) => {
   window.localStorage.setItem(key(userId), typeof value === 'string' ? value : JSON.stringify(value));
@@ -52,7 +62,7 @@ describe('readDraft and writeDraft', () => {
       { product, quantity: 3, discount: { mode: 'percent', value: 10 } },
       { product: { ...product, id: 8 }, quantity: 1 },
     ];
-    const draft = toDraft(lines, '0501234567', { mode: 'amount', value: 50 }, day);
+    const draft = toDraft(receipt({ cart: lines, phone: '0501234567', discount: { mode: 'amount', value: 50 } }), day);
 
     writeDraft(7, draft);
 
@@ -60,7 +70,7 @@ describe('readDraft and writeDraft', () => {
   });
 
   it('AC-3: keeps each user in their own key', () => {
-    writeDraft(7, toDraft([line], '0501234567', noDiscount, day));
+    writeDraft(7, toDraft(receipt({ cart: [line], phone: '0501234567', discount: noDiscount }), day));
 
     expect(readDraft(8, noon)).toBeNull();
     expect(window.localStorage.getItem(key(7))).not.toBeNull();
@@ -71,7 +81,7 @@ describe('readDraft and writeDraft', () => {
   });
 
   it('removeDraft deletes the stored draft', () => {
-    writeDraft(7, toDraft([line], '', noDiscount, day));
+    writeDraft(7, toDraft(receipt({ cart: [line], phone: '', discount: noDiscount }), day));
 
     removeDraft(7);
 
@@ -83,7 +93,10 @@ describe('toDraft', () => {
   it('NFR: never stores cost fields, for any role', () => {
     const withCost = { ...product, purchasePrice: '60.00' };
 
-    const draft = toDraft([{ product: withCost, quantity: 1 }], '', noDiscount, day);
+    const draft = toDraft(
+      receipt({ cart: [{ product: withCost, quantity: 1 }], phone: '', discount: noDiscount }),
+      day,
+    );
     writeDraft(7, draft);
 
     expect(draft.version).toBe(1);
@@ -95,7 +108,7 @@ describe('toDraft', () => {
 
 describe('day of the draft', () => {
   it('AC-5: a receipt saved at 23:50 Kyiv is dropped and removed at 00:05 Kyiv the next day', () => {
-    writeDraft(7, toDraft([line], '0501234567', noDiscount, '2026-12-15'));
+    writeDraft(7, toDraft(receipt({ phone: '0501234567' }), '2026-12-15'));
 
     expect(readDraft(7, new Date('2026-12-15T21:50:00Z'))).not.toBeNull();
     expect(readDraft(7, new Date('2026-12-15T22:05:00Z'))).toBeNull();
@@ -103,7 +116,7 @@ describe('day of the draft', () => {
   });
 
   it('AC-23: reading on the next day without any change gives an empty receipt', () => {
-    writeDraft(7, toDraft([line], '', noDiscount, '2026-12-15'));
+    writeDraft(7, toDraft(receipt({ phone: '' }), '2026-12-15'));
 
     expect(readDraft(7, new Date('2026-12-16T09:00:00Z'))).toBeNull();
   });
@@ -142,6 +155,22 @@ describe('broken stored values', () => {
     expect(window.localStorage.getItem(key(7))).toBeNull();
   });
 
+  it('sales-channels AC-8: a draft saved before channels existed is still read', () => {
+    store(7, valid());
+
+    expect(readDraft(7, noon)).toEqual(valid());
+  });
+
+  it.each([
+    ['an unknown channel', { channel: 'TIKTOK' }],
+    ['a percent out of range', { surchargePercent: 101 }],
+    ['a negative unit price', { cart: [{ ...line, unitPrice: -1 }] }],
+  ])('sales-channels: %s drops the draft', (_name, overrides) => {
+    store(7, valid(overrides));
+
+    expect(readDraft(7, noon)).toBeNull();
+  });
+
   it('AC-15a: an out-of-range discount of 150% is a valid shape on a line and on the receipt', () => {
     const stored = valid({
       cart: [{ ...line, discount: { mode: 'percent', value: 150 } }],
@@ -158,17 +187,20 @@ describe('broken stored values', () => {
 
 describe('writeDraftIfAbsent', () => {
   it('AC-12a: writes the draft when the user has none', () => {
-    const draft = toDraft([line], '0501234567', noDiscount, day);
+    const draft = toDraft(receipt({ cart: [line], phone: '0501234567', discount: noDiscount }), day);
 
     expect(writeDraftIfAbsent(7, draft)).toBe(true);
     expect(readDraft(7, noon)).toEqual(draft);
   });
 
   it('AC-12a, AC-22: keeps a draft that is already stored', () => {
-    const newer = toDraft([{ ...line, quantity: 9 }], '', noDiscount, day);
+    const newer = toDraft(receipt({ cart: [{ ...line, quantity: 9 }], phone: '', discount: noDiscount }), day);
     writeDraft(7, newer);
 
-    const written = writeDraftIfAbsent(7, toDraft([line], '0501234567', noDiscount, day));
+    const written = writeDraftIfAbsent(
+      7,
+      toDraft(receipt({ cart: [line], phone: '0501234567', discount: noDiscount }), day),
+    );
 
     expect(written).toBe(false);
     expect(readDraft(7, noon)).toEqual(newer);
@@ -200,7 +232,7 @@ describe('blocked storage', () => {
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    const draft = toDraft([line], '', noDiscount, day);
+    const draft = toDraft(receipt({ cart: [line], phone: '', discount: noDiscount }), day);
 
     expect(() => writeDraft(7, draft)).not.toThrow();
     expect(() => writeDraftIfAbsent(7, draft)).not.toThrow();

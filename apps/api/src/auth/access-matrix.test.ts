@@ -5,6 +5,7 @@ import { ReceiptsController } from '../receipts/receipts.controller.js';
 import { StocktakesController } from '../stocktakes/stocktakes.controller.js';
 import { SuppliersController } from '../suppliers/suppliers.controller.js';
 import { ReportsController } from '../reports/reports.controller.js';
+import { ChannelSurchargeController } from '../sales/channel-surcharge.controller.js';
 import { SalesController } from '../sales/sales.controller.js';
 import { ReportQuestionsController } from '../report-questions/report-questions.controller.js';
 import { UsersController } from './users.controller.js';
@@ -99,6 +100,12 @@ const rows: Row[] = [
   { route: 'GET /reports/summary', controller: ReportsController, handler: 'summary', seller: 'allowed' },
   { route: 'GET /reports/sales-by-day', controller: ReportsController, handler: 'salesByDay', seller: 'allowed' },
   { route: 'GET /reports/sales-by-group', controller: ReportsController, handler: 'salesByGroup', seller: 'allowed' },
+  {
+    route: 'GET /reports/sales-by-channel',
+    controller: ReportsController,
+    handler: 'salesByChannel',
+    seller: 'allowed',
+  },
   { route: 'GET /reports/low-stock', controller: ReportsController, handler: 'lowStock', seller: 'owner' },
   { route: 'GET /reports/discounts', controller: ReportsController, handler: 'discounts', seller: 'owner' },
   { route: 'GET /reports/stock-value', controller: ReportsController, handler: 'stockValue', seller: 'owner' },
@@ -112,6 +119,10 @@ const rows: Row[] = [
   { route: 'GET /sales/:id', controller: SalesController, handler: 'get', seller: 'allowed' },
   { route: 'POST /sales', controller: SalesController, handler: 'create', seller: 'allowed' },
   { route: 'POST /sales/:id/returns', controller: SalesController, handler: 'createReturn', seller: 'allowed' },
+
+  { route: 'PATCH /sales/:id/channel', controller: SalesController, handler: 'changeChannel', seller: 'allowed' },
+  { route: 'GET /channel-surcharge', controller: ChannelSurchargeController, handler: 'get', seller: 'allowed' },
+  { route: 'PUT /channel-surcharge', controller: ChannelSurchargeController, handler: 'set', seller: 'allowed' },
 
   { route: 'GET /users', controller: UsersController, handler: 'list', seller: 'owner' },
   { route: 'POST /users', controller: UsersController, handler: 'create', seller: 'owner' },

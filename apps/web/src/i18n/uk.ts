@@ -129,6 +129,21 @@ export const uk = {
       less: 'Менше',
       more: 'Більше',
     },
+    channel: {
+      label: 'Канал продажу',
+      surcharge: 'Надбавка {{percent}}',
+      surchargeLabel: 'Надбавка Хорошопу, %',
+      save: 'Зберегти',
+      saved: 'Надбавка Хорошопу: {{percent}}',
+      loadFailed: 'Хорошоп недоступний: не вдалося завантажити його надбавку.',
+      retry: 'Спробувати ще раз',
+    },
+    price: {
+      ofProduct: 'Ціна на {{name}}',
+      perItem: 'Ціна за штуку, грн',
+      base: 'базова {{price}}',
+      automatic: 'Автоматична ціна',
+    },
     checkout: {
       phone: "Телефон клієнта (необов'язково)",
       subtotal: 'Сума: {{sum}}',
@@ -302,6 +317,11 @@ export const uk = {
     IMPORT: 'Імпорт',
     HOROSHOP: 'Хорошоп',
   },
+  salesChannel: {
+    INSTAGRAM: 'Instagram',
+    HOROSHOP: 'Хорошоп',
+    none: 'Не вказано',
+  },
   returnStatus: {
     PARTIAL: 'Частково',
     FULL: 'Повернено повністю',
@@ -327,6 +347,9 @@ export const uk = {
     soldReturned: 'Продано / Повернено',
     price: 'Ціна',
     discount: 'Знижка',
+    channel: 'Канал',
+    channelSaved: 'Канал чека №{{id}}: {{channel}}',
+    surchargeLine: 'Надбавка: {{sum}}',
     returnAll: 'Повернути все',
     itemLabel: '{{name}} (макс. {{max}})',
     comment: 'Коментар',
@@ -570,6 +593,11 @@ export const uk = {
     salesByDay: 'Продажі по днях',
     salesAndProfit: 'Продажі та прибуток',
     salesByGroup: 'Продажі по групах',
+    salesByChannel: 'По каналах',
+    channel: 'Канал',
+    surcharge: 'Надбавка',
+    channelNote:
+      'Надбавка — скільки клієнти сплатили понад базові ціни. Знижки, надбавка й середній чек — на момент продажу; виручка — після повернень.',
     dayNote: 'Виручка — оплачена сума з урахуванням знижок; собівартість — закупівельна ціна на момент продажу.',
     groupNote:
       'Виручка — після знижок на товар і частки знижки на чек; собівартість — закупівельна ціна на момент продажу.',

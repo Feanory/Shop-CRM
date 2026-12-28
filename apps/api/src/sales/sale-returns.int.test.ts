@@ -40,6 +40,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
       productId: number;
       quantity: number;
       price: string;
+      basePrice: string;
       unitCost: string;
       discount: string;
     }[] = [];
@@ -60,6 +61,7 @@ describe('SaleReturnsService (PostgreSQL)', () => {
         productId: product.id,
         quantity: line.quantity,
         price: line.price,
+        basePrice: line.price,
         unitCost: '80.00',
         discount: line.discount ?? '0.00',
       });

@@ -1,5 +1,5 @@
-import type { SaleDetail } from '@crm/shared';
-import { Badge, Button, Card, Group, ScrollArea, Stack, Table, Text, Title } from '@mantine/core';
+import type { SaleDetail, SalesChannel } from '@crm/shared';
+import { Badge, Button, Card, Group, ScrollArea, Select, Stack, Table, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../hooks/useFormat';
 import { useIsCompact } from '../hooks/useIsCompact';
@@ -8,19 +8,31 @@ import { fiscalStatusLabel } from '../utils/fiscalStatus';
 import { paymentMethodLabel } from '../utils/paymentMethod';
 import { returnStatusColor, returnStatusLabel } from '../utils/returnStatus';
 import { saleSourceLabel } from '../utils/saleSource';
+import { salesChannelLabel } from '../utils/salesChannel';
 import { CompactList } from './CompactList';
 
 interface SaleCardProps {
   sale: SaleDetail;
   onReturn: () => void;
+  onChannelChange: (channel: SalesChannel) => void;
+  /** True while a new channel is being saved. */
+  savingChannel: boolean;
 }
 
 /** One sale with its items and the returns made against it. */
-export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
+export const SaleCard = ({ sale, onReturn, onChannelChange, savingChannel }: SaleCardProps) => {
   const { t } = useTranslation();
   const { language } = useLanguage();
   const { formatDateTime, formatMoney } = useFormat();
   const isCompact = useIsCompact();
+
+  const channels: SalesChannel[] = ['INSTAGRAM', 'HOROSHOP'];
+
+  const handleChannelChange = (value: string | null) => {
+    if (value !== null && value !== sale.channel) {
+      onChannelChange(value as SalesChannel);
+    }
+  };
 
   return (
     <Stack gap="md">
@@ -43,6 +55,23 @@ export const SaleCard = ({ sale, onReturn }: SaleCardProps) => {
             <Text size="sm">{saleSourceLabel(sale.source, language)}</Text>
           </Group>
           <Text size="sm">{t('sales.sellerLine', { name: sale.sellerName ? sale.sellerName : '—' })}</Text>
+          {sale.source === 'POS' ? (
+            <Select
+              label={t('sales.channel')}
+              placeholder={salesChannelLabel(null, language)}
+              data={channels.map((channel) => ({ value: channel, label: salesChannelLabel(channel, language) }))}
+              value={sale.channel}
+              onChange={handleChannelChange}
+              allowDeselect={false}
+              disabled={savingChannel}
+              w={200}
+            />
+          ) : (
+            <Text size="sm">{`${t('sales.channel')}: ${salesChannelLabel(sale.channel, language)}`}</Text>
+          )}
+          {Number(sale.surcharge) > 0 && (
+            <Text size="sm">{t('sales.surchargeLine', { sum: formatMoney(sale.surcharge) })}</Text>
+          )}
         </Stack>
         {sale.returnable && <Button onClick={onReturn}>{t('sales.returnAction')}</Button>}
       </Group>

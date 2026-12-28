@@ -1,7 +1,6 @@
 import type { Product } from '@crm/shared';
 import { COST_KEYS } from '@crm/shared/cost-keys';
-import type { CartDiscount, CartLine } from '../types/cart';
-import type { SavedCart } from '../types/savedCart';
+import type { SavedCart, TillReceipt } from '../types/savedCart';
 import { kyivDay } from './date';
 
 const storageKey = (userId: number): string => `crm.cart.${userId}`;
@@ -38,8 +37,16 @@ const isLine = (value: unknown): boolean => {
   if (!Number.isInteger(value.quantity) || (value.quantity as number) <= 0) {
     return false;
   }
+  if (value.unitPrice !== undefined && !(isFiniteNumber(value.unitPrice) && (value.unitPrice as number) >= 0)) {
+    return false;
+  }
   return value.discount === undefined || isDiscount(value.discount);
 };
+
+const isChannel = (value: unknown): boolean => value === undefined || value === 'INSTAGRAM' || value === 'HOROSHOP';
+
+const isPercent = (value: unknown): boolean =>
+  value === undefined || (isFiniteNumber(value) && (value as number) >= 0 && (value as number) <= 100);
 
 const isSavedCart = (value: unknown): value is SavedCart => {
   if (!isObject(value) || value.version !== 1) {
@@ -51,10 +58,11 @@ const isSavedCart = (value: unknown): value is SavedCart => {
   if (!Array.isArray(value.cart) || value.cart.length === 0 || !value.cart.every(isLine)) {
     return false;
   }
-  return isDiscount(value.discount);
+  return isDiscount(value.discount) && isChannel(value.channel) && isPercent(value.surchargePercent);
 };
 
-export const toDraft = (cart: CartLine[], phone: string, discount: CartDiscount, day: string): SavedCart => {
+export const toDraft = (receipt: TillReceipt, day: string): SavedCart => {
+  const { cart, phone, discount, channel, surchargePercent } = receipt;
   const lines = cart.map((line) => {
     const product: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(line.product)) {
@@ -64,7 +72,11 @@ export const toDraft = (cart: CartLine[], phone: string, discount: CartDiscount,
     }
     return { ...line, product: product as unknown as Product };
   });
-  return { version: 1, day, cart: lines, phone, discount };
+  const draft: SavedCart = { version: 1, day, cart: lines, phone, discount, channel };
+  if (surchargePercent !== null) {
+    draft.surchargePercent = surchargePercent;
+  }
+  return draft;
 };
 
 export const removeDraft = (userId: number): void => {
