@@ -55,7 +55,9 @@ export const useCartRefresh = (options: Options) => {
   const [refreshing, setRefreshing] = useState(options.restored);
   const [surchargeStatus, setSurchargeStatus] = useState<SurchargeStatus>('loading');
   const latest = useRef(options);
-  /** Number of the latest run; an older run, or one of a closed till, must not touch the receipt. */
+  /** False after the till is closed: from then on nothing here may touch the receipt. */
+  const mounted = useRef(true);
+  /** Number of the latest run; an older run must not touch the receipt. */
   const latestRun = useRef(0);
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export const useCartRefresh = (options: Options) => {
     latestRun.current += 1;
     const run = latestRun.current;
     const [percent, settled] = await Promise.all([fetchSurcharge(), Promise.all(lines.map(fetchLine))]);
-    if (run !== latestRun.current) {
+    if (!mounted.current || run !== latestRun.current) {
       return;
     }
     const results: Record<number, ProductRefresh> = {};
@@ -112,9 +114,10 @@ export const useCartRefresh = (options: Options) => {
   };
 
   useEffect(() => {
+    mounted.current = true;
     refreshPrices(options.restored ? options.cart : []);
     return () => {
-      latestRun.current += 1;
+      mounted.current = false;
     };
   }, []);
 

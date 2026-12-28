@@ -38,9 +38,11 @@ test('a Horoshop sale gets the surcharge, keeps it in the card and shows up in t
 
   // On a phone the till with a receipt fits the screen.
   await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.getByRole('columnheader', { name: 'Price' })).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(0);
   await expect(page.getByText(/base 7,497\.00/)).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.getByRole('button', { name: 'Cash' }).click();

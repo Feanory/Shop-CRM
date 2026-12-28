@@ -752,6 +752,43 @@ describe('PosPage sales channels', () => {
     );
   });
 
+  it('AC-10: a refusal that arrives after the till was left does not touch the receipt started meanwhile', async () => {
+    const refusal = new ApiError('Prices have changed', 409);
+    refusal.code = 'PRICES_CHANGED';
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(createSale).mockReturnValueOnce(new Promise((_resolve, reject) => (refuse = reject)));
+    const first = await openWithCream();
+    await userEvent.click(cash());
+    first.unmount();
+
+    render(<PosPage userId={1} />);
+    vi.mocked(getProductByBarcode).mockResolvedValue(soap);
+    await scan('111');
+    const draft = localStorage.getItem('crm.cart.1');
+    expect(draft).toContain('Мило');
+    await act(async () => refuse(refusal));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(localStorage.getItem('crm.cart.1')).toBe(draft);
+  });
+
+  it('AC-7: a failed payment keeps the channel and the typed price; clearing returns to Instagram', async () => {
+    vi.mocked(createSale).mockRejectedValueOnce(new Error('offline'));
+    await openWithCream();
+    await userEvent.click(horoshop());
+    await typePrice('520');
+
+    await userEvent.click(cash());
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    expect(horoshop()).toBeChecked();
+    expect(total()).toHaveTextContent(/520\.00 UAH/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear receipt' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(instagram()).toBeChecked());
+  });
+
   it('AC-11: without the percent Horoshop is blocked with a reason, Instagram sells, and a retry unblocks it', async () => {
     vi.mocked(getChannelSurcharge).mockRejectedValueOnce(new ApiError('boom', 500));
     vi.mocked(getProduct).mockResolvedValue(cream);

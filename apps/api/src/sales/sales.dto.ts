@@ -19,13 +19,16 @@ import {
 export const SALES_CHANNELS: SalesChannel[] = ['INSTAGRAM', 'HOROSHOP'];
 const MAX_UNIT_PRICE = 999999.99;
 
+/** Like IsOptional, but null is refused: the prices are compared and counted, so null must not reach them. */
+const IsOptionalNotNull = () => ValidateIf((_dto: object, value: unknown) => value !== undefined);
+
 export class SaleItemDto {
   @IsInt() productId: number;
   @IsInt() @IsPositive() quantity: number;
   /** The base price the till showed. */
-  @IsOptional() @IsNumber() @Min(0) basePrice?: number;
+  @IsOptionalNotNull() @IsNumber() @Min(0) basePrice?: number;
   /** Price of one unit typed by hand. */
-  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(MAX_UNIT_PRICE) unitPrice?: number;
+  @IsOptionalNotNull() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(MAX_UNIT_PRICE) unitPrice?: number;
   /** Line discount in hryvnias. */
   @IsOptional() @IsNumber() @Min(0) discount?: number;
   /** Line discount in percent of price × quantity. */

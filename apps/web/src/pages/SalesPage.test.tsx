@@ -325,6 +325,22 @@ describe('SalesPage sales channel', () => {
     expect(getSales).toHaveBeenCalledTimes(2);
   });
 
+  it('AC-13: an answer that arrives after going back does not open the card again', async () => {
+    let answer: (sale: SaleDetail) => void = () => {};
+    vi.mocked(updateSaleChannel)
+      .mockReset()
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await openCard(saleDetail);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Channel' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Horoshop' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the list' }));
+
+    answer({ ...saleDetail, channel: 'HOROSHOP' });
+
+    await waitFor(() => expect(getSales).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('combobox', { name: 'Channel' })).not.toBeInTheDocument();
+  });
+
   it('AC-12, AC-13: an imported sale has no channel picker; the surcharge is shown only above 0', async () => {
     await openCard({ ...saleDetail, source: 'IMPORT', channel: null, returnable: false });
 

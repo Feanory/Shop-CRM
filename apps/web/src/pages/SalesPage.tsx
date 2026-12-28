@@ -89,7 +89,9 @@ export const SalesPage = () => {
     }
     setSavingChannel(true);
     try {
-      setOpened(await updateSaleChannel(opened.id, { channel }));
+      const saved = await updateSaleChannel(opened.id, { channel });
+      // The user may have gone back or opened another sale meanwhile.
+      setOpened((current) => (current?.id === saved.id ? saved : current));
       setReloadKey((key) => key + 1);
       notifySuccess(t('sales.channelSaved', { id: opened.id, channel: salesChannelLabel(channel, language) }));
     } catch (error) {
