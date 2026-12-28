@@ -20,7 +20,7 @@ Why it is built this way: [ADR 0001](docs/adr/0001-stack.md). Where things live:
 ```bash
 cp .env.example .env
 npm install
-npm run db:up            # Postgres in Docker (port 5433)
+npm run db:up            # Postgres in Docker (port 5434)
 npm run db:migrate       # apply migrations
 npm run dev              # API on :3000, web on :5173
 npm test                 # unit tests of every app
