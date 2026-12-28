@@ -50,6 +50,7 @@ For a task that matches any item, `build` offers to write a spec first.
 - Production path: how each client (browser, MCP server, CI, scripts) reaches the API through nginx basic auth and Tailscale Funnel.
 - A new container goes to Coolify: give a ready-to-paste compose block, networks included.
 - UI: Mantine components from the design system; name where `notifySuccess` / `notifyError` fire.
+- A late answer (the user has left the screen, opened another record or started a new receipt) must not change what is on the screen now or a saved draft. Check every async handler of the screen, not only one.
 - ADRs follow the format of `docs/adr/0001-stack.md` (`000N-<topic>.md`).
 
 ## Test notes
@@ -60,11 +61,13 @@ For a task that matches any item, `build` offers to write a spec first.
 - Unit tests never boot Nest modules, so an import cycle shows up only in integration tests.
 - An integration test that boots `AppModule` sets every env var the app needs at start itself (`OWNER_LOGIN`, `OWNER_PASSWORD`, tokens): `ConfigModule` reads the root `.env` locally, and CI has none.
 - Stock changes are asserted through the stock value and the `StockMovement` rows.
+- e2e: after `setViewportSize` wait for something that only the new layout has (or lacks), then measure with `expect.poll`, not once.
 - In a fresh worktree run `npx prisma generate` in `apps/api` first: the generated client is not in git.
 
 ## Dev stand
 - Start: `npm run dev`
 - Apply migrations: `npm run db:migrate` (they are in `apps/api/prisma/migrations`)
+- Before applying migrations run `docker port crm-db-1`: it must show host port 5434. If the port is missing or taken, another project's database may answer; do not stop that project's containers.
 - New env vars are listed in `.env.example`; the owner adds them to `.env`.
 
 ## Deploy
